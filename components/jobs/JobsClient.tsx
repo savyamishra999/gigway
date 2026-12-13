@@ -1,5 +1,7 @@
 "use client"
 
+import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
+
 import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { useState, useMemo } from "react"
@@ -65,13 +67,14 @@ function formatSalary(min: number | null, max: number | null) {
 }
 
 interface Props {
+  filter: ListingFilter
   initialHasMore?: boolean
   initialJobs: Job[]
   canPostJob?: boolean
   isJobSeeker?: boolean
 }
 
-export default function JobsClient({ initialJobs, initialHasMore = false, canPostJob = false, isJobSeeker = false }: Props) {
+export default function JobsClient({ filter, initialJobs, initialHasMore = false, canPostJob = false, isJobSeeker = false }: Props) {
   const [search, setSearch]       = useState("")
   const [location, setLocation]   = useState("")
   const [jobType, setJobType]     = useState("")
@@ -93,10 +96,10 @@ export default function JobsClient({ initialJobs, initialHasMore = false, canPos
   }, [initialJobs])
 
   const listing = useWorkListings<Job>(initialJobs, initialHasMore, (search || location || jobType || skillFilter || minSalary > 0) ? JSON.stringify([search, location, jobType, skillFilter, minSalary]) : "", () => {
-    let query = supabase
+    let query = filterListings(supabase
       .from("jobs")
       .select("id, title, company_name, location, job_type, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
-      .eq("status", "active")
+      .eq("status", "active"), filter)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
 

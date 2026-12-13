@@ -1,5 +1,7 @@
 "use client"
 
+import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
+
 import { useState, useMemo } from "react"
 import { useWorkListings, WorkListingContinuation } from "@/components/work/WorkListingContinuation"
 import { createClient } from "@/lib/supabase/client"
@@ -27,11 +29,12 @@ const SORT_OPTIONS = [
 ]
 
 interface Props {
+  filter: ListingFilter
   initialHasMore?: boolean
   initialGigs: Gig[]
 }
 
-export default function GigsClient({ initialGigs, initialHasMore = false }: Props) {
+export default function GigsClient({ filter, initialGigs, initialHasMore = false }: Props) {
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState("All")
   const [priceIdx, setPriceIdx] = useState(0)
@@ -53,10 +56,10 @@ export default function GigsClient({ initialGigs, initialHasMore = false }: Prop
   const activeCount = [category !== "All", priceIdx !== 0, ratingIdx !== 0, !!skillFilter].filter(Boolean).length
 
   const listing = useWorkListings<Gig>(initialGigs, initialHasMore, (hasActiveFilters) ? JSON.stringify([search, category, priceIdx, ratingIdx, skillFilter, sort]) : "", () => {
-    let query = supabase
+    let query = filterListings(supabase
       .from("gigs")
       .select("*, profiles:freelancer_id(full_name, username, avg_rating, is_verified)")
-      .eq("status", "active")
+      .eq("status", "active"), filter)
 
     if (category !== "All") query = query.ilike("category", category)
     if (RATING_FILTERS[ratingIdx].value > 0) query = query.gte("rating", RATING_FILTERS[ratingIdx].value)

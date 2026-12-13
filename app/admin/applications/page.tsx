@@ -16,16 +16,16 @@ const adminDb = createServiceClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-type StatusFilter = "all" | "applied" | "reviewing" | "shortlisted" | "interview" | "selected" | "rejected"
+type StatusFilter = "all" | "applied" | "viewed" | "shortlisted" | "interview" | "joined" | "rejected"
 interface SearchParams { status?: string; page?: string; q?: string }
 
 const STATUS_TABS: { key: StatusFilter; label: string }[] = [
   { key: "all",         label: "All" },
   { key: "applied",     label: "🟡 Applied" },
-  { key: "reviewing",   label: "🔵 Reviewing" },
+  { key: "viewed",   label: "🔵 Viewed" },
   { key: "shortlisted", label: "🟣 Shortlisted" },
   { key: "interview",   label: "🟠 Interview" },
-  { key: "selected",    label: "✅ Selected" },
+  { key: "joined",    label: "✅ Joined" },
   { key: "rejected",    label: "❌ Rejected" },
 ]
 
@@ -54,7 +54,7 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
     adminDb.from("job_applications").select("id", { count: "exact", head: true }).gte("created_at", today),
     adminDb.from("job_applications").select("id", { count: "exact", head: true }).gte("created_at", week),
     adminDb.from("job_applications").select("id", { count: "exact", head: true }).eq("status", "applied"),
-    adminDb.from("job_applications").select("id", { count: "exact", head: true }).eq("status", "selected"),
+    adminDb.from("job_applications").select("id", { count: "exact", head: true }).eq("status", "joined"),
   ])
 
   // Main query with joins
@@ -129,7 +129,7 @@ export default async function AdminApplicationsPage({ searchParams }: { searchPa
     { label: "Applied Today",   value: totalToday ?? 0,    color: "text-[#818CF8]", bg: "bg-[#4F46E5]/10" },
     { label: "This Week",       value: totalWeek ?? 0,     color: "text-[#F97316]", bg: "bg-[#F97316]/10" },
     { label: "Pending Review",  value: pendingCount ?? 0,  color: "text-[#F59E0B]", bg: "bg-[#F59E0B]/10" },
-    { label: "Selected",        value: selectedCount ?? 0, color: "text-[#4ADE80]", bg: "bg-[#4ADE80]/10" },
+    { label: "Joined",        value: selectedCount ?? 0, color: "text-[#4ADE80]", bg: "bg-[#4ADE80]/10" },
   ]
 
   return (

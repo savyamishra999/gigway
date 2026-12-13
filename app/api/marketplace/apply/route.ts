@@ -1,0 +1,28 @@
+import { applicationViewer, uuid } from "@/lib/marketplace/applications"
+import { randomUUID } from "node:crypto"
+
+export async function POST(request: Request) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Invalid origin." }, { status: 403 })
+  const viewer = await applicationViewer()
+  if (!viewer?.profile.unlocked_roles.includes("job_seeker")) return Response.json({ error: "Set up your job seeker role first." }, { status: 403 })
+  if (Number(request.headers.get("content-length")) > 2_100_000) return Response.json({ error: "Audio intro is too large." }, { status: 413 })
+  const form = await request.formData().catch(() => null)
+  const job = form?.get("job"), audio = form?.get("audio")
+  if (!uuid(job)) return Response.json({ error: "Invalid job." }, { status: 400 })
+  let path: string | null = null
+  const storage = viewer.db.storage.from("marketplace-application-audio")
+  if (audio instanceof File) {
+    const type = audio.type.split(";")[0]
+    const bytes = Buffer.from(await audio.slice(0,4).arrayBuffer())
+    const webm = type === "audio/webm" && bytes.toString("hex") === "1a45dfa3"
+    if (!webm || audio.size > 2_000_000) return Response.json({ error: "Record a short WebM audio intro." }, { status: 400 })
+    path = viewer.user.id + "/" + randomUUID() + ".webm"
+    const upload = await storage.upload(path, audio, { contentType: "audio/webm" })
+    if (upload.error) return Response.json({ error: "Audio upload failed. Try again." }, { status: 503 })
+  }
+  const { data, error } = await viewer.db.rpc("marketplace_apply_with_resume", { p_owner: viewer.user.id, p_job: job, p_audio: path })
+  if (path && ((!error && !data) || error?.code === "23505")) await storage.remove([path])
+  if (error?.code === "23505") return Response.json({ error: "You already applied." }, { status: 409 })
+  if (error || !data) return Response.json({ error: "This job is unavailable or your saved resume could not be used." }, { status: 409 })
+  return Response.json({ success: true }, { status: 201 })
+}

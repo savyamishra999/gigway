@@ -18,10 +18,10 @@ export interface AppRow {
 
 const STATUS_META: Record<string, { label: string; color: string; dot: string }> = {
   applied:     { label: "Applied",     color: "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30",   dot: "🟡" },
-  reviewing:   { label: "Reviewing",   color: "bg-[#3B82F6]/15 text-[#60A5FA] border-[#3B82F6]/30",   dot: "🔵" },
+  viewed:   { label: "Viewed",   color: "bg-[#3B82F6]/15 text-[#60A5FA] border-[#3B82F6]/30",   dot: "🔵" },
   shortlisted: { label: "Shortlisted", color: "bg-[#8B5CF6]/15 text-[#A78BFA] border-[#8B5CF6]/30",   dot: "🟣" },
   interview:   { label: "Interview",   color: "bg-[#F97316]/15 text-[#FB923C] border-[#F97316]/30",   dot: "🟠" },
-  selected:    { label: "Selected",    color: "bg-[#4ADE80]/15 text-[#4ADE80] border-[#4ADE80]/30",   dot: "✅" },
+  joined:    { label: "Joined",    color: "bg-[#4ADE80]/15 text-[#4ADE80] border-[#4ADE80]/30",   dot: "✅" },
   rejected:    { label: "Rejected",    color: "bg-red-500/15 text-red-400 border-red-500/30",          dot: "❌" },
 }
 

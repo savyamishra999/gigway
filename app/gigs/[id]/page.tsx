@@ -1,4 +1,5 @@
-import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
+import ServiceOrderAction from "@/components/marketplace/ServiceOrderAction"
+import { loginHref } from "@/lib/auth/return-to"
 
 import { MediaImage } from "@/components/ui/media-image";
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
@@ -218,7 +219,12 @@ export default async function GigDetailPage(props: { params: Promise<{ id: strin
                 )}
               </div>
 
-              {!isOwner && gig.status === "active" && <MarketplaceAction kind="service" listingId={gig.id} title={gig.title} className="mb-3 w-full" />}
+              {!isOwner && gig.status === "active" && <div className="mb-3">
+                {["test","live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "") ?
+                  <Link className="inline-block rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white" href={"/checkout?service="+gig.id}>Book Service</Link> :
+                  user ? <ServiceOrderAction action="request" label="Book Service" service={gig.id} /> :
+                  <Link className="inline-block rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white" href={loginHref("/gigs/" + gig.id)}>Sign in to book</Link>}
+              </div>}
               {user ? (
                 <Link href={`/messages/${gig.freelancer_id}`}
                   className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl bg-brand-indigo text-white font-bold text-base shadow-[0_4px_14px_-4px_rgba(79,70,229,.5)] hover:bg-brand-indigoDark transition-colors"

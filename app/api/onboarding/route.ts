@@ -11,7 +11,7 @@ export async function GET() {
   const user = await getViewer()
   if (!user) return json({}, 401)
   const profile = await readSetup(user.id)
-  return json({ active: profile?.active_role, roles: profile?.unlocked_roles ?? [] })
+  return json({ active: profile?.active_role, roles: profile?.unlocked_roles ?? [], city: profile?.city ?? "" })
 }
 
 export async function POST(request: Request) {

@@ -10,7 +10,7 @@ const adminDb = createServiceClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 )
 
-const VALID_STATUSES = ["applied", "reviewing", "shortlisted", "interview", "selected", "rejected"]
+const VALID_STATUSES = ["applied", "viewed", "shortlisted", "interview", "joined", "rejected"]
 
 async function getAdmin() {
   const supabase = await createClient()

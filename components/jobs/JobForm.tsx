@@ -1,4 +1,5 @@
 "use client"
+import ListingLocation from "@/components/marketplace/ListingLocation"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -54,13 +55,14 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
     setSkillInput("")
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const locationFields = Object.fromEntries(new FormData(e.currentTarget))
     if (!category) { setError("Please select a category"); return }
     setLoading(true)
     setError("")
 
-    const response = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, description, company_name: companyName || null, location: location || null, job_type: jobType, salary_min: salaryMin ? parseInt(salaryMin) : null, salary_max: salaryMax ? parseInt(salaryMax) : null, skills_required: skills, category, experience_required: experienceRequired || null, deadline: deadline || null, organizationId: organizationId || undefined }) })
+    const response = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...locationFields, title, description, company_name: companyName || null, location: location || null, job_type: jobType, salary_min: salaryMin ? parseInt(salaryMin) : null, salary_max: salaryMax ? parseInt(salaryMax) : null, skills_required: skills, category, experience_required: experienceRequired || null, deadline: deadline || null, organizationId: organizationId || undefined }) })
     const result = await response.json().catch(() => ({}))
     setLoading(false)
     if (!response.ok) {
@@ -79,6 +81,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
+        <ListingLocation job />
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
               {error}

@@ -1,0 +1,46 @@
+"use client"
+import { useRouter } from "next/navigation"
+import { useState } from "react"
+import { loadCheckout } from "@/components/utility/UtilityCheckout"
+
+const labels = { boost:"Boost service · ₹149 / 30 days", cv_blast:"CV Blast · ₹99", contact:"Unlock contact and CV · ₹20", unlimited:"Unlimited unlocks · ₹499 / 30 days" }
+type Product = keyof typeof labels
+export default function PurchaseButton({product,target,enabled}:{product:Product;target?:string;enabled:boolean}){
+  const router=useRouter()
+  const [consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("")
+  if(!enabled)return null
+  async function send(body:Record<string,unknown>){
+    const response=await fetch("/api/marketplace/purchases",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+    const result=await response.json()
+    if(!response.ok)throw new Error(result.error)
+    return result
+  }
+  return <div className="space-y-2">
+    {product==="cv_blast"&&<label className="flex items-start gap-2 text-sm">
+      <input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
+      I explicitly consent to sharing my resume and contact details with opted-in verified recruiters and employers on GigWay.
+    </label>}
+    <button disabled={busy||(product==="cv_blast"&&!consent)} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white disabled:opacity-50" onClick={async()=>{
+      setBusy(true)
+      setMessage("")
+      try{
+        await loadCheckout()
+        const order=await send({operation:"create",product,target,consent})
+        const checkout=new window.Razorpay({
+          key:order.key,amount:order.amount,currency:"INR",order_id:order.order,name:"GigWay",description:labels[product],
+          handler:async(payment:Record<string,string>)=>{
+            try{
+              const result=await send({operation:"verify",id:order.id,...payment})
+              if(result.state!=="paid")throw new Error("Payment is not confirmed.")
+              setMessage("Payment confirmed.")
+              router.refresh()
+            }catch{setMessage("Payment confirmation is pending. Please do not pay again.")}
+            finally{setBusy(false)}
+          },modal:{ondismiss:()=>setBusy(false)},
+        })
+        checkout.open()
+      }catch(error){setMessage(error instanceof Error?error.message:"Checkout unavailable.");setBusy(false)}
+    }}>{labels[product]}</button>
+    {message&&<p role="status">{message}</p>}
+  </div>
+}

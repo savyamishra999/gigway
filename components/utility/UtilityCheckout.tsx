@@ -2,7 +2,7 @@
 import { useState } from "react"
 import { UTILITY_PRODUCTS,type UtilityProduct } from "@/lib/utility/catalog"
 let scriptPromise:Promise<void>|undefined
-function loadCheckout(){
+export function loadCheckout(){
  if(window.Razorpay)return Promise.resolve()
  if(!scriptPromise)scriptPromise=new Promise<void>((resolve,reject)=>{
   const s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js"

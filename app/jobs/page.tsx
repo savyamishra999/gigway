@@ -1,3 +1,6 @@
+import { filterListings } from "@/lib/marketplace/filter"
+import { listingFilter } from "@/lib/marketplace/filter-server"
+import { readSetup } from "@/lib/onboarding/server"
 import { createClient } from "@/lib/supabase/server"
 import JobsClient from "@/components/jobs/JobsClient"
 import BannerAd from "@/components/ads/BannerAd"
@@ -16,22 +19,21 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function JobsPage() {
+export default async function JobsPage({ searchParams }: { searchParams: Promise<{ mode?: string; city?: string }> }) {
   const supabase = await createClient()
 
-  const [
-    { data: initialJobs, error: jobsError },
-    { data: { user } },
-  ] = await Promise.all([
-    supabase.from("jobs")
+  const { data: { user } } = await supabase.auth.getUser()
+  const params = await searchParams
+  const requestedFilter = await listingFilter(params)
+  const profileCity = requestedFilter.mode === "local" && !requestedFilter.city && user ? (await readSetup(user.id))?.city : null
+  const filter = { ...requestedFilter, city: requestedFilter.city || profileCity || "" }
+  const { data: initialJobs, error: jobsError } = await filterListings(supabase.from("jobs")
       .select("id, title, company_name, location, job_type, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
-      .eq("status", "active")
+      .eq("status", "active"), filter)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(51),
-    supabase.auth.getUser(),
-  ])
+      .limit(51)
 
   if (jobsError) throw new Error("Job listings could not be loaded. Please try again.")
 
@@ -101,7 +103,7 @@ export default async function JobsPage() {
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {ad && <BannerAd ad={ad} className="mb-6" />}
-        <JobsClient
+        <JobsClient key={filter.mode + ":" + filter.city} filter={filter}
           initialJobs={(initialJobs ?? []).slice(0, 50)} initialHasMore={(initialJobs ?? []).length > 50}
           canPostJob={canPostJob}
           isJobSeeker={isJobSeeker}

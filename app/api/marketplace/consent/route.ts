@@ -1,0 +1,28 @@
+import { applicationViewer } from "@/lib/marketplace/applications"
+import { verifiedConsultant } from "@/lib/marketplace/recruiter"
+import { jobCategories } from "@/lib/onboarding/roles"
+
+export async function POST(request: Request) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({error:"Invalid origin."},{status:403})
+  const viewer = await applicationViewer()
+  if (!viewer) return Response.json({error:"Sign in to continue."},{status:401})
+  const form = await request.formData().catch(()=>null)
+  const operation=form?.get("operation")
+  let updates:Record<string,unknown>
+  if (operation==="stop-sharing") {
+    updates={allow_recruiter_unlock:false,recruiter_consent_at:null,cv_blast_active:false,cv_blast_expires_at:null}
+  } else if (operation==="receive" && viewer.profile.unlocked_roles.includes("consultant")) {
+    const optedIn=form?.get("enabled")==="yes"
+    if (optedIn && !await verifiedConsultant(viewer.user.id)) return Response.json({error:"Activate your reviewed professional badge before receiving CV alerts."},{status:403})
+    const category=form?.get("category")
+    if(optedIn&&(typeof category!=="string"||!jobCategories.includes(category)))return Response.json({error:"Choose a job category."},{status:400})
+    updates={receive_cv_blasts:optedIn}
+    if(optedIn){
+      const current=await viewer.db.from("profiles").select("role_metadata").eq("id",viewer.user.id).single()
+      if(current.error)return Response.json({error:"Could not load recruiter preferences."},{status:503})
+      updates.role_metadata={...current.data.role_metadata,consultant:{...current.data.role_metadata.consultant,blast_category:category}}
+    }
+  } else return Response.json({error:"Invalid consent option."},{status:400})
+  const result=await viewer.db.from("profiles").update(updates).eq("id",viewer.user.id)
+  return result.error?Response.json({error:"Could not save your preference."},{status:503}):Response.json({success:true})
+}

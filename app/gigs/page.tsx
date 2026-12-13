@@ -1,3 +1,6 @@
+import { filterListings } from "@/lib/marketplace/filter"
+import { listingFilter } from "@/lib/marketplace/filter-server"
+import { readSetup } from "@/lib/onboarding/server"
 import { createClient } from "@/lib/supabase/server"
 import GigsClient from "@/components/gigs/GigsClient"
 import BannerAd from "@/components/ads/BannerAd"
@@ -16,23 +19,22 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function GigsPage() {
+export default async function GigsPage({ searchParams }: { searchParams: Promise<{ mode?: string; city?: string }> }) {
   const supabase = await createClient()
 
-  const [
-    { data: initialGigs, error: gigsError },
-    { data: { user } },
-  ] = await Promise.all([
-    supabase.from("gigs")
+  const { data: { user } } = await supabase.auth.getUser()
+  const params = await searchParams
+  const requestedFilter = await listingFilter(params)
+  const profileCity = requestedFilter.mode === "local" && !requestedFilter.city && user ? (await readSetup(user.id))?.city : null
+  const filter = { ...requestedFilter, city: requestedFilter.city || profileCity || "" }
+  const { data: initialGigs, error: gigsError } = await filterListings(supabase.from("gigs")
       .select("*, profiles:freelancer_id(full_name, username, avg_rating, is_verified)")
-      .eq("status", "active")
+      .eq("status", "active"), filter)
       .order("is_featured", { ascending: false })
       .order("orders_count",  { ascending: false })
       .order("created_at",    { ascending: false })
       .order("id", { ascending: false })
-      .limit(51),
-    supabase.auth.getUser(),
-  ])
+      .limit(51)
 
   if (gigsError) throw new Error("Service listings could not be loaded. Please try again.")
 
@@ -78,7 +80,7 @@ export default async function GigsPage() {
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         {ad && <BannerAd ad={ad} className="mb-6" />}
-        <GigsClient initialGigs={(initialGigs ?? []).slice(0, 50)} initialHasMore={(initialGigs ?? []).length > 50} />
+        <GigsClient key={filter.mode + ":" + filter.city} filter={filter} initialGigs={(initialGigs ?? []).slice(0, 50)} initialHasMore={(initialGigs ?? []).length > 50} />
       </div>
     </div>
   )

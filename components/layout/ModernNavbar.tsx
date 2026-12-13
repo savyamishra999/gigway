@@ -54,6 +54,7 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
   const pathname = usePathname()
   const focusedGlimpsCreator = pathname === "/social/glimps/create"
   const adminExperience = pathname === "/admin" || pathname.startsWith("/admin/")
+  const roleDashboard = /^\/dashboard\/(employer|freelancer|job-seeker|gig-partner|consultant)$/.test(pathname)
   const router = useRouter()
   const { user, profile } = useAuthUi()
   const [open, setOpen] = useState(false)
@@ -204,7 +205,7 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
       </header>
 
       {user && (
-        <nav aria-label="Mobile navigation" data-mobile-navigation className={`fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-brand-borderLight bg-white px-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-12px_rgba(15,23,42,.18)] lg:hidden ${focusedGlimpsCreator || adminExperience ? "hidden" : ""}`}>
+        <nav aria-label="Mobile navigation" data-mobile-navigation className={`fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-brand-borderLight bg-white px-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-12px_rgba(15,23,42,.18)] lg:hidden ${focusedGlimpsCreator || adminExperience || roleDashboard ? "hidden" : ""}`}>
           {MOBILE_TABS.map(item => {
             const Icon = item.icon
             const isActive = isMobileTabActive(pathname, item.href) || (item.href === "/profile" && !!profile?.username && pathname === "/u/" + profile.username)

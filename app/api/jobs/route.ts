@@ -1,3 +1,4 @@
+import { listingLocation } from "@/lib/marketplace/filter"
 import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 import { getUsageLimit, limitResponse } from "@/lib/billing/limits"
@@ -48,14 +49,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const body = await request.json()
-  const { title, description, category, job_type, budget, location, skills_required, company_name, salary_min, salary_max, experience_required, deadline } = body
+  const body = await request.json().catch(() => null)
+  const geography = body && listingLocation(body)
+  if (!geography) return NextResponse.json({ error: "Choose a work mode and enter a city for local listings." }, { status: 400 })
+  const { title, description, category, job_type, location, skills_required, company_name, salary_min, salary_max, experience_required, deadline } = body
 
   if (!title || !description || !category) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
   const usage = await getUsageLimit(supabase, user.id, "jobs")
   if (!usage.allowed) return NextResponse.json(limitResponse(usage), { status: 403 })
+
+  const commission = Number(body.hiring_commission || 0)
+  const area = typeof body.target_area === "string" ? body.target_area.trim() : ""
+  if (!Number.isFinite(commission) || commission < 0 || commission > 10_000_000 || area.length > 100) return NextResponse.json({ error: "Check the area and hiring commission." }, { status: 400 })
 
   let organizationId: string | null = null
   if (typeof body.organizationId === "string" && body.organizationId) {
@@ -73,7 +80,9 @@ export async function POST(request: Request) {
       description,
       category,
       job_type: job_type || "full-time",
-      budget: budget ? parseFloat(budget) : null,
+      ...geography,
+      target_area: geography.work_mode === "local" ? area || null : null,
+      hiring_commission: commission,
       company_name: company_name || null,
       location: location || null,
       salary_min: Number.isFinite(Number(salary_min)) ? Number(salary_min) : null,

@@ -1,4 +1,5 @@
 "use client"
+import ListingLocation from "@/components/marketplace/ListingLocation"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -47,15 +48,16 @@ export default function GigForm({ userId }: { userId: string }) {
     setTagInput("")
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const locationFields = Object.fromEntries(new FormData(e.currentTarget))
     if (!title.trim()) { setError("Give your service a title"); return }
     if (!description.trim()) { setError("Add a description so clients know what to expect"); return }
     if (!category) { setError("Please select a category"); return }
     if (!price || isNaN(Number(price)) || Number(price) <= 0) { setError("Enter a valid starting price"); return }
     setLoading(true); setError("")
 
-    const response = await fetch("/api/gigs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description, category, price, delivery_days: deliveryDays, tags, image_url: imageUrl || null }) })
+    const response = await fetch("/api/gigs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...locationFields, title, description, category, price, delivery_days: deliveryDays, tags, image_url: imageUrl || null }) })
     const data = await response.json().catch(() => ({})); setLoading(false)
     if (!response.ok) { setError(data.error === "upgrade_required" ? "Publishing is currently unavailable. Please try again later." : data.error || "Unable to publish service."); return }
     setCreatedId(data.gig_id)
@@ -71,6 +73,7 @@ export default function GigForm({ userId }: { userId: string }) {
       </div>
 
       <form onSubmit={handleSubmit} className="p-6 space-y-7">
+        <ListingLocation />
         {error && (
           <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
         )}
