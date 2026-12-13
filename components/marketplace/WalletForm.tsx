@@ -15,7 +15,7 @@ export default function WalletForm({ endpoint, children, label }: { endpoint:str
       const response=await fetch(endpoint,{method:"POST",body:form,signal:AbortSignal.timeout(20000)})
       const result=await response.json()
       if (!response.ok) throw new Error(result.error || "Could not save.")
-      setMessage("Saved.")
+      setMessage(result.message || "Saved.")
       router.refresh()
     } catch(error) { setMessage(error instanceof Error ? error.message : "Could not save.") }
     finally { setBusy(false) }

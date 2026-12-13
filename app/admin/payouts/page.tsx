@@ -8,6 +8,9 @@ export default async function AdminPayouts() {
   const result=await onboardingDb().from("payout_requests").select("id,amount_paise,upi_id,qr_code_url,profiles:user_id(full_name)")
     .eq("status","pending").order("created_at").limit(50)
   return <section className="space-y-4 p-5 text-white"><h1 className="text-h2 font-extrabold">Pending payouts</h1>
+    <WalletForm endpoint="/api/admin/payouts" label="Release Eligible Holds Now">
+      <input type="hidden" name="action" value="release-holds" />
+    </WalletForm>
     {result.error ? <p role="alert">Could not load payouts.</p> : !result.data.length ? <p>No pending payouts.</p> : result.data.map(item=>{
       const profile=Array.isArray(item.profiles)?item.profiles[0]:item.profiles
       return <article key={item.id} className="space-y-3 rounded-xl border border-slate-700 p-4">

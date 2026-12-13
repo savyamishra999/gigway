@@ -6,16 +6,20 @@ import { onboardingDb } from "@/lib/onboarding/server"
 export const tokenHash = (value: string) => createHash("sha256").update(value).digest("hex")
 export const cookieName = (id: string) => "gw-order-" + id
 
-export function marketplaceGateway() {
-  const mode = process.env.MARKETPLACE_PAYMENTS_MODE
+export function marketplaceWebhookSecret() {
+  return process.env.RAZORPAY_MARKETPLACE_WEBHOOK_SECRET || process.env.MARKETPLACE_RAZORPAY_WEBHOOK_SECRET
+}
+
+export function marketplaceGateway(acceptingNewOrders = true) {
   const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET
-  if ((mode !== "test" && mode !== "live") || !key?.startsWith("rzp_" + mode + "_") ||
-      !secret || !process.env.MARKETPLACE_RAZORPAY_WEBHOOK_SECRET) throw new Error("Marketplace checkout is unavailable.")
+  const mode = key?.startsWith("rzp_live_") ? "live" : key?.startsWith("rzp_test_") ? "test" : null
+  if (!mode || !key || !secret || !marketplaceWebhookSecret() ||
+      (acceptingNewOrders && process.env.MARKETPLACE_PAYMENTS_MODE !== mode)) throw new Error("Marketplace checkout is unavailable.")
   return { mode, key, secret, sdk: new Razorpay({ key_id: key, key_secret: secret }) }
 }
 
 export async function settleMarketplace(order: { id: string; mode: string; razorpay_order_id: string; total_paise: number }, paymentId: string) {
-  const gateway = marketplaceGateway()
+  const gateway = marketplaceGateway(false)
   if (!/^pay_[A-Za-z0-9]+$/.test(paymentId) || gateway.mode !== order.mode) throw new Error("Payment mismatch.")
   const payment = await gateway.sdk.payments.fetch(paymentId)
   if (payment.id !== paymentId || payment.order_id !== order.razorpay_order_id || Number(payment.amount) !== Number(order.total_paise) ||
@@ -30,7 +34,7 @@ export async function settleMarketplace(order: { id: string; mode: string; razor
 }
 
 export async function settlePurchase(purchase: { id:string; mode:string; checkout_order:string; amount_paise:number }, paymentId:string) {
-  const gateway=marketplaceGateway()
+  const gateway=marketplaceGateway(false)
   if (gateway.mode!==purchase.mode || !/^pay_[A-Za-z0-9]+$/.test(paymentId)) throw new Error("Payment mismatch.")
   const payment=await gateway.sdk.payments.fetch(paymentId)
   if (payment.id!==paymentId || payment.order_id!==purchase.checkout_order || Number(payment.amount)!==Number(purchase.amount_paise) ||
