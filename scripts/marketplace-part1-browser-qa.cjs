@@ -26,6 +26,7 @@ function require(name){
  if(name.includes('ContentTimestamp'))return {__esModule:true,default:()=>null};
  if(name.includes('AuthUiProvider'))return {useAuthUi:()=>({user:fixture.signedIn?{id:'viewer',email:'viewer@example.invalid'}:null,profile:null})};
  if(name.includes('ActivityProvider'))return {ActivityBadge:()=>null};
+ if(name.includes('SwitchRole'))return {__esModule:true,default:()=>null};
  if(name.includes('MomentExperience'))return {MomentHeader:()=>null};
  if(name==='@/lib/supabase/client')return {createClient:()=>({auth:{signOut:()=>{throw Error('No auth writes allowed');}}})};
  if(name==='@/lib/async')return {withDeadline:p=>p};

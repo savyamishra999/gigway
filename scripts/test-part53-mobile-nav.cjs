@@ -11,6 +11,7 @@ function navbar(pathname, signedIn = true, profile = null) {
     '@/components/ui/media-image': { MediaImage: 'img' },
     '@/components/notifications/ActivityProvider': { ActivityBadge: () => null },
     '@/components/marketplace/MarketplaceMode': def(() => null),
+    '@/components/onboarding/SwitchRole': def(() => null),
     'next/navigation': { usePathname: () => pathname, useRouter: () => ({ push() { pushes++; } }) },
     'lucide-react': new Proxy({}, { get: (_, name) => name }),
     '@/lib/auth/return-to': { authenticatedRootDestination: () => null, loginHref: () => '/login' },
