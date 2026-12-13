@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
-import { completionHref } from "@/lib/auth/return-to"
+import { setupDestination, setupViewer } from "@/lib/onboarding/server"
 
-export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  redirect(completionHref((await searchParams).next))
+export default async function OnboardingPage() {
+  redirect(setupDestination((await setupViewer()).profile))
 }

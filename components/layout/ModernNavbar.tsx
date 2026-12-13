@@ -3,6 +3,7 @@
 import { MediaImage } from "@/components/ui/media-image";
 
 import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
+import SwitchRole from "@/components/onboarding/SwitchRole"
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useState } from "react"
@@ -125,6 +126,7 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
             </Link>
             {user ? (
               <>
+                <SwitchRole key={user.id} userId={user.id} />
                 <Link prefetch={false} aria-label="Create" href="/create" className="hidden sm:flex rounded-lg p-2.5 text-brand-coral hover:bg-brand-coral/10">
                   <CirclePlus className="h-5 w-5" />
                 </Link>

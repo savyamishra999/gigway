@@ -135,8 +135,8 @@ function browser(){let user={id:'A',email:'A@local.invalid'},event,auth=0,profil
   const {NextRequest,NextResponse}=require('next/server');let profiles=0,auth=0;
   const mid=load('middleware.ts',{'next/server':{NextRequest,NextResponse},'@/lib/async':fast,'@/lib/auth/return-to':dest,'@supabase/ssr':{createServerClient:(_,__,o)=>({auth:{getSession:async()=>{o.cookies.setAll([{name:'session',value:'fresh',options:{path:'/'}}]);return{data:{session:{user:{id:'A'}}},error:null}}}})}}).middleware;
   const response=await mid(new NextRequest('https://local.invalid/'));assert.equal(response.status,307);assert.equal(new URL(response.headers.get('location')).pathname,'/auth/post-login');assert.equal(response.cookies.get('session').value,'fresh');assert.equal(response.headers.get('x-middleware-rewrite'),null);
-  const page=load('app/auth/post-login/page.tsx',{'next/navigation':{redirect:p=>{throw Error('redirect:'+p)}},'@/lib/auth/return-to':dest,'@/lib/auth/server':{getViewer:async()=>{auth++;return{id:'A'}}},'@/lib/supabase/server':{createClient:async()=>({from:()=>{profiles++;return q({data:{profile_completed:true,username:'a'},error:null})}})}}).default;
-  await assert.rejects(page({searchParams:Promise.resolve({})}),/redirect:\/home$/);assert.equal(auth,1);assert.equal(profiles,1);
+  const page=load('app/auth/post-login/page.tsx',{'next/navigation':{redirect:p=>{throw Error('redirect:'+p)}},'@/lib/auth/return-to':dest,'@/lib/auth/server':{getViewer:async()=>{auth++;return{id:'A'}}},'@/lib/onboarding/server':{readSetup:async()=>{profiles++;return{}},setupDestination:()=>'/dashboard/freelancer'}}).default;
+  await assert.rejects(page({searchParams:Promise.resolve({})}),/redirect:\/dashboard\/freelancer$/);assert.equal(auth,1);assert.equal(profiles,1);
  });
  console.log(groups+' auth/navigation groups PASS; SYNTHETIC, no live auth/database/browser timings.');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -40,13 +40,13 @@ function query(result) { return new Proxy({}, { get: (_, key) => key === 'then' 
     const page = load('app/auth/post-login/page.tsx', {
       'next/navigation': { redirect }, '@/lib/auth/return-to': destination,
       '@/lib/auth/server': { getViewer: async () => user },
-      '@/lib/supabase/server': { createClient: async () => ({ from: () => query({ data: profile, error }) }) },
+      '@/lib/onboarding/server': { readSetup: async () => { if (error) throw Error('Your profile could not be checked.'); return profile }, setupDestination: p => p ? '/dashboard/freelancer' : '/onboarding/profile' },
     }).default;
     const render = next => page({ searchParams: Promise.resolve({ next }) });
-    await assert.rejects(render(), /redirect:\/home$/);
+    await assert.rejects(render(), /redirect:\/dashboard\/freelancer$/);
     await assert.rejects(render('/workplaces?tab=active'), /redirect:\/workplaces\?tab=active$/);
     profile = null;
-    await assert.rejects(render('/workplaces'), /redirect:\/profile\/complete\?next=%2Fworkplaces$/);
+    await assert.rejects(render('/workplaces'), /redirect:\/onboarding\/profile$/);
     error = { message: 'network' };
     await assert.rejects(render('/workplaces'), /profile could not be checked/);
     user = null;
