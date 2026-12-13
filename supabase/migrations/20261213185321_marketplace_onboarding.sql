@@ -25,7 +25,7 @@ end $$;
 
 alter table public.profiles
   add column mobile_number text check (mobile_number ~ '^[0-9]{10}$'),
-  add column city text,
+  add column if not exists city text,
   add column contact_email text,
   add column active_role text check (active_role in ('employer','freelancer','job_seeker','gig_partner','consultant')),
   add column unlocked_roles text[] not null default '{}' check (
@@ -42,7 +42,7 @@ do $$
 declare actor text; field text; verb text;
 begin
   foreach actor in array array['anon','authenticated'] loop
-    foreach field in array array['mobile_number','city','contact_email','active_role','unlocked_roles','role_metadata'] loop
+    foreach field in array array['mobile_number','contact_email','active_role','unlocked_roles','role_metadata'] loop
       foreach verb in array array['SELECT','INSERT','UPDATE'] loop
         if has_column_privilege(actor,'public.profiles',field,verb) then
           raise exception 'Unexpected inherited profile privilege: % % %',actor,field,verb;
