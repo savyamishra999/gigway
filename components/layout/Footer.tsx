@@ -51,7 +51,7 @@ export default function Footer() {
               GigWay
             </Link>
             <p className="text-slate-400 text-body-sm mt-3 leading-relaxed max-w-xs">
-              Your work, your network, your next opportunity — 0% platform commission, always.
+              Work, hire and earn through online services, local jobs and partner opportunities.
             </p>
             <div className="flex items-center gap-3 mt-5">
               <a href="https://twitter.com/gigway_in" target="_blank" rel="noopener noreferrer"
@@ -92,7 +92,7 @@ export default function Footer() {
           </p>
           <div className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="text-emerald-400 text-caption font-medium">0% Platform Commission — Always</span>
+            <span className="text-emerald-400 text-caption font-medium">Free basic profiles · Service & hiring marketplace</span>
           </div>
         </div>
       </div>

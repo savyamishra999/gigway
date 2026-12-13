@@ -1,5 +1,6 @@
 "use client"
 
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { useState, useMemo } from "react"
 import { useWorkListings, WorkListingContinuation } from "@/components/work/WorkListingContinuation"
@@ -278,7 +279,7 @@ function EmptyState({ hasActiveFilters, onClear }: { hasActiveFilters: boolean; 
     <div className="flex flex-col items-center text-center py-20 bg-white border border-brand-borderLight rounded-card px-8">
       <Rocket className="h-10 w-10 text-brand-slate/40 mb-4" />
       <h3 className="text-brand-midnight font-bold text-xl mb-2">New projects are coming.</h3>
-      <p className="text-brand-slate text-sm mb-6 max-w-xs">Post your project and receive proposals from skilled freelancers.</p>
+      <p className="text-brand-slate text-sm mb-6 max-w-xs">Post your project so skilled freelancers can discover your requirements.</p>
       <Link
         href="/projects/new"
         className="bg-brand-indigo text-white font-bold px-6 py-3 rounded-xl hover:bg-brand-indigoDark transition-colors text-sm"
@@ -295,9 +296,10 @@ function ProjectCard({ project }: { project: Project }) {
   const name = project.poster_name || client?.full_name || "Anonymous"
 
   return (
-    <Link href={`/projects/${project.id}`}
-      className="group bg-white border border-brand-borderLight rounded-card p-5 shadow-soft hover:shadow-elevated hover:-translate-y-0.5 hover:border-brand-indigo/30 transition-all h-full flex flex-col">
-      <div className="flex-1">
+    <article
+      className="relative group bg-white border border-brand-borderLight rounded-card p-5 shadow-soft hover:shadow-elevated hover:-translate-y-0.5 hover:border-brand-indigo/30 transition-all h-full flex flex-col">
+      <Link href={`/projects/${project.id}`} className="absolute inset-0 rounded-card" aria-label={`View project: ${project.title}`} />
+      <div className="pointer-events-none flex-1">
         <div className="flex items-start justify-between gap-2 mb-2">
           <h3 className="text-brand-midnight font-bold text-body-lg leading-tight line-clamp-2 group-hover:text-brand-indigo transition-colors">
             {project.title}
@@ -347,6 +349,7 @@ function ProjectCard({ project }: { project: Project }) {
           View Project <ArrowRight className="h-3 w-3" />
         </span>
       </div>
-    </Link>
+      {project.status === "open" && <MarketplaceAction kind="project" listingId={project.id} title={project.title} className="mt-3" />}
+    </article>
   )
 }

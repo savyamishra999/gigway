@@ -8,6 +8,9 @@ function navbar(pathname, signedIn = true, profile = null) {
   let pushes = 0;
   const loaded = moduleAt('components/layout/ModernNavbar.tsx', {
     react: hooks, 'next/image': def('img'), 'next/link': def('a'),
+    '@/components/ui/media-image': { MediaImage: 'img' },
+    '@/components/notifications/ActivityProvider': { ActivityBadge: () => null },
+    '@/components/marketplace/MarketplaceMode': def(() => null),
     'next/navigation': { usePathname: () => pathname, useRouter: () => ({ push() { pushes++; } }) },
     'lucide-react': new Proxy({}, { get: (_, name) => name }),
     '@/lib/auth/return-to': { authenticatedRootDestination: () => null, loginHref: () => '/login' },
@@ -24,7 +27,7 @@ for (const route of [...expected, '/social/create', '/jobs/new', '/projects/new'
   const nav = walk(f.tree, n => n.props?.['data-mobile-navigation'] !== undefined)[0];
   const tabs = walk(nav, n => n.props?.href);
   const desktop = walk(f.tree, n => n.type === 'nav' && n.props?.className?.includes('hidden lg:flex'))[0];
-  assert.deepEqual(walk(desktop, n => n.props?.href).map(n => n.props.href), ['/home', '/network', '/work']);
+  assert.deepEqual(walk(desktop, n => n.props?.href).map(n => n.props.href), ['/home', '/network', '/work', '/partners']);
   assert.deepEqual(tabs.map(n => n.props.href), expected);
   assert.deepEqual(tabs.map(n => n.props['aria-label']), ['Home', 'Network', 'Create', 'Work', 'Profile']);
   assert.ok(tabs.every(n => !n.props.onClick && n.props.prefetch === false));
@@ -42,7 +45,7 @@ for (const route of ['/social/create', '/jobs/new', '/projects/new', '/gigs/new'
 for (const route of ['/projects/project-id', '/gigs/gig-id', '/jobs/newspaper', '/social/glimps/create']) assert.equal(active(route, '/create'), false);
 assert.equal(walk(navbar('/home', false).tree, n => n.props?.['data-mobile-navigation'] !== undefined).length, 0);
 const guestDesktop = walk(navbar('/', false).tree, n => n.type === 'nav' && n.props?.className?.includes('hidden lg:flex'))[0];
-assert.deepEqual(walk(guestDesktop, n => n.props?.href).map(n => n.props.href), ['/', '/network', '/work']);
+assert.deepEqual(walk(guestDesktop, n => n.props?.href).map(n => n.props.href), ['/', '/network', '/work', '/partners']);
 const source = fs.readFileSync('components/layout/ModernNavbar.tsx', 'utf8');
 assert.doesNotMatch(source.slice(source.indexOf('{MOBILE_TABS.map')), /router.push|onClick|Date.now|Math.random|innerWidth|localStorage|sessionStorage|navigator/);
 assert.match(fs.readFileSync('app/layout.tsx', 'utf8'), /pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\] lg:pb-0/);

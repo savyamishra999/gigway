@@ -5,6 +5,7 @@ import { ThemeProvider } from '@/components/layout/ThemeProvider'
 import ModernNavbar from '@/components/layout/ModernNavbar'
 import AuthUiProvider from '@/components/layout/AuthUiProvider'
 import ActivityProvider from '@/components/notifications/ActivityProvider'
+import { MarketplaceModeProvider } from '@/components/marketplace/MarketplaceMode'
 import Footer from '@/components/layout/Footer'
 import { getActiveMoment } from '@/lib/moments'
 
@@ -16,12 +17,12 @@ const manrope = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700
 // the browser tab to show a stale/default icon.
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.gigway.in'),
-  title: 'GigWay — Your Work. Your Network. Your Next Opportunity.',
-  description: 'The Professional Platform for Work, Talent & Opportunity.',
-  keywords: "freelance india, jobs india, hire freelancer, zero commission, freelancer platform india, internship india, gig work india",
+  title: 'GigWay — Work, Hire & Earn',
+  description: 'Work, Hire & Earn — Online Freelance Services, Local Jobs & Partner Commissions.',
+  keywords: "freelance india, jobs india, hire freelancer, service marketplace, freelancer platform india, internship india, gig work india",
   openGraph: {
-    title: 'GigWay — Your Work. Your Network. Your Next Opportunity.',
-    description: 'The Professional Platform for Work, Talent & Opportunity.',
+    title: 'GigWay — Work, Hire & Earn',
+    description: 'Work, Hire & Earn — Online Freelance Services, Local Jobs & Partner Commissions.',
     type: "website",
     images: [{ url: '/logo.png', width: 400, height: 133, alt: 'GigWay' }],
   },
@@ -54,13 +55,13 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange
         >
-          <AuthUiProvider><ActivityProvider>
+          <AuthUiProvider><ActivityProvider><MarketplaceModeProvider>
             <ModernNavbar moment={getActiveMoment()} />
             <main className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
               {children}
             </main>
             <Footer />
-          </ActivityProvider></AuthUiProvider>
+          </MarketplaceModeProvider></ActivityProvider></AuthUiProvider>
         </ThemeProvider>
       </body>
     </html>

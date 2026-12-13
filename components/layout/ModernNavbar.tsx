@@ -2,12 +2,12 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 
-import { isCurrentProductCategory } from "@/lib/product-visibility";
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, BriefcaseBusiness, Building2, Compass, CirclePlus, Home, LifeBuoy, Menu, MessageSquare, Package, Plus, Search, Sparkles, UserRound, UsersRound, Video, Volume2, X } from "lucide-react"
+import { Bell, BriefcaseBusiness, Building2, Compass, CirclePlus, Home, LifeBuoy, Menu, MessageSquare, Package, Plus, Search, Sparkles, UserRound, UsersRound, X } from "lucide-react"
 import { authenticatedRootDestination, loginHref } from "@/lib/auth/return-to"
 import { ActivityBadge } from "@/components/notifications/ActivityProvider"
 import { withDeadline } from "@/lib/async"
@@ -19,10 +19,9 @@ import { MomentHeader } from "@/components/moments/MomentExperience"
 const links = [
   { href: "/", label: "Home", icon: Home },
   { href: "/network", label: "Network", icon: Compass },
-  { href: "/social/vijox", label: "VIJOX", icon: Volume2 },
-  { href: "/social/glimps", label: "GLIMPS", icon: Video },
   { href: "/work", label: "Work", icon: Package },
-].filter(item => isCurrentProductCategory(item.href.split("/").at(-1)!))
+  { href: "/partners", label: "Partners", icon: UsersRound },
+]
 
 const MOBILE_TABS = [
   { href: "/home", label: "Home", icon: Home },
@@ -155,6 +154,8 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
             </button>
           </div>
         </div>
+
+        <MarketplaceModeSwitch />
 
         {open && (
           <div id="account-menu" className="max-h-[calc(100dvh-9rem)] overflow-y-auto border-t border-brand-borderLight bg-white px-4 py-3 lg:absolute lg:right-4 lg:top-14 lg:w-72 lg:rounded-xl lg:border lg:shadow-elevated">

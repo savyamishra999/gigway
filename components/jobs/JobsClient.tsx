@@ -1,5 +1,6 @@
 "use client"
 
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { useState, useMemo } from "react"
 import { useWorkListings, WorkListingContinuation } from "@/components/work/WorkListingContinuation"
@@ -337,11 +338,12 @@ function JobCard({ job, featured = false }: { job: Job; featured?: boolean }) {
   const verified = isVerifiedPoster(job)
 
   return (
-    <Link href={`/jobs/${job.id}`}
-      className={`group block bg-white border rounded-card p-5 transition-all hover:-translate-y-0.5 ${
+    <article
+      className={`group relative block bg-white border rounded-card p-5 transition-all hover:-translate-y-0.5 ${
         featured ? "border-brand-coral/30 shadow-soft hover:shadow-elevated" : "border-brand-borderLight shadow-soft hover:shadow-elevated hover:border-brand-indigo/30"
       }`}>
-      <div className="flex items-start gap-4">
+      <Link href={`/jobs/${job.id}`} className="absolute inset-0 rounded-card" aria-label={`View job: ${job.title}`} />
+      <div className="pointer-events-none flex items-start gap-4">
         <div className="w-12 h-12 rounded-xl bg-brand-indigo/10 flex items-center justify-center text-brand-indigo font-bold text-lg flex-shrink-0">
           {(job.company_name || "C")[0].toUpperCase()}
         </div>
@@ -408,6 +410,7 @@ function JobCard({ job, featured = false }: { job: Job; featured?: boolean }) {
           </div>
         </div>
       </div>
-    </Link>
+      <MarketplaceAction kind="job" listingId={job.id} title={job.title} className="mt-4" />
+    </article>
   )
 }

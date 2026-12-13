@@ -1,3 +1,4 @@
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 
 import { MediaImage } from "@/components/ui/media-image";
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
@@ -217,6 +218,7 @@ export default async function GigDetailPage(props: { params: Promise<{ id: strin
                 )}
               </div>
 
+              {!isOwner && gig.status === "active" && <MarketplaceAction kind="service" listingId={gig.id} title={gig.title} className="mb-3 w-full" />}
               {user ? (
                 <Link href={`/messages/${gig.freelancer_id}`}
                   className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl bg-brand-indigo text-white font-bold text-base shadow-[0_4px_14px_-4px_rgba(79,70,229,.5)] hover:bg-brand-indigoDark transition-colors"

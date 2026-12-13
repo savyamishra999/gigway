@@ -3,7 +3,7 @@ import Link from "next/link"
 
 export const metadata: Metadata = {
   title: "Terms of Service — GigWay",
-  description: "Read the terms and conditions for using GigWay, India's zero commission freelance platform.",
+  description: "Read the terms and conditions for using GigWay, India's service and hiring marketplace.",
 }
 
 const SECTIONS = [
@@ -20,8 +20,8 @@ const SECTIONS = [
     body: `You are responsible for maintaining the confidentiality of your account credentials and for all activity that occurs under your account. You must notify us immediately at business@vjenix.com if you suspect unauthorised access. GigWay reserves the right to suspend or terminate accounts that violate these terms.`,
   },
   {
-    title: "Zero Commission Policy",
-    body: `GigWay does not charge a commission on transactions between freelancers and clients. Revenue is generated solely through optional premium features (Boost listings, Verified Badge). The zero-commission policy applies to direct payments between users — GigWay is not a party to those transactions and does not process or hold funds on behalf of users.`,
+    title: "Platform Fees",
+    body: `Basic profile creation is free. Platform commissions apply on completed service orders and hiring deals. Booking and hiring checkout are not yet available; applicable rates and terms will be displayed before a transaction is confirmed. Optional GigCard, Resume Report, Pitch Pro and Verified Professional purchases are priced separately.`,
   },
   {
     title: "Prohibited Conduct",
@@ -67,7 +67,7 @@ export default function TermsPage() {
           <p className="text-[#4F46E5] text-xs font-semibold uppercase tracking-widest mb-3">Legal</p>
           <h1 className="text-3xl sm:text-4xl font-black text-white mb-3">Terms of Service</h1>
           <p className="text-[#94A3B8] text-sm">
-            Last updated: <span className="text-white">January 1, 2026</span>
+            Last updated: <span className="text-white">13 December 2026</span>
           </p>
           <p className="text-[#94A3B8] text-sm mt-3">
             These terms govern your use of GigWay, operated by{" "}

@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { MapPin, Clock, Calendar, Building2, IndianRupee, Pencil, Briefcase, CheckCircle2, Users } from "lucide-react"
-import JobApplyButton from "@/components/jobs/JobApplyButton"
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import DeleteButton from "@/components/ui/DeleteButton"
 import type { Metadata } from "next"
 import { canManageJob } from "@/lib/jobs/server"
@@ -172,16 +172,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
             {/* Apply Section */}
             <div>
-              {!user && (
-                <div className="bg-white border border-brand-borderLight rounded-card p-6 text-center shadow-soft">
-                  <p className="text-brand-slate mb-4">Sign in to apply for this job</p>
-                  <Link href="/login">
-                    <Button className="bg-brand-indigo hover:bg-brand-indigoDark text-white font-bold">
-                      Sign In to Apply
-                    </Button>
-                  </Link>
-                </div>
-              )}
+              {!user && job.status === "active" && <MarketplaceAction kind="job" listingId={id} title={job.title} />}
 
               {user && hasApplied && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-card p-6 text-center">
@@ -189,8 +180,8 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
                 </div>
               )}
 
-              {user && !hasApplied && !isOwner && (
-                <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} />
+              {user && !hasApplied && !isOwner && job.status === "active" && (
+                <MarketplaceAction kind="job" listingId={id} title={job.title} />
               )}
 
               {user && isOwner && (

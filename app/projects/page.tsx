@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description: "Find open freelance projects across web dev, design, writing, marketing and more. Post your project for free on GigWay.",
   openGraph: {
     title: "Browse Projects | GigWay",
-    description: "GigWay's global project marketplace — zero commission, instant proposals.",
+    description: "GigWay's global project marketplace — freelance projects and hiring opportunities.",
     type: "website",
   },
 }

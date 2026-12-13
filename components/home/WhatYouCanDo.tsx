@@ -1,11 +1,11 @@
 import Link from "next/link"
-import { ArrowRight, Briefcase, Building2, Search, Sparkles } from "lucide-react"
+import { ArrowRight, Briefcase, UsersRound, Search, Sparkles } from "lucide-react"
 
 const PATHS = [
-  { icon: Search,     title: "Find Work",             desc: "Browse jobs, projects and gigs matched to your skills.",       href: "/jobs",             cta: "Browse jobs" },
-  { icon: Sparkles,   title: "Offer Work",             desc: "List your services and let clients discover you.",             href: "/gigs/new",         cta: "Create a gig" },
-  { icon: Briefcase,  title: "Find Talent",            desc: "Search verified professionals ready for your next project.",   href: "/freelancers",      cta: "Discover professionals" },
-  { icon: Building2,  title: "Build an Organization",  desc: "Create a company identity, post jobs and grow your team.",     href: "/organizations/new", cta: "Create organization" },
+  { icon: Briefcase, title: "Hire Talent / Post Work", desc: "Find professionals or post work as a company or individual.", href: "/work", cta: "Hire or post work" },
+  { icon: Sparkles, title: "Offer Freelance Services", desc: "Create online gigs and help customers discover your skills.", href: "/gigs/new", cta: "Offer a service" },
+  { icon: Search, title: "Find a Job", desc: "Explore local and remote vacancies that fit your experience.", href: "/jobs", cta: "Browse jobs" },
+  { icon: UsersRound, title: "Earn as a GigPartner / Consultant", desc: "Share services and close hiring deals. Partner tools are coming soon.", href: "/partners", cta: "Explore partner opportunities" },
 ]
 
 export default function WhatYouCanDo() {

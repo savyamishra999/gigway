@@ -81,7 +81,7 @@ export default function RazorpayButton({ planType, label, className }: RazorpayB
       currency: orderData.currency,
       name: "GigWay",
       image: "https://gigway.in/icon.png",
-      description: `GigWay — Zero Commission Freelance Platform`,
+      description: `GigWay — Service & Hiring Marketplace`,
       order_id: orderData.order_id,
       theme: { color: "#FFD700" },
       handler: async (response: {

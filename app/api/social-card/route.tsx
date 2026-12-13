@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
           borderTop: "1px solid #1E1E2E", paddingTop: 22, marginTop: 22,
         }}>
           <span style={{ fontSize: 16, color: "#4B5563" }}>🌐 gigway.in</span>
-          <span style={{ fontSize: 13, color: "#334155" }}>India's Zero Commission Platform · Free to join</span>
+          <span style={{ fontSize: 13, color: "#334155" }}>India's Service & Hiring Marketplace · Free to join</span>
         </div>
       </div>
     ),

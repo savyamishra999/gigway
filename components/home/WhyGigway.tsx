@@ -1,7 +1,7 @@
 import { Globe2, IndianRupee, Sparkles, Target } from "lucide-react"
 
 const REASONS = [
-  { icon: IndianRupee, title: "0% platform commission",       desc: "Keep everything you earn. GigWay never takes a cut." },
+  { icon: IndianRupee, title: "Free basic profile creation",       desc: "Platform commissions apply on completed service orders and hiring deals." },
   { icon: Sparkles,    title: "One professional identity",     desc: "A single profile that adapts to freelance, full-time or hiring." },
   { icon: Target,      title: "Real opportunities",             desc: "Jobs, projects and gigs that are actually live — no filler." },
   { icon: Globe2,      title: "Global professional network",    desc: "Built to connect talent and opportunity beyond one city or country." },

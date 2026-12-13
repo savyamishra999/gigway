@@ -55,7 +55,7 @@ export default function ConnectsBuyButton({ plan, label, isLoggedIn, highlight }
         currency: order.currency,
         name: "GigWay",
         image: "https://gigway.in/icon.png",
-        description: "GigWay — Zero Commission Freelance Platform",
+        description: "GigWay — Service & Hiring Marketplace",
         order_id: order.order_id,
         handler: async (resp: { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }) => {
           const vRes = await fetch("/api/payment/verify", {

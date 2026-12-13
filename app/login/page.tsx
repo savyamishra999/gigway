@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils"
 const VALUE_POINTS = [
   { icon: Sparkles,  text: "One professional identity — freelance, full-time, or hiring" },
   { icon: Briefcase, text: "Real opportunities across jobs, projects, and services" },
-  { icon: Users,     text: "0% platform commission, always" },
+  { icon: Users,     text: "Free basic profile creation" },
 ]
 
 // Supabase auth errors can be technical/implementation-specific — never show

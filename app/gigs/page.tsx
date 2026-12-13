@@ -8,10 +8,10 @@ import type { Metadata } from "next"
 export const metadata: Metadata = {
   alternates: { canonical: "https://www.gigway.in/gigs" },
   title: "Browse Services | GigWay",
-  description: "Find services from professionals across design, technology, marketing, writing and more. Zero commission on GigWay.",
+  description: "Find services from professionals across design, technology, marketing, writing and more. Explore services and hiring opportunities on GigWay.",
   openGraph: {
     title: "Browse Services | GigWay",
-    description: "GigWay's global services marketplace — zero commission, book instantly.",
+    description: "GigWay's global services marketplace — discover freelance services.",
     type: "website",
   },
 }

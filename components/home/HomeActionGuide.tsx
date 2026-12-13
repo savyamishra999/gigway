@@ -33,9 +33,9 @@ const nextSteps: Record<WorkMode, { title: string; detail: string; action: strin
   },
   grow_network: {
     title: "Start a conversation",
-    detail: "Share an update, idea, or question with your professional network.",
-    action: "Write a GigThought",
-    href: "/social/create",
+    detail: "Meet professionals and businesses for your next opportunity.",
+    action: "Find professionals",
+    href: "/freelancers",
   },
 }
 

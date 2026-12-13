@@ -8,10 +8,10 @@ import { socialDb } from "@/lib/social/server"
 export const metadata: Metadata = {
   alternates: { canonical: "https://www.gigway.in/freelancers" },
   title: "Find Freelancers in India | GigWay",
-  description: "Hire top Indian freelancers for design, development, writing, marketing, and more. Zero commission. Browse verified profiles on GigWay.",
+  description: "Hire top Indian freelancers for design, development, writing, marketing, and more. Free basic profile creation. Browse verified profiles on GigWay.",
   openGraph: {
     title: "Find Freelancers in India | GigWay",
-    description: "India's zero-commission freelance platform. Hire top talent instantly.",
+    description: "India's service and hiring marketplace. Hire top talent instantly.",
     type: "website",
   },
 }
@@ -99,7 +99,7 @@ export default async function FreelancersPage() {
     <div className="min-h-screen bg-brand-ivory pb-24">
       <div className="container mx-auto px-4 py-10 max-w-6xl">
         <h1 className="text-h2 font-extrabold text-brand-midnight mb-2">Find Professionals</h1>
-        <p className="text-brand-slate text-sm mb-6">Find people for freelance, project or professional work — zero commission</p>
+        <p className="text-brand-slate text-sm mb-6">Find people for freelance, project or professional work — explore services and hiring opportunities</p>
 
         {ad && <BannerAd ad={ad} className="mb-8" />}
         <FreelancersClient initialFreelancers={initialFreelancers} isProUser={isProUser} />

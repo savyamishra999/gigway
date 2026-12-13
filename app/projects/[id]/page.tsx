@@ -1,3 +1,4 @@
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { createClient } from "@/lib/supabase/server"
 import { notFound } from "next/navigation"
@@ -177,16 +178,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
 
             {/* Proposal / Action Section */}
             <div>
-              {!user && (
-                <div className="bg-white border border-brand-borderLight rounded-card p-6 text-center shadow-soft">
-                  <p className="text-brand-slate mb-4">Sign in to submit a proposal</p>
-                  <Link href="/login">
-                    <Button className="bg-brand-indigo hover:bg-brand-indigoDark text-white font-bold shadow-[0_4px_14px_-4px_rgba(79,70,229,.5)]">
-                      Sign In
-                    </Button>
-                  </Link>
-                </div>
-              )}
+              {!user && isOpen && <MarketplaceAction kind="project" listingId={id} title={project.title} />}
 
               {user && isOwner && (
                 <div className="space-y-3">

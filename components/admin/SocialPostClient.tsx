@@ -50,7 +50,7 @@ function twitterText(tab: Tab, item: Gig | Job | Freelancer): string {
     const prof = gigProfile(g)
     const name = prof?.full_name ?? "Freelancer"
     const price = g.price ? `₹${g.price.toLocaleString("en-IN")}` : ""
-    return `⚡ New Gig on GigWay!\n\n"${g.title}"\nby ${name}${price ? ` · Starting ${price}` : ""}\n\n🔗 gigway.in/gigs/${g.id}\n\n#GigWay #Freelance #India #ZeroCommission`
+    return `⚡ New Gig on GigWay!\n\n"${g.title}"\nby ${name}${price ? ` · Starting ${price}` : ""}\n\n🔗 gigway.in/gigs/${g.id}\n\n#GigWay #Freelance #India #ServiceMarketplace`
   }
   if (tab === "job") {
     const j = item as Job
@@ -72,16 +72,16 @@ function linkedinText(tab: Tab, item: Gig | Job | Freelancer): string {
     const name = prof?.full_name ?? "a talented freelancer"
     const price = g.price ? `₹${g.price.toLocaleString("en-IN")}` : ""
     const verified = prof?.verification_status === "approved"
-    return `🚀 New Gig on GigWay — India's Zero Commission Platform!
+    return `🚀 New Gig on GigWay — India's Service & Hiring Marketplace!
 
 ${name}${verified ? " ✅ Verified" : ""} is offering:
 "${g.title}"${price ? `\n💰 Starting at ${price}` : ""}${g.category ? `\n📂 ${g.category}` : ""}
 
-Zero commission means freelancers keep 100% of what they earn.
+Platform commissions apply on completed service orders and hiring deals.
 
 👉 Check it out: gigway.in/gigs/${g.id}
 
-#GigWay #Freelance #India #ZeroCommission #WorkFromAnywhere`
+#GigWay #Freelance #India #ServiceMarketplace #WorkFromAnywhere`
   }
   if (tab === "job") {
     const j = item as Job
@@ -94,7 +94,7 @@ Zero commission means freelancers keep 100% of what they earn.
 ${j.company_name ?? "A company"} is hiring:
 🔹 ${j.title}${j.location ? `\n📍 ${j.location}` : ""}${j.job_type ? `\n🕐 ${j.job_type.replace("-", " ")}` : ""}${sal}${skills ? `\n\nRequired: ${skills}` : ""}
 
-Apply free — no commission, no hidden fees.
+Explore opportunities and create your basic profile for free.
 
 👉 gigway.in/jobs/${j.id}
 
@@ -107,11 +107,11 @@ Apply free — no commission, no hidden fees.
 
 ${f.full_name ?? "A skilled freelancer"}${f.verification_status === "approved" ? " ✅ Verified" : ""}${f.location ? ` · 📍 ${f.location}` : ""}${rate ? `\n💰 ${rate}` : ""}${skills ? `\n\nSkills: ${skills}` : ""}
 
-Hire them with zero commission — what you pay is what they earn.
+Discover their services and discuss your hiring needs.
 
 👉 gigway.in/freelancers/${f.id}
 
-#Freelancer #Hiring #GigWay #India #ZeroCommission`
+#Freelancer #Hiring #GigWay #India #ServiceMarketplace`
 }
 
 function cardUrl(tab: Tab, item: Gig | Job | Freelancer, base: string): string {

@@ -1,3 +1,4 @@
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import Link from 'next/link'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -52,6 +53,7 @@ export default function ProjectCard({ project }: { project: Project }) {
           {project.status}
         </Badge>
       </CardFooter>
+      {project.status === "open" && <div className="px-6 pb-6"><MarketplaceAction kind="project" listingId={project.id} title={project.title} /></div>}
     </Card>
   )
 }

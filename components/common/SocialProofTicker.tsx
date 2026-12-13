@@ -10,7 +10,7 @@ const WINS = [
   "🏆 Vikram from Bengaluru earned ₹28,000 from one gig",
   "✅ Meera got verified and her profile views went 4×",
   "🎯 Karan from Mumbai hired a designer through GigWay",
-  "💰 Ananya closed a ₹50,000 project — zero commission",
+  "💰 Ananya closed a ₹50,000 project — explore services and hiring opportunities",
   "🔥 Ravi upgraded 2 days ago — already got 2 interview calls",
   "⭐ Divya from Hyderabad: 'Got hired in 3 days of upgrading!'",
   "🚀 Aditya posted a job, got 12 proposals in 24 hours",

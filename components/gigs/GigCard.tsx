@@ -1,3 +1,4 @@
+import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 
 import { MediaImage } from "@/components/ui/media-image";
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
@@ -117,9 +118,7 @@ export default function GigCard({ gig }: { gig: Gig }) {
           </div>
         </div>
 
-        <span className="relative z-10 mt-3 flex items-center justify-center w-full text-brand-indigo text-caption font-semibold py-2 rounded-lg bg-brand-indigo/5 group-hover:bg-brand-indigo/10 transition-colors pointer-events-none">
-          View Service
-        </span>
+        <MarketplaceAction kind="service" listingId={gig.id} title={gig.title} className="z-10 mt-3 w-full" />
       </div>
     </div>
   )

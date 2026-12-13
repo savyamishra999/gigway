@@ -5,7 +5,7 @@ const createActions = [
   { href: "/gigs/new", title: "Post a Gig / Service", detail: "Turn your skills into work", icon: BriefcaseBusiness },
   { href: "/projects/new", title: "Post a Project", detail: "Find talent for a specific project", icon: FolderOpen },
   { href: "/jobs/new", title: "Post a Job", detail: "Hire for your next role", icon: BriefcaseBusiness },
-  { href: "/social/create", title: "Share a GigThought", detail: "Share an update, idea or question", icon: MessageSquare },
+  { href: "/partners", title: "GigPartner / Consultant", detail: "Explore service sharing and hiring partnerships", icon: MessageSquare },
 ]
 const toolActions = [
   { href: "/tools/resume-analyzer", title: "Check Resume Score", detail: "Start with a free score", icon: FileText },

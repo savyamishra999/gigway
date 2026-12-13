@@ -16,18 +16,16 @@ export default function Hero() {
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-pill border border-brand-indigo/20 bg-white mb-6 shadow-soft">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-indigo" />
               <span className="text-brand-indigo text-caption font-semibold uppercase tracking-wider">
-                The Professional Platform for Work, Talent &amp; Opportunity
+                The Service &amp; Hiring Commerce Marketplace
               </span>
             </div>
 
             <h1 className="text-h2 leading-tight sm:text-display font-extrabold text-brand-midnight mb-6">
-              Your Professional Identity.<br />
-              <span className="text-brand-indigo">Work. Hire. Connect.</span>{" "}
-              <span className="text-brand-coral">Grow.</span>
+              Work, Hire &amp; Earn — Online Freelance Services, Local Jobs &amp; Partner Commissions.
             </h1>
 
             <p className="text-body-lg text-brand-slate mb-8 max-w-lg">
-              Find jobs, get freelance projects, offer your services, hire talent and build your professional network.
+              Hire talent, offer freelance services, find local or remote jobs, and explore earning as a GigPartner or job consultant.
             </p>
 
             <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 mb-9 text-body-sm font-medium text-brand-slate">
@@ -38,7 +36,7 @@ export default function Hero() {
               <span>Offer Services · Hire Talent</span>
             </div>
 
-            <p className="mb-5 text-caption font-semibold text-brand-indigo">Free to join · 0% platform commission</p>
+            <p className="mb-5 text-caption font-semibold text-brand-indigo">Basic profile creation is free. Commissions apply on completed service orders and hiring deals.</p>
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Link href="/login?mode=join"
@@ -51,7 +49,7 @@ export default function Hero() {
                 Explore Work
               </Link>
             </div>
-            <p className="mt-5 max-w-lg text-caption text-brand-slate">Share what you know and what you build through GigThoughts.</p>
+            <p className="mt-5 max-w-lg text-caption text-brand-slate">Explore online freelance services and local hiring opportunities in one place.</p>
           </div>
 
           {/* Right: product-led composition — identity + work + opportunity */}

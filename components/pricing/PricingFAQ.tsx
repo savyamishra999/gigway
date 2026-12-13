@@ -4,26 +4,11 @@ import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 
 const FAQS = [
-  {
-    q: "GigWay zero commission hai toh paise kaise kamata hai?",
-    a: "Hum premium visibility features se revenue lete hain — jaise Boost aur Verified Badge. Basic use hamesha free rahega. Aapki kamai 100% aapki.",
-  },
-  {
-    q: "Boost subscription cancel kar sakte hain?",
-    a: "Haan, anytime. Koi lock-in nahi, koi hidden charges nahi. Apne dashboard se ek click mein cancel karen. Billing cycle khatam hone tak boost active rahega.",
-  },
-  {
-    q: "Verified badge expire hota hai?",
-    a: "Nahi — ek baar verified, hamesha verified. ₹299 ek baar pay karo, badge permanently aapke profile pe rahega.",
-  },
-  {
-    q: "Payment safe hai?",
-    a: "Haan — Razorpay se process hota hai, India ka #1 payment gateway. UPI, Cards, Net Banking sab accept karte hain. Aapka card detail hum kabhi store nahi karte.",
-  },
-  {
-    q: "Agar boost kaam na kare toh?",
-    a: "Pehle mahine mein full refund. No questions asked. Bas business@vjenix.com pe message karo.",
-  },
+  { q: "Is GigWay free to join?", a: "Basic profile creation is free. Platform commissions apply on completed service orders and hiring deals. Booking and hiring checkout are coming soon, with applicable rates shown before confirmation." },
+  { q: "Are career tools included in marketplace commissions?", a: "No. GigCard, Resume Report, Pitch Pro and Verified Professional are separate optional purchases." },
+  { q: "Does Pitch Pro renew automatically?", a: "No. The ₹149 pitch pass provides 30 days of access without automatic renewal." },
+  { q: "How long does the professional badge last?", a: "After work-evidence approval and ₹299 activation, the badge lasts 365 days. It does not guarantee jobs or earnings." },
+  { q: "Can I book or apply through the new buttons?", a: "The new booking and application dialogs are previews. They do not create orders, submit applications or collect payments yet." },
 ]
 
 export default function PricingFAQ() {
@@ -37,6 +22,9 @@ export default function PricingFAQ() {
           className="bg-[#1E293B] border border-[#334155] rounded-xl overflow-hidden"
         >
           <button
+            type="button"
+            aria-expanded={open === i}
+            aria-controls={`pricing-faq-${i}`}
             onClick={() => setOpen(open === i ? null : i)}
             className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left"
           >
@@ -48,7 +36,7 @@ export default function PricingFAQ() {
             />
           </button>
           {open === i && (
-            <div className="px-5 pb-4">
+            <div id={`pricing-faq-${i}`} className="px-5 pb-4">
               <p className="text-[#94A3B8] text-sm leading-relaxed">{faq.a}</p>
             </div>
           )}
