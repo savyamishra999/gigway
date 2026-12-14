@@ -1,4 +1,8 @@
+"use client"
+
 import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { isIsolatedAuthScreen } from "@/lib/auth/isolated-screen"
 import { Twitter, Linkedin, Instagram } from "lucide-react"
 
 const COLUMNS = [
@@ -40,6 +44,7 @@ const COLUMNS = [
 ]
 
 export default function Footer() {
+  if (isIsolatedAuthScreen(usePathname())) return null
   return (
     <footer className="bg-brand-midnight mt-12">
       <div className="container mx-auto px-4 py-14 max-w-7xl">

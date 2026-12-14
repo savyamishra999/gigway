@@ -52,6 +52,7 @@ export default function RealOpportunities({ jobs, projects, gigs }: { jobs: Job[
   const counts: Record<TabKey, number> = { jobs: jobs.length, projects: projects.length, gigs: gigs.length }
   const hasAny = jobs.length > 0 || projects.length > 0 || gigs.length > 0
   if (!hasAny) return null
+  const selected = counts[tab] ? tab : TABS.find(item => counts[item.key])?.key
 
   return (
     <section className="bg-brand-midnight py-20 sm:py-28">
@@ -66,7 +67,7 @@ export default function RealOpportunities({ jobs, projects, gigs }: { jobs: Job[
               <button key={t.key} type="button" onClick={() => setTab(t.key)}
                 disabled={counts[t.key] === 0}
                 className={`px-4 py-2 rounded-xl text-body-sm font-semibold transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${
-                  tab === t.key ? "bg-brand-indigo text-white" : "bg-white/5 text-slate-300 hover:text-white"
+                  selected === t.key ? "bg-brand-indigo text-white" : "bg-white/5 text-slate-300 hover:text-white"
                 }`}>
                 {t.label}
               </button>
@@ -75,7 +76,7 @@ export default function RealOpportunities({ jobs, projects, gigs }: { jobs: Job[
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {tab === "jobs" && jobs.map(job => (
+          {selected === "jobs" && jobs.map(job => (
             <Shell key={job.id} href={`/jobs/${job.id}`} eyebrow={timeAgo(job.created_at)} icon={Briefcase} title={job.title}
               meta={<>{job.company_name || "GigWay employer"}{job.location && <><span className="mx-1 text-slate-600">·</span><MapPin className="h-3 w-3 inline" /> {job.location}</>}</>}
               tags={job.skills_required}
@@ -86,14 +87,14 @@ export default function RealOpportunities({ jobs, projects, gigs }: { jobs: Job[
               )} />
           ))}
 
-          {tab === "projects" && projects.map(project => (
+          {selected === "projects" && projects.map(project => (
             <Shell key={project.id} href={`/projects/${project.id}`} eyebrow={timeAgo(project.created_at)} icon={Sparkles} title={project.title}
               meta={project.category}
               tags={project.skills_required}
               footer={project.budget && <p className="text-emerald-300 font-bold text-body-sm">₹{project.budget.toLocaleString()} budget</p>} />
           ))}
 
-          {tab === "gigs" && gigs.map(gig => {
+          {selected === "gigs" && gigs.map(gig => {
             const creator = Array.isArray(gig.profiles) ? gig.profiles[0] : gig.profiles
             return (
               <Shell key={gig.id} href={`/gigs/${gig.id}`} eyebrow={gig.category ?? "Service"} icon={Star} title={gig.title}

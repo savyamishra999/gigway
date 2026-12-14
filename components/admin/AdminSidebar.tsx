@@ -2,19 +2,22 @@ import Link from "next/link"
 import {
   LayoutDashboard, Users, CheckCircle2, FileText,
   Briefcase, Rocket, TrendingUp, Megaphone, Gift, Headphones, UserCheck, Radio, Bell,
-  ClipboardList, Building2, Image, Share2, Shield as ShieldIcon,
+  ClipboardList, Building2, Image, Share2, Wallet, Tags, Shield as ShieldIcon,
 } from "lucide-react"
 
 const NAV = [
   { href: "/admin",                   label: "Dashboard",      icon: LayoutDashboard, exact: true  },
   { href: "/admin/users",             label: "Users",          icon: Users            },
+  { href: "/admin/payouts",           label: "Payouts",        icon: Wallet           },
+  { href: "/admin/deals",             label: "Deals",          icon: ClipboardList    },
+  { href: "/admin/utility-verifications", label: "Badge approvals", icon: CheckCircle2 },
   { href: "/admin/freelancers",       label: "Freelancers",    icon: UserCheck        },
   { href: "/admin/employers",         label: "Employers",      icon: Building2        },
   { href: "/admin/verifications",     label: "Verifications",  icon: CheckCircle2     },
-  { href: "/admin/utility-verifications", label: "Work reviews", icon: CheckCircle2 },
   { href: "/admin/applications",      label: "Applications",   icon: ClipboardList    },
-  { href: "/admin/gigs",              label: "Gigs",           icon: FileText         },
+  { href: "/admin/gigs",              label: "Services",       icon: FileText         },
   { href: "/admin/jobs",              label: "Jobs",           icon: Briefcase        },
+  { href: "/admin/categories",        label: "Category tagger", icon: Tags           },
   { href: "/admin/projects",          label: "Projects",       icon: Rocket           },
   { href: "/admin/advertisements",    label: "Ads / Banners",  icon: Image            },
   { href: "/admin/revenue",           label: "Revenue",        icon: TrendingUp       },
@@ -84,7 +87,7 @@ export default function AdminSidebar({ pathname }: { pathname: string }) {
       </aside>
 
       {/* ── Mobile bottom bar ────────────────────────────────────────── */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0D0D14] border-t border-[#1E1E2E]">
+      <nav aria-label="Admin navigation" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#0D0D14] border-t border-[#1E1E2E] pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center justify-around px-2 py-2">
           {topNav.map(item => {
             const active = isActive(pathname, item.href, item.exact)
@@ -119,7 +122,7 @@ export default function AdminSidebar({ pathname }: { pathname: string }) {
               </svg>
               <span className="text-[9px] font-medium">More</span>
             </button>
-            <div className="absolute bottom-full right-0 mb-2 w-48 bg-[#12121A] border border-[#1E1E2E] rounded-2xl overflow-hidden shadow-2xl opacity-0 group-focus-within:opacity-100 pointer-events-none group-focus-within:pointer-events-auto transition-opacity">
+            <div className="absolute bottom-full right-0 mb-2 hidden max-h-[65dvh] w-48 overflow-y-auto rounded-2xl border border-[#1E1E2E] bg-[#12121A] shadow-2xl group-focus-within:block">
               {moreNav.map(item => {
                 const active = isActive(pathname, item.href, item.exact)
                 const Icon = item.icon

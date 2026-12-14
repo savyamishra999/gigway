@@ -15,6 +15,7 @@ function navbar(pathname, signedIn = true, profile = null) {
     'next/navigation': { usePathname: () => pathname, useRouter: () => ({ push() { pushes++; } }) },
     'lucide-react': new Proxy({}, { get: (_, name) => name }),
     '@/lib/auth/return-to': { authenticatedRootDestination: () => null, loginHref: () => '/login' },
+    '@/lib/auth/isolated-screen': moduleAt('lib/auth/isolated-screen.ts', {}),
     '@/lib/async': {}, '@/lib/supabase/client': { createClient: () => ({}) },
     '@/components/layout/AuthUiProvider': { useAuthUi: () => ({ user: signedIn ? { id: 'qa' } : null, profile }) },
     '@/components/moments/MomentExperience': { MomentHeader: () => null },
@@ -45,8 +46,19 @@ const { active } = navbar('/create');
 for (const route of ['/social/create', '/jobs/new', '/projects/new', '/gigs/new', '/create']) assert.equal(active(route, '/create'), true);
 for (const route of ['/projects/project-id', '/gigs/gig-id', '/jobs/newspaper', '/social/glimps/create']) assert.equal(active(route, '/create'), false);
 assert.equal(walk(navbar('/home', false).tree, n => n.props?.['data-mobile-navigation'] !== undefined).length, 0);
-const guestDesktop = walk(navbar('/', false).tree, n => n.type === 'nav' && n.props?.className?.includes('hidden lg:flex'))[0];
-assert.deepEqual(walk(guestDesktop, n => n.props?.href).map(n => n.props.href), ['/', '/network', '/work', '/partners']);
+const guest = navbar('/', false).tree;
+assert.deepEqual(walk(guest, n => n.props?.href).map(n => n.props.href), ['/', '/login', '/signup']);
+for (const route of ['/login', '/signup', '/onboarding/profile', '/onboarding/setup/freelancer']) {
+  const tree = navbar(route).tree;
+  assert.equal(walk(tree, n => n.type === 'nav').length, 0);
+  assert.equal(walk(tree, n => n.props?.href).length, 2);
+}
+for (const route of ['/dashboard/employer', '/dashboard/wallet', '/dashboard/consultant/talent']) {
+  const tree = navbar(route).tree;
+  const nav = walk(tree, n => n.props?.['aria-label'] === 'Dashboard navigation')[0];
+  assert.deepEqual(walk(nav, n => n.props?.href).map(n => n.props.children), ['Home', 'Work / Gigs', 'Share & Earn', 'Wallet']);
+  assert.equal(walk(tree, n => n.props?.['data-mobile-navigation'] !== undefined).length, 0);
+}
 const source = fs.readFileSync('components/layout/ModernNavbar.tsx', 'utf8');
 assert.doesNotMatch(source.slice(source.indexOf('{MOBILE_TABS.map')), /router.push|onClick|Date.now|Math.random|innerWidth|localStorage|sessionStorage|navigator/);
 assert.match(fs.readFileSync('app/layout.tsx', 'utf8'), /pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\] lg:pb-0/);

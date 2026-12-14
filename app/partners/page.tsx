@@ -1,6 +1,6 @@
 import Link from "next/link"
 
-export const metadata = { title: "GigPartners & Consultants — GigWay", description: "Explore GigWay's upcoming service-sharing and hiring partner journeys." }
+export const metadata = { title: "GigPartners & Consultants — GigWay", description: "Share freelance services with your own margin or refer candidates for paid hiring deals." }
 
 export default function PartnersPage() {
   return <main className="min-h-screen bg-brand-ivory px-4 py-12"><div className="mx-auto max-w-3xl">
@@ -11,7 +11,7 @@ export default function PartnersPage() {
       <section className="rounded-2xl border bg-white p-6"><h2 className="text-lg font-bold">GigPartner / Reseller</h2><p className="mt-3 text-brand-slate">Share freelance services with potential customers and help them find the right professional.</p></section>
       <section className="rounded-2xl border bg-white p-6"><h2 className="text-lg font-bold">Job Consultant</h2><p className="mt-3 text-brand-slate">Connect candidates with vacancies and help employers close hiring deals.</p></section>
     </div>
-    <p className="mt-6 rounded-xl border border-brand-indigo/20 bg-white p-5 text-sm text-brand-slate">Partner enrollment, commission tracking and payouts are coming soon. Commission rates and eligibility will be published before enrollment opens.</p>
-    <div className="mt-6 flex flex-wrap gap-4"><Link href="/gigs" className="rounded-xl bg-brand-indigo px-5 py-3 font-bold text-white">Explore services</Link><Link href="/jobs" className="rounded-xl border px-5 py-3 font-bold text-brand-indigo">Explore jobs</Link></div>
+    <p className="mt-6 rounded-xl border border-brand-indigo/20 bg-white p-5 text-sm text-brand-slate">GigPartners keep the custom margin on an approved service order. GigPartners and consultants can also earn 75% of an eligible hiring fee. Available earnings can be withdrawn from your wallet.</p>
+    <div className="mt-6 flex flex-wrap gap-4"><Link href="/onboarding/setup/gig_partner" className="rounded-xl bg-brand-indigo px-5 py-3 font-bold text-white">Continue as GigPartner</Link><Link href="/onboarding/setup/consultant" className="rounded-xl border px-5 py-3 font-bold text-brand-indigo">Continue as consultant</Link></div>
   </div></main>
 }

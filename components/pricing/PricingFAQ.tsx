@@ -4,7 +4,7 @@ import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 
 const FAQS = [
-  { q: "Is GigWay free to join?", a: "Basic profile creation is free. Platform commissions apply on completed service orders and hiring deals. Booking and hiring checkout are coming soon, with applicable rates shown before confirmation." },
+  { q: "Is GigWay free to join?", a: "Basic profile creation is free. Platform commissions apply on completed service orders and hiring deals. You can book services directly. Employers pay an agreed hiring fee after a referred candidate joins." },
   { q: "Are career tools included in marketplace commissions?", a: "No. GigCard, Resume Report, Pitch Pro and Verified Professional are separate optional purchases." },
   { q: "Does Pitch Pro renew automatically?", a: "No. The ₹149 pitch pass provides 30 days of access without automatic renewal." },
   { q: "How long does the professional badge last?", a: "After work-evidence approval and ₹299 activation, the badge lasts 365 days. It does not guarantee jobs or earnings." },

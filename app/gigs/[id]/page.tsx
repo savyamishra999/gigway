@@ -38,6 +38,7 @@ export default async function GigDetailPage(props: { params: Promise<{ id: strin
   if (!gig || (gig.status !== "active" && user?.id !== gig.freelancer_id)) return notFound()
 
   const isOwner = user?.id === gig.freelancer_id
+  const partner = user && gig.status === "active" ? await readSetup(user.id) : null
 
   const { data: reviews } = await supabase
     .from("reviews")
@@ -225,6 +226,7 @@ export default async function GigDetailPage(props: { params: Promise<{ id: strin
                   user ? <ServiceOrderAction action="request" label="Book Service" service={gig.id} /> :
                   <Link className="inline-block rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white" href={loginHref("/gigs/" + gig.id)}>Sign in to book</Link>}
               </div>}
+              {partner?.unlocked_roles.includes("gig_partner") && !partner.is_banned && <div className="mb-3"><ResellService listing={gig} partner={partner.full_name || "GigPartner"} /></div>}
               {user ? (
                 <Link href={`/messages/${gig.freelancer_id}`}
                   className="flex items-center justify-center gap-2 w-full py-4 rounded-2xl bg-brand-indigo text-white font-bold text-base shadow-[0_4px_14px_-4px_rgba(79,70,229,.5)] hover:bg-brand-indigoDark transition-colors"
@@ -253,3 +255,5 @@ export default async function GigDetailPage(props: { params: Promise<{ id: strin
     </div>
   )
 }
+import ResellService from "@/components/marketplace/ResellService"
+import { readSetup } from "@/lib/onboarding/server"

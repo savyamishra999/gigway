@@ -7,6 +7,8 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { MapPin, Clock, Calendar, Building2, IndianRupee, Pencil, Briefcase, CheckCircle2, Users } from "lucide-react"
 import JobApplyButton from "@/components/jobs/JobApplyButton"
+import ApplicationActions from "@/components/marketplace/ApplicationActions"
+import { readSetup, onboardingDb } from "@/lib/onboarding/server"
 import { loginHref } from "@/lib/auth/return-to"
 import DeleteButton from "@/components/ui/DeleteButton"
 import type { Metadata } from "next"
@@ -77,6 +79,10 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
     .eq("job_id", id)
 
   const isOwner = !!user && await canManageJob(user.id, job)
+  const applicantSetup = user && !hasApplied && !isOwner && job.status === "active" ? await readSetup(user.id) : null
+  const resumeProfile = applicantSetup?.unlocked_roles.includes("job_seeker") && user
+    ? await onboardingDb().from("profiles").select("role_metadata").eq("id", user.id).maybeSingle() : null
+  const canApplyWithResume = typeof resumeProfile?.data?.role_metadata?.job_seeker?.resumePath === "string"
   const poster = job.profiles as { id?: string; full_name?: string | null; company?: string | null; avatar_url?: string | null; is_verified?: boolean | null } | null
   const companyDisplay = organization?.name || job.company_name || poster?.company || poster?.full_name || "Company"
   const employerHref = organization?.username ? `/u/${organization.username}` : null
@@ -184,7 +190,10 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
               )}
 
               {user && !hasApplied && !isOwner && job.status === "active" && (
-                  <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />
+                  <div className="space-y-4">
+                    {canApplyWithResume && <ApplicationActions job={id} referral={referral} />}
+                    <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />
+                  </div>
               )}
 
               {user && isOwner && (

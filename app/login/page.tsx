@@ -4,18 +4,11 @@ import { Suspense, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { withDeadline } from "@/lib/async"
 import { safeReturnTo } from "@/lib/auth/return-to"
-import Image from "next/image"
 import Link from "next/link"
-import { Mail, Loader2, ArrowRight, ChevronLeft, ShieldCheck, CheckCircle2, AlertCircle, Sparkles, Briefcase, Users } from "lucide-react"
+import { Mail, Loader2, ArrowRight, ChevronLeft, ShieldCheck, CheckCircle2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useAuthUi } from "@/components/layout/AuthUiProvider"
 import { cn } from "@/lib/utils"
-
-const VALUE_POINTS = [
-  { icon: Sparkles,  text: "One professional identity — freelance, full-time, or hiring" },
-  { icon: Briefcase, text: "Real opportunities across jobs, projects, and services" },
-  { icon: Users,     text: "Free basic profile creation" },
-]
 
 // Supabase auth errors can be technical/implementation-specific — never show
 // error.message directly, map to a short, friendly message instead.
@@ -84,60 +77,8 @@ function LoginForm() {
   })
 
   return (
-    <div className="min-h-screen bg-white flex flex-col lg:flex-row">
-
-      {/* ── Left panel — hidden on mobile ── */}
-      <div className="hidden lg:flex lg:w-[48%] relative overflow-hidden bg-brand-ivory flex-col justify-between p-12">
-        <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-brand-indigo/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-brand-coral/8 blur-3xl pointer-events-none" />
-
-        <Link href="/" className="relative z-10">
-          <Image src="/logo.png" alt="GigWay" width={140} height={47} className="h-10 w-auto" priority />
-        </Link>
-
-        <div className="relative z-10 space-y-8">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-pill bg-white border border-brand-indigo/20 text-brand-indigo text-caption font-semibold mb-5 shadow-soft">
-              The Professional Platform for Work, Talent &amp; Opportunity
-            </div>
-            <h1 className="text-h1 font-extrabold text-brand-midnight leading-tight mb-4">
-              Your career,{" "}
-              <span className="text-brand-indigo">your terms.</span>
-            </h1>
-            <p className="text-brand-slate text-body-lg leading-relaxed max-w-md">
-              Build your professional identity, discover opportunities, and connect with the world.
-            </p>
-          </div>
-
-          <div className="space-y-3.5">
-            {VALUE_POINTS.map(point => {
-              const Icon = point.icon
-              return (
-                <div key={point.text} className="flex items-center gap-3 bg-white border border-brand-borderLight rounded-2xl px-4 py-3.5 shadow-soft">
-                  <div className="w-9 h-9 rounded-xl bg-brand-indigo/10 flex items-center justify-center flex-shrink-0">
-                    <Icon className="h-4 w-4 text-brand-indigo" />
-                  </div>
-                  <p className="text-brand-midnight text-body-sm font-medium">{point.text}</p>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <p className="text-brand-slate/60 text-caption relative z-10">© {new Date().getFullYear()} GigWay</p>
-      </div>
-
-      {/* ── Right panel (form) ── */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md">
-
-          {/* Logo — mobile only (desktop shows it in the left panel) */}
-          <div className="lg:hidden mb-8 flex justify-center">
-            <Link href="/">
-              <Image src="/logo.png" alt="GigWay" width={140} height={47} className="h-9 w-auto" priority />
-            </Link>
-          </div>
-
+    <div className="bg-white px-4 py-10 sm:py-16">
+      <div className="mx-auto w-full max-w-md">
           {step === "entry" ? (
             <>
               <div className="mb-7">
@@ -201,7 +142,7 @@ function LoginForm() {
               {/* Trust line */}
               <div className="flex items-center justify-center gap-1.5 mt-5 text-brand-slate text-caption">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Secure OTP · No password needed · Free forever</span>
+                <span>Email sign-in code · No password needed</span>
               </div>
             </>
           ) : (
@@ -281,7 +222,6 @@ function LoginForm() {
             <span className="text-brand-borderLight">·</span>
             <Link href="/contact" className="text-brand-slate hover:text-brand-indigo transition-colors">Contact</Link>
           </div>
-        </div>
       </div>
     </div>
   )

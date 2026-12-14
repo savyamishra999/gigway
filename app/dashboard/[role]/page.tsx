@@ -45,9 +45,5 @@ export default async function RoleDashboard({ params, searchParams }: {
       </section>
       <Link href="/onboarding/select-role" className="inline-block font-bold text-brand-indigo">+ Add another role</Link>
     </div>
-    <nav aria-label="Dashboard navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-white pb-[env(safe-area-inset-bottom)] text-center text-xs font-bold lg:hidden">
-      {[[dashboard(role), "Home"], ["#work", "Work / Gigs"], ["#share", "Share & Earn"], ["#wallet", "Wallet"]].map(([href,label]) =>
-        <Link key={href} className="flex min-h-14 items-center justify-center px-1" href={href}>{label}</Link>)}
-    </nav>
   </section>
 }

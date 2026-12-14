@@ -2,6 +2,18 @@ import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import { applicationViewer } from "@/lib/marketplace/applications"
 import { marketplaceSmokeService } from "@/lib/marketplace/payment"
+import { dashboard, isRole } from "@/lib/onboarding/roles"
+
+export async function GET() {
+  const viewer = await applicationViewer()
+  if (!viewer) return Response.json({ error: "Sign in first." }, { status: 401 })
+  const { data, error } = await viewer.db.rpc("marketplace_wallet_balance", { p_owner: viewer.user.id })
+  if (error) return Response.json({ error: "Balance unavailable." }, { status: 503 })
+  return Response.json({
+    available: Number(data?.available ?? 0),
+    dashboard: isRole(viewer.profile.active_role) ? dashboard(viewer.profile.active_role) : "/dashboard",
+  }, { headers: { "Cache-Control": "private, no-store" } })
+}
 
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error:"Invalid origin." },{status:403})

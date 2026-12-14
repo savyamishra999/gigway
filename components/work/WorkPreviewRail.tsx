@@ -3,6 +3,7 @@ import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import WorkCreationLink from "@/components/work/WorkCreationLink";
 import { workPreviews, type WorkKind } from "@/lib/work/previews";
 import type { ReactNode } from "react";
+import type { ListingFilter } from "@/lib/marketplace/filter";
 
 const labels = {
   jobs: { title: "Latest Jobs", noun: "jobs", href: "/jobs", create: "/jobs/new", action: "Post a Job", view: "View / Apply" },
@@ -28,8 +29,8 @@ export function WorkPreviewFallback({ kind }: { kind: WorkKind }) {
   </div></RailFrame>;
 }
 
-export default async function WorkPreviewRail({ kind }: { kind: WorkKind }) {
-  const { items, unavailable } = await workPreviews(kind), label = labels[kind];
+export default async function WorkPreviewRail({ kind, filter }: { kind: WorkKind; filter?: ListingFilter }) {
+  const { items, unavailable } = await workPreviews(kind, undefined, filter), label = labels[kind];
   return <RailFrame kind={kind}>
     {unavailable ? <p role="status" className="rounded-2xl border border-brand-borderLight bg-white p-4 text-body-sm text-brand-slate">{label.title} could not be loaded. Try the full listing.</p>
       : !items.length ? <div className="rounded-2xl border border-brand-borderLight bg-white p-4"><p className="text-body-sm text-brand-slate">No {label.noun} available yet.</p><WorkCreationLink href={label.create}>{label.action}</WorkCreationLink></div>

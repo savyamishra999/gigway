@@ -73,7 +73,7 @@ function MarketplaceModeControls() {
   }
   return <div className="border-t border-brand-borderLight px-2 py-2">
     <div role="group" aria-label="Marketplace mode" className="mx-auto grid max-w-lg grid-cols-2 gap-1 rounded-xl bg-brand-ivory p-1">
-      {([{ value: "online", label: "🌐 Online Freelance" }, { value: "local", label: city ? "📍 Local City: " + city : "📍 Local City Jobs" }] as const).map(item =>
+      {([{ value: "online", label: pathname.startsWith("/dashboard") ? "🌐 Online" : "🌐 Online Freelance" }, { value: "local", label: city ? "📍 Local City: " + city : "📍 Local City" }] as const).map(item =>
         <button key={item.value} type="button" aria-pressed={mode === item.value} onClick={() => choose(item.value)}
           className={`min-h-11 break-words rounded-lg px-2 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-indigo sm:text-sm ${mode === item.value ? "bg-brand-indigo text-white shadow-soft" : "text-brand-slate hover:bg-white"}`}>
           {item.label}

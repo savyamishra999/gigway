@@ -48,7 +48,7 @@ export default function ResellService({ listing, partner }: { listing: { id: str
     window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
   }
   return <>
-    <button className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white" onClick={() => ref.current?.showModal()}>Resell & Earn</button>
+    <button className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white" onClick={() => ref.current?.showModal()}>Set Margin &amp; Generate WhatsApp Poster</button>
     <dialog ref={ref} aria-label="Create partner offer" className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-xl bg-white p-5 text-brand-midnight backdrop:bg-black/50">
       <h2 className="mb-3 break-words text-xl font-bold">{listing.title}</h2>
       <form className="space-y-3" onSubmit={async event => {

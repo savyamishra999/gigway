@@ -5,7 +5,7 @@ const PATHS = [
   { icon: Briefcase, title: "Hire Talent / Post Work", desc: "Find professionals or post work as a company or individual.", href: "/work", cta: "Hire or post work" },
   { icon: Sparkles, title: "Offer Freelance Services", desc: "Create online gigs and help customers discover your skills.", href: "/gigs/new", cta: "Offer a service" },
   { icon: Search, title: "Find a Job", desc: "Explore local and remote vacancies that fit your experience.", href: "/jobs", cta: "Browse jobs" },
-  { icon: UsersRound, title: "Earn as a GigPartner / Consultant", desc: "Share services and close hiring deals. Partner tools are coming soon.", href: "/partners", cta: "Explore partner opportunities" },
+  { icon: UsersRound, title: "Earn as a GigPartner / Consultant", desc: "Set your margin, share a WhatsApp poster, or earn a commission by referring candidates who get hired.", href: "/partners", cta: "Explore partner opportunities" },
 ]
 
 export default function WhatYouCanDo() {

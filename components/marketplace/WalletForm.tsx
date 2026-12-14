@@ -16,6 +16,7 @@ export default function WalletForm({ endpoint, children, label }: { endpoint:str
       const result=await response.json()
       if (!response.ok) throw new Error(result.error || "Could not save.")
       setMessage(result.message || "Saved.")
+      if (endpoint === "/api/marketplace/wallet") window.dispatchEvent(new Event("gigway-wallet-updated"))
       router.refresh()
     } catch(error) { setMessage(error instanceof Error ? error.message : "Could not save.") }
     finally { setBusy(false) }

@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { filterListings, type ListingFilter } from "@/lib/marketplace/filter";
 
 export const WORK_PREVIEW_LIMIT = 6;
 export type WorkKind = "jobs" | "projects" | "services";
@@ -12,7 +13,7 @@ const nameOf = (value: Name | Name[] | null | undefined) => {
   const person = Array.isArray(value) ? value[0] : value;
   return person?.name || person?.full_name;
 };
-export async function workPreviews(kind: WorkKind, limit: 2 | 6 = WORK_PREVIEW_LIMIT): Promise<{ items: WorkPreview[]; unavailable: boolean }> {
+export async function workPreviews(kind: WorkKind, limit: 2 | 6 = WORK_PREVIEW_LIMIT, filter?: ListingFilter): Promise<{ items: WorkPreview[]; unavailable: boolean }> {
   try {
     // Same session/anon client and published statuses as existing listings; RLS applies.
     const db = await createClient();
@@ -25,7 +26,8 @@ export async function workPreviews(kind: WorkKind, limit: 2 | 6 = WORK_PREVIEW_L
         // Match the existing listing/detail relationship. owner_id is not an
         // exposed foreign-key relationship in compatible deployments.
         : db.from("gigs").select("*,professional:freelancer_id(full_name)").eq("status", "active");
-    const { data, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit);
+    const scoped = kind !== "projects" && filter ? filterListings(query, filter) : query;
+    const { data, error } = await scoped.order("created_at", { ascending: false }).order("id", { ascending: false }).limit(limit);
     if (error) throw error;
     const items = (data || []).slice(0, limit).map((row: any): WorkPreview => ({
       id: row.id, title: row.title,

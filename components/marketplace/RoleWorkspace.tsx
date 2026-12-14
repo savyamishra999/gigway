@@ -8,6 +8,7 @@ import CandidateUpload from "./CandidateUpload"
 import PurchaseButton from "./PurchaseButton"
 import HiringCheckout from "./HiringCheckout"
 import JobReferral from "./JobReferral"
+import ApplicationTrackerRefresh from "./ApplicationTrackerRefresh"
 
 const card = "min-w-0 break-words rounded-xl border border-brand-borderLight bg-white p-4"
 const flow = ["applied", "viewed", "shortlisted", "interview", "joined"]
@@ -81,6 +82,7 @@ export default async function RoleWorkspace({ role, owner, filter }: { role: Rol
         {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> : <ApplicationActions job={job.id} />}
       </article>)}
       <h2 className="text-xl font-bold">Application tracker</h2>
+      {!!applications.data?.some(item => !["joined", "rejected"].includes(item.status)) && <ApplicationTrackerRefresh />}
       {applications.error ? <p role="alert">Applications couldn’t be loaded.</p> : !applications.data.length ? <p>Your applications will appear here.</p> : applications.data.map(item => <article key={item.id} className={card}>
         <Link className="font-bold underline" href={"/jobs/" + item.job_id}>{jobs.data?.find(job => job.id === item.job_id)?.title || "View job"}</Link>
         <p>{labels[item.status] || item.status}</p>
