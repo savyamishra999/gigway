@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import { applicationViewer } from "@/lib/marketplace/applications"
+import { marketplaceSmokeService } from "@/lib/marketplace/payment"
 
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error:"Invalid origin." },{status:403})
@@ -11,8 +12,12 @@ export async function POST(request: Request) {
   const { db,user } = viewer
   if (form?.get("operation") === "withdraw") {
     const amount = Number(form.get("amount"))
-    if (!Number.isSafeInteger(amount) || amount < 200 || amount > 10000000) return Response.json({ error:"Enter a whole rupee amount of at least ₹200." },{status:400})
-    const result = await db.rpc("marketplace_withdraw",{p_owner:user.id,p_amount:amount*100})
+    const smoke = marketplaceSmokeService()
+    const isSmoke = !!smoke && amount >= 5 && amount <= 9
+    if (!Number.isSafeInteger(amount) || (!isSmoke && amount < 200) || amount > 10000000) return Response.json({ error:"Enter a whole rupee amount of at least ₹200, or ₹5–₹9 from the approved smoke test order." },{status:400})
+    const result = isSmoke
+      ? await db.rpc("marketplace_withdraw_smoke",{p_owner:user.id,p_service:smoke,p_amount:amount*100})
+      : await db.rpc("marketplace_withdraw",{p_owner:user.id,p_amount:amount*100})
     if (result.error || !result.data) return Response.json({ error:"Check your available balance and payout details." },{status:409})
     return Response.json({ success:true })
   }

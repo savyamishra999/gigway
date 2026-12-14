@@ -94,6 +94,21 @@ const { moduleAt } = require('./test-makkhan-pass2.cjs');
   await queryDb("update job_applications set status='joined' where id=$1",[existing]);
   assert.equal((await queryDb("select release_at = joined_at+interval '7 days' as correct from wallet_ledger l join job_applications a on a.id=l.hiring_application_id where source_key='hiring-test'"))[0].correct,true);
   assert.equal((await queryDb("select marketplace_release_hiring_holds() as count"))[0].count,0);
+  await db.exec(fs.readFileSync('supabase/migrations/20261214043519_marketplace_smoke_payout.sql','utf8'));
+  const [{id:smokeService}]=await queryDb("insert into gigs(id,status,freelancer_id) values(gen_random_uuid(),'smoke_test',$1) returning id",[applicant]);
+  const [{id:smokeOrder}]=await queryDb(`insert into orders(buyer_name,buyer_phone,buyer_email,buyer_user_id,guest_token_hash,service_id,
+    freelancer_id,base_paise,margin_paise,razorpay_order_id,mode)
+    values('Client','9000000000','client@example.invalid',$1,'hash',$2,$3,1000,0,'order_smoke','live') returning id`,[owner,smokeService,applicant]);
+  await queryDb("select marketplace_capture_order($1,'order_smoke','pay_smoke',1000,false)",[smokeOrder]);
+  const withdrawSmoke=async()=> (await queryDb("select marketplace_withdraw_smoke($1,$2,500) as id",[applicant,smokeService]))[0].id;
+  assert.equal(await withdrawSmoke(),null);
+  await queryDb("select marketplace_order_work($1,$2,null,'delivered','Smoke delivery')",[applicant,smokeOrder]);
+  await queryDb("select marketplace_order_work($1,$2,null,'approved',null)",[owner,smokeOrder]);
+  assert.equal((await queryDb("select marketplace_withdraw($1,500) as id",[applicant]))[0].id,null);
+  const smokePayout=await withdrawSmoke();
+  assert.ok(smokePayout);
+  assert.equal(await withdrawSmoke(),null);
+  assert.equal((await queryDb("select marketplace_finish_payout($1,'SMOKE12345',false) as paid",[smokePayout]))[0].paid,true);
   await db.exec("alter table job_applications disable trigger marketplace_stamp_join");
   await queryDb("update job_applications set joined_at=now()-interval '8 days' where id=$1",[existing]);
   await db.exec("alter table job_applications enable trigger marketplace_stamp_join");

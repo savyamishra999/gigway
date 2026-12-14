@@ -5,7 +5,7 @@ import { getViewer } from "@/lib/auth/server"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { cardJson, requireSameOrigin } from "@/lib/gigcard/server"
 import { validSignature } from "@/lib/utility/server"
-import { cookieName, marketplaceGateway, settleMarketplace, tokenHash } from "@/lib/marketplace/payment"
+import { cookieName, marketplaceGateway, marketplaceSmokeService, settleMarketplace, tokenHash } from "@/lib/marketplace/payment"
 import { uuid } from "@/lib/marketplace/applications"
 
 export async function POST(request: Request) {
@@ -35,15 +35,18 @@ export async function POST(request: Request) {
 
     const gateway = marketplaceGateway()
     if (form.operation !== "create" || !uuid(form.service)) return NextResponse.json({ error: "Invalid service." }, { status: 400 })
+    const smokeService = marketplaceSmokeService()
+    if (smokeService && (form.service !== smokeService || form.slug)) return NextResponse.json({ error: "Checkout is limited to the smoke-test service." }, { status: 403 })
     const name = typeof form.name === "string" ? form.name.trim() : ""
     const phone = typeof form.phone === "string" ? form.phone.trim() : ""
     const email = typeof form.email === "string" ? form.email.trim() : ""
     if (!name || name.length > 100 || !/^[0-9]{10}$/.test(phone) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: "Enter a name, 10-digit phone number and email." }, { status: 400 })
     }
-    const { data: gig } = await db.from("gigs").select("id,price,freelancer_id").eq("id", form.service).eq("status","active").maybeSingle()
+    const { data: gig } = await db.from("gigs").select("id,price,freelancer_id").eq("id", form.service).eq("status",smokeService ? "smoke_test" : "active").maybeSingle()
     if (!gig?.freelancer_id || user?.id === gig.freelancer_id) return NextResponse.json({ error: "Service unavailable." }, { status: 404 })
     let base = Math.round(Number(gig.price) * 100), margin = 0, partner: string | null = null
+    if (smokeService && base !== 1000) return NextResponse.json({ error: "Test service must be priced at ₹10." }, { status: 409 })
     if (form.slug) {
       if (typeof form.slug !== "string" || !/^[a-f0-9]{24}$/.test(form.slug)) return NextResponse.json({ error: "Invalid offer." }, { status: 400 })
       const { data: link } = await db.from("gig_partner_links").select("base_price,custom_margin,partner_id")

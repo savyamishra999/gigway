@@ -1,9 +1,15 @@
 import WalletForm from "@/components/marketplace/WalletForm"
 import { onboardingDb, setupViewer } from "@/lib/onboarding/server"
+import { marketplaceSmokeService } from "@/lib/marketplace/payment"
 
 export default async function WalletPage() {
   const { user } = await setupViewer()
   const db = onboardingDb()
+  const smoke = marketplaceSmokeService()
+  const smokeOrder = smoke ? await db.from("orders").select("id")
+    .eq("service_id",smoke).eq("freelancer_id",user.id).eq("mode","live").eq("payment_status","paid").eq("work_status","approved")
+    .limit(1).maybeSingle() : null
+  const smokeEligible = !!smokeOrder?.data
   const [balance, profile, payouts] = await Promise.all([
     db.rpc("marketplace_wallet_balance",{p_owner:user.id}),
     db.from("profiles").select("upi_id,qr_code_url").eq("id",user.id).single(),
@@ -24,7 +30,7 @@ export default async function WalletPage() {
     </WalletForm>
     <WalletForm endpoint="/api/marketplace/wallet" label="Request withdrawal">
       <input type="hidden" name="operation" value="withdraw" />
-      <label>Amount (₹, minimum ₹200)<input name="amount" type="number" min="200" step="1" required className="ml-2 rounded-lg border p-2"/></label>
+      <label>Amount (₹, {smokeEligible ? "₹5–₹9 for the smoke test" : "minimum ₹200"})<input name="amount" type="number" min={smokeEligible ? 5 : 200} step="1" required className="ml-2 rounded-lg border p-2"/></label>
     </WalletForm>
     <ul className="space-y-2">{payouts.data?.map(item=><li key={item.id} className="rounded-xl border p-3">{rupees(item.amount_paise)} · {item.status}{item.utr_number && " · "+item.utr_number}</li>)}</ul>
   </main>

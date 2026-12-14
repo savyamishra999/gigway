@@ -10,6 +10,11 @@ export function marketplaceWebhookSecret() {
   return process.env.RAZORPAY_MARKETPLACE_WEBHOOK_SECRET || process.env.MARKETPLACE_RAZORPAY_WEBHOOK_SECRET
 }
 
+export function marketplaceSmokeService() {
+  const id = process.env.MARKETPLACE_SMOKE_SERVICE_ID
+  return id && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ? id : null
+}
+
 export function marketplaceGateway(acceptingNewOrders = true) {
   const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET
   const mode = key?.startsWith("rzp_live_") ? "live" : key?.startsWith("rzp_test_") ? "test" : null

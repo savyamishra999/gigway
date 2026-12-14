@@ -1,5 +1,5 @@
 import { applicationViewer, uuid } from "@/lib/marketplace/applications"
-import { marketplaceGateway, settlePurchase } from "@/lib/marketplace/payment"
+import { marketplaceGateway, marketplaceSmokeService, settlePurchase } from "@/lib/marketplace/payment"
 import { validSignature } from "@/lib/utility/server"
 import { consentedCandidate, verifiedConsultant } from "@/lib/marketplace/recruiter"
 import { cardJson, requireSameOrigin } from "@/lib/gigcard/server"
@@ -20,6 +20,7 @@ export async function POST(request:Request) {
       return Response.json({state:await settlePurchase(purchase,body.razorpay_payment_id)})
     }
     const product=body.product
+    if (marketplaceSmokeService()) return Response.json({error:"Utility purchases are unavailable during the booking smoke test."},{status:403})
     if (body.operation!=="create" || typeof product!=="string" || !["boost","cv_blast","contact","unlimited"].includes(product)) return Response.json({error:"Invalid product."},{status:400})
     const target=product==="boost"||product==="contact" ? body.target : null
     if ((product==="boost"||product==="contact")&&!uuid(target)) return Response.json({error:"Choose a listing or candidate."},{status:400})
