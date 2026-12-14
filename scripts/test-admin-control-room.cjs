@@ -72,6 +72,33 @@ async function testExport() {
   assert.doesNotMatch(csv, /hidden@example|9000000000/)
 }
 
-Promise.all([testMetrics(), testExport()])
+async function testBadge() {
+  const updates = [], notices = []
+  const query = {
+    update(change) { updates.push(change); return this },
+    eq() { return this }, or() { return this }, select() { return this },
+    async maybeSingle() { return { data: { id: 'user' } } },
+    async insert(notice) { notices.push(notice); return { error: null } },
+  }
+  const { POST } = moduleAt('app/api/admin/grant-badge/route.ts', {
+    '@/lib/admin/access': { adminViewer: async () => true },
+    '@/lib/onboarding/server': { onboardingDb: () => ({ from: () => query }) },
+    '@/lib/marketplace/applications': { uuid: value => value === 'mock-user' },
+  }, { Response, URL })
+  for (const revoke of [false, true]) {
+    const response = await POST(new Request('https://gigway.test/api/admin/grant-badge', {
+      method: 'POST', headers: { origin: 'https://gigway.test' }, body: JSON.stringify({ userId: 'mock-user', revoke }),
+    }))
+    assert.equal(response.status, 200)
+    assert.equal((await response.json()).verified, !revoke)
+  }
+  assert.deepEqual(JSON.parse(JSON.stringify(updates)), [
+    { is_verified: true, verification_status: 'approved' },
+    { is_verified: false, verification_status: 'revoked' },
+  ])
+  assert.equal(notices.length, 1)
+}
+
+Promise.all([testMetrics(), testExport(), testBadge()])
   .then(() => console.log('PASS admin ledger totals, execute permissions, consent reset, protected CSV and spreadsheet escaping'))
   .catch(error => { console.error(error); process.exitCode = 1 })

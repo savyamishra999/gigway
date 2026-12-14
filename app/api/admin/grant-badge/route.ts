@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   const revoke = body.revoke === true
   const db = onboardingDb()
   const update = revoke
-    ? { is_verified: false, verification_status: "revoked", verified_at: null }
-    : { is_verified: true, verification_status: "approved", verified_at: new Date().toISOString() }
+    ? { is_verified: false, verification_status: "revoked" }
+    : { is_verified: true, verification_status: "approved" }
   const { data, error } = await db.from("profiles").update(update).eq("id", body.userId)
     .or(revoke ? "is_verified.eq.true" : "is_verified.eq.false,is_verified.is.null").select("id").maybeSingle()
   if (error) return Response.json({ error: "Badge could not be updated." }, { status: 503 })
