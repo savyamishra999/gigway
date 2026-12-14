@@ -9,39 +9,21 @@ export default function Hero() {
         <div className="absolute -bottom-40 -left-40 w-[480px] h-[480px] rounded-full bg-brand-coral/8 blur-[110px]" />
       </div>
 
-      <div className="container relative z-10 mx-auto max-w-7xl px-4 py-14 sm:py-28">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
+      <div className="container relative z-10 mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-20">
+        <div className="grid lg:grid-cols-2 items-center gap-10 xl:gap-16">
           {/* Left: Copy */}
           <div>
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-pill border border-brand-indigo/20 bg-white mb-6 shadow-soft">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand-indigo" />
-              <span className="text-brand-indigo text-caption font-semibold uppercase tracking-wider">
-                The Service &amp; Hiring Commerce Marketplace
-              </span>
-            </div>
-
-            <h1 className="text-h2 leading-tight sm:text-display font-extrabold text-brand-midnight mb-6">
-              Work, Hire &amp; Earn — Online Freelance Services, Local Jobs &amp; Partner Commissions.
+            <h1 className="mb-5 text-4xl font-extrabold leading-tight tracking-tight text-brand-midnight sm:text-6xl">
+              Work, Hire &amp; Earn
             </h1>
-
-            <p className="text-body-lg text-brand-slate mb-8 max-w-lg">
-              Hire talent, offer freelance services, find local or remote jobs, and explore earning as a GigPartner or job consultant.
+            <p className="mb-7 max-w-lg text-base leading-relaxed text-brand-slate sm:text-xl">
+              Book online freelance services, find local jobs, or earn commissions as a GigPartner or consultant.
             </p>
 
-            <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5 mb-9 text-body-sm font-medium text-brand-slate">
-              <span>Find Jobs</span>
-              <span className="text-brand-borderLight">·</span>
-              <span>Freelance Projects</span>
-              <span className="text-brand-borderLight">·</span>
-              <span>Offer Services · Hire Talent</span>
-            </div>
-
-            <p className="mb-5 text-caption font-semibold text-brand-indigo">Basic profile creation is free. Commissions apply on completed service orders and hiring deals.</p>
-
             <div className="flex flex-col sm:flex-row gap-3">
-              <Link href="/login?mode=join"
+              <Link href="/signup"
                 className="group flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-brand-indigo text-white font-bold text-body-lg shadow-elevated hover:bg-brand-indigoDark transition-colors">
-                Create Your Professional Identity — Free
+                Join GigWay free
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link href="/work"
@@ -49,13 +31,13 @@ export default function Hero() {
                 Explore Work
               </Link>
             </div>
-            <p className="mt-5 max-w-lg text-caption text-brand-slate">Explore online freelance services and local hiring opportunities in one place.</p>
+
           </div>
 
           {/* Right: product-led composition — identity + work + opportunity */}
-          <div className="hidden lg:block relative h-[440px]">
+          <div className="relative hidden h-[370px] rounded-3xl border border-indigo-100 bg-indigo-50/80 lg:block">
             {/* Profile identity card */}
-            <div className="absolute left-0 top-6 w-72 rounded-card bg-white shadow-elevated border border-brand-borderLight p-5 z-20">
+            <div className="absolute left-5 top-20 w-72 rounded-card bg-white shadow-elevated border border-brand-borderLight p-5 z-20">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-brand-indigo to-brand-coral flex items-center justify-center text-white font-bold">A</div>
                 <div className="min-w-0">
@@ -74,7 +56,7 @@ export default function Hero() {
             </div>
 
             {/* Opportunity card 1 */}
-            <div className="absolute right-0 top-0 w-64 rounded-card bg-white shadow-soft border border-brand-borderLight p-4 z-10">
+            <div className="absolute right-5 top-5 w-64 rounded-card bg-white shadow-soft border border-brand-borderLight p-4 z-10">
               <div className="flex items-center gap-2 mb-2">
                 <div className="w-8 h-8 rounded-lg bg-brand-indigo/10 flex items-center justify-center">
                   <Briefcase className="h-4 w-4 text-brand-indigo" />
@@ -86,7 +68,7 @@ export default function Hero() {
             </div>
 
             {/* Opportunity card 2 */}
-            <div className="absolute right-4 bottom-8 w-64 rounded-card bg-white shadow-soft border border-brand-borderLight p-4 z-10">
+            <div className="absolute right-5 bottom-5 w-64 rounded-card bg-white shadow-soft border border-brand-borderLight p-4 z-10">
               <div className="flex items-center gap-2 mb-2">
                 <div className="w-8 h-8 rounded-lg bg-brand-coral/10 flex items-center justify-center">
                   <Star className="h-4 w-4 text-brand-coral" />

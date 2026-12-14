@@ -77,8 +77,8 @@ function LoginForm() {
   })
 
   return (
-    <div className="bg-white px-4 py-10 sm:py-16">
-      <div className="mx-auto w-full max-w-md">
+    <div className="px-4 py-8 sm:py-14">
+      <div className="mx-auto w-full max-w-md rounded-2xl border border-brand-borderLight bg-white p-5 shadow-soft sm:p-8">
           {step === "entry" ? (
             <>
               <div className="mb-7">

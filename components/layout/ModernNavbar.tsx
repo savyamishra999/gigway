@@ -34,6 +34,7 @@ const MOBILE_TABS = [
 ]
 
 const MENU_ITEMS = [
+  { href: "/dashboard/preferences", label: "Communication Preferences", icon: LifeBuoy },
   { href: "/workplaces", label: "My Workplaces", icon: Building2 },
   { href: "/saved", label: "Saved", icon: Package },
   { href: "/how-it-works", label: "How GigWay works", icon: LifeBuoy },
@@ -50,7 +51,7 @@ export function isMobileTabActive(pathname: string, href: string) {
   return within(href)
 }
 
-export default function ModernNavbar({ moment }: { moment: Moment | null }) {
+export default function ModernNavbar({ moment, scope }: { moment: Moment | null; scope?: "site" | "landing" | "auth" | "workspace" }) {
   const supabase = createClient()
   const pathname = usePathname()
   const focusedGlimpsCreator = pathname === "/social/glimps/create"
@@ -65,7 +66,7 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
   const balance = wallet?.owner === userId ? wallet : null
 
   useEffect(() => {
-    if (!dashboardScreen || !userId) return
+    if (scope === "site" || !dashboardScreen || !userId) return
     const controller = new AbortController()
     const refresh = () => {
       fetch("/api/marketplace/wallet", { signal: controller.signal, cache: "no-store" })
@@ -80,12 +81,12 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
       controller.abort()
       window.removeEventListener("gigway-wallet-updated", refresh)
     }
-  }, [dashboardScreen, pathname, userId])
+  }, [dashboardScreen, pathname, scope, userId])
 
   useEffect(() => {
-    const rootDestination = authenticatedRootDestination(pathname, !!user)
+    const rootDestination = scope !== "site" && authenticatedRootDestination(pathname, !!user)
     if (rootDestination) window.location.replace(rootDestination)
-  }, [pathname, user])
+  }, [pathname, scope, user])
   const authHref = (join = false) => loginHref(pathname === "/login" ? undefined : pathname, join)
   const preserveLocation = (event: React.MouseEvent<HTMLAnchorElement>, join = false) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -114,16 +115,19 @@ export default function ModernNavbar({ moment }: { moment: Moment | null }) {
     }
   }
 
-  if (isIsolatedAuthScreen(pathname)) return (
+  if (adminExperience || pathname === "/onboarding" || pathname.startsWith("/onboarding/")) return null
+  if (scope === "site" && (dashboardScreen || pathname === "/" || isIsolatedAuthScreen(pathname))) return null
+  if (scope === "auth" || isIsolatedAuthScreen(pathname)) return (
     <header className="border-b border-brand-borderLight bg-white">
       <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
         <Link href="/"><Image src="/logo.png" alt="GigWay" width={108} height={36} /></Link>
-        <Link href={pathname === "/onboarding/select-role" ? "/onboarding/profile" : pathname.startsWith("/onboarding/setup/") ? "/onboarding/select-role" : "/"} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo">← Back</Link>
+        <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-indigo">← Back</Link>
       </div>
     </header>
   )
 
-  if (pathname === "/" && !user) return (
+  if (scope === "landing" && user) return null
+  if (scope === "landing" || (pathname === "/" && !user)) return (
     <header className="sticky top-0 z-50 border-b border-brand-borderLight bg-white">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4">
         <Link href="/"><Image src="/logo.png" alt="GigWay" width={108} height={36} className="h-auto w-20 sm:w-28" /></Link>

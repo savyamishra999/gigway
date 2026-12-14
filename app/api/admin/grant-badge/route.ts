@@ -1,44 +1,32 @@
-import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@/lib/supabase/server"
-import { createClient as createServiceClient } from "@supabase/supabase-js"
+import { adminViewer } from "@/lib/admin/access"
+import { uuid } from "@/lib/marketplace/applications"
+import { onboardingDb } from "@/lib/onboarding/server"
 
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com")
-  .split(",").map(e => e.trim().toLowerCase())
-
-const adminDb = createServiceClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
-export async function POST(req: NextRequest) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  if (!ADMIN_EMAILS.includes(user.email?.toLowerCase() ?? "")) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 })
+export async function POST(request: Request) {
+  if (request.headers.get("origin") !== new URL(request.url).origin || !await adminViewer()) {
+    return Response.json({ error: "Forbidden." }, { status: 403 })
   }
-
-  const { userId, revoke } = await req.json()
-  if (!userId) return NextResponse.json({ error: "userId required" }, { status: 400 })
-
+  const body = await request.json().catch(() => null)
+  if (!uuid(body?.userId) || (body.revoke !== undefined && typeof body.revoke !== "boolean")) {
+    return Response.json({ error: "Invalid badge action." }, { status: 400 })
+  }
+  const revoke = body.revoke === true
+  const db = onboardingDb()
   const update = revoke
-    ? { is_verified: false, verification_status: "revoked" }
+    ? { is_verified: false, verification_status: "revoked", verified_at: null }
     : { is_verified: true, verification_status: "approved", verified_at: new Date().toISOString() }
-
-  const { error } = await adminDb.from("profiles").update(update).eq("id", userId)
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-
-  // Notify the user
+  const { data, error } = await db.from("profiles").update(update).eq("id", body.userId)
+    .or(revoke ? "is_verified.eq.true" : "is_verified.eq.false,is_verified.is.null").select("id").maybeSingle()
+  if (error) return Response.json({ error: "Badge could not be updated." }, { status: 503 })
+  if (!data) return Response.json({ error: "The badge state changed. Refresh the user list." }, { status: 409 })
   if (!revoke) {
-    await adminDb.from("notifications").insert({
-      user_id: userId,
+    await db.from("notifications").insert({
+      user_id: body.userId,
       type: "verification_approved",
-      title: "You're now Verified! ✅",
-      body: "Your profile has been verified by GigWay. You now have the blue badge.",
+      title: "Your profile is verified",
+      body: "GigWay verified your profile. The blue badge is now visible.",
       is_read: false,
     }).then(() => null, () => null)
   }
-
-  return NextResponse.json({ success: true })
+  return Response.json({ success: true, verified: !revoke, status: update.verification_status })
 }

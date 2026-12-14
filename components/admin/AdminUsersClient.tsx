@@ -2,12 +2,16 @@
 
 import { useState } from "react"
 import { Shield, Zap, ExternalLink, Trash2, X } from "lucide-react"
+import { isRole, roles } from "@/lib/onboarding/roles"
 
 interface UserRow {
   id: string
   full_name: string | null
   email: string | null
   phone: string | null
+  mobile_number: string | null
+  city: string | null
+  active_role: string | null
   created_at: string
   is_boosted: boolean | null
   is_verified: boolean | null
@@ -65,6 +69,7 @@ function RoleChip({ user }: { user: UserRow }) {
 export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
   const [users, setUsers] = useState(initial)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [badgeBusy, setBadgeBusy] = useState<string | null>(null)
   const [target, setTarget]     = useState<UserRow | null>(null)
   const [toast, setToast]       = useState("")
 
@@ -96,10 +101,30 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
     setDeleting(null)
   }
 
+  async function changeBadge(user: UserRow) {
+    setBadgeBusy(user.id)
+    try {
+      const response = await fetch("/api/admin/grant-badge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id, revoke: Boolean(user.is_verified) }),
+        signal: AbortSignal.timeout(15000),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error)
+      setUsers(current => current.map(row => row.id === user.id ? { ...row, is_verified: result.verified, verification_status: result.status } : row))
+      showToast(result.verified ? "Profile badge granted." : "Profile badge revoked.")
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Badge update failed.")
+    } finally {
+      setBadgeBusy(null)
+    }
+  }
+
   return (
     <>
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1E1E2E] border border-[#334155] text-white text-sm px-5 py-3 rounded-xl shadow-xl z-50">
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1E1E2E] border border-[#334155] text-white text-sm px-5 py-3 rounded-xl shadow-xl z-50">
           {toast}
         </div>
       )}
@@ -163,15 +188,16 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
                         <div className="min-w-0">
                           <p className="text-white font-medium truncate max-w-[120px]">{u.full_name || "—"}</p>
                           <p className="text-[#475569] text-xs sm:hidden truncate">{u.email}</p>
+                          {u.city && <p className="text-xs text-slate-400">{u.city}</p>}
                         </div>
                       </div>
                     </td>
                     <td className="px-3 py-3 text-[#94A3B8] hidden sm:table-cell">
                       <span className="truncate max-w-[180px] block text-xs">{u.email}</span>
-                      {u.phone && <span className="text-[#475569] text-xs block">{u.phone}</span>}
+                      {(u.mobile_number || u.phone) && <span className="text-slate-400 text-xs block">{u.mobile_number || u.phone}</span>}
                     </td>
                     <td className="px-3 py-3">
-                      <RoleChip user={u} />
+                      {isRole(u.active_role) ? <span className="text-xs text-indigo-200">{roles[u.active_role].title}</span> : <RoleChip user={u} />}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1 flex-wrap">
@@ -197,7 +223,11 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
                       {fmt(u.created_at)}
                     </td>
                     <td className="px-5 py-3">
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" disabled={badgeBusy !== null} onClick={() => changeBadge(u)}
+                          className="rounded-lg border border-indigo-400/40 px-3 py-2 text-xs font-semibold text-indigo-200 disabled:opacity-50">
+                          {badgeBusy === u.id ? "Saving…" : u.is_verified ? "Revoke Verified Badge" : "Grant Verified Badge"}
+                        </button>
                         <a href={`/freelancers/${u.id}`} target="_blank" rel="noopener noreferrer"
                           className="flex items-center gap-1 px-3 py-1.5 bg-[#1E1E2E] hover:bg-[#334155] text-[#94A3B8] hover:text-white text-xs rounded-lg transition-colors">
                           <ExternalLink className="h-3 w-3" />

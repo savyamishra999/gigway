@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { Users } from "lucide-react"
 import AdminUsersClient from "@/components/admin/AdminUsersClient"
+import UserCsvExport from "@/components/admin/UserCsvExport"
+import { isRole, roles } from "@/lib/onboarding/roles"
 
 export const metadata: Metadata = {
   title: "Admin — Users — GigWay",
@@ -15,7 +17,7 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com").split(
 const PAGE_SIZE = 20
 
 type Filter = "all" | "boosted" | "verified" | "new" | "freelancer" | "job_seeker" | "individual" | "company"
-interface SearchParams { filter?: string; page?: string; q?: string }
+interface SearchParams { filter?: string; page?: string; q?: string; city?: string; role?: string }
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const supabase = await createClient()
@@ -28,18 +30,22 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
 
   const params = await searchParams
   const filter = (params.filter ?? "all") as Filter
-  const page   = Math.max(1, parseInt(params.page ?? "1"))
-  const q      = params.q?.trim() ?? ""
+  const page   = Math.max(1, parseInt(params.page ?? "1", 10) || 1)
+  const q      = typeof params.q === "string" ? params.q.trim().replace(/[,()"\\*%]/g, " ").slice(0, 100) : ""
+  const city   = typeof params.city === "string" ? params.city.trim().slice(0, 100) : ""
+  const role   = isRole(params.role) ? params.role : ""
   const offset = (page - 1) * PAGE_SIZE
 
   let query = db
     .from("profiles")
     .select(
-      "id,full_name,email,phone,created_at,is_boosted,is_verified,verification_status,boost_expires_at,subscription_tier,user_roles,find_work_type,hire_talent_type,plan,plan_expires_at",
+      "id,full_name,email,phone,mobile_number,city,active_role,created_at,is_boosted,is_verified,verification_status,boost_expires_at,subscription_tier,user_roles,find_work_type,hire_talent_type,plan,plan_expires_at",
       { count: "exact" }
     )
 
-  if (q) query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`)
+  if (q) query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%,mobile_number.ilike.%${q}%`)
+  if (city) query = query.eq("city", city)
+  if (role) query = query.eq("active_role", role)
 
   if (filter === "boosted")      query = query.eq("is_boosted", true).gt("boost_expires_at", new Date().toISOString())
   else if (filter === "verified") query = query.eq("is_verified", true)
@@ -74,6 +80,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     const sp = new URLSearchParams()
     if (filter !== "all") sp.set("filter", filter)
     if (q) sp.set("q", q)
+    if (city) sp.set("city", city)
+    if (role) sp.set("role", role)
     if (p > 1) sp.set("page", String(p))
     const s = sp.toString()
     return `/admin/users${s ? `?${s}` : ""}`
@@ -83,6 +91,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     const sp = new URLSearchParams()
     if (f !== "all") sp.set("filter", f)
     if (q) sp.set("q", q)
+    if (city) sp.set("city", city)
+    if (role) sp.set("role", role)
     const s = sp.toString()
     return `/admin/users${s ? `?${s}` : ""}`
   }
@@ -104,20 +114,27 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           </div>
         </div>
 
-        <form method="GET" action="/admin/users" className="flex gap-3">
+        <UserCsvExport city={city} role={role} />
+        <form method="GET" action="/admin/users" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto_auto]">
           {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
           <input
             name="q"
+            aria-label="Search users"
             defaultValue={q}
             placeholder="Search by name, email or phone…"
             className="flex-1 bg-[#12121A] border border-[#1E1E2E] text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#4F46E5] placeholder:text-[#475569]"
           />
+          <input name="city" defaultValue={city} maxLength={100} placeholder="City" aria-label="City" className="min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white" />
+          <select name="role" defaultValue={role} aria-label="Active role" className="min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white">
+            <option value="">All active roles</option>
+            {Object.entries(roles).map(([key, item]) => <option key={key} value={key}>{item.title}</option>)}
+          </select>
           <button type="submit"
             className="px-5 py-2.5 bg-[#4F46E5] text-white text-sm font-semibold rounded-xl hover:bg-[#4338CA] transition-colors">
             Search
           </button>
-          {q && (
-            <Link href={filterUrl(filter)}
+          {(q || city || role) && (
+            <Link href={filter === "all" ? "/admin/users" : "/admin/users?filter=" + filter}
               className="px-4 py-2.5 border border-[#1E1E2E] text-[#6B7280] text-sm rounded-xl hover:text-white hover:border-[#334155] transition-colors">
               Clear
             </Link>
@@ -166,7 +183,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           </div>
         </div>
 
-        <AdminUsersClient initial={users ?? []} />
+        <AdminUsersClient key={pageUrl(page)} initial={users ?? []} />
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between">

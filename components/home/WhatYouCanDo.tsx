@@ -10,11 +10,10 @@ const PATHS = [
 
 export default function WhatYouCanDo() {
   return (
-    <section className="bg-brand-ivory py-20 sm:py-28">
+    <section className="bg-brand-ivory py-12 sm:py-20">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="text-center mb-14">
-          <p className="text-brand-indigo font-bold text-body-sm uppercase tracking-widest mb-3">What You Can Do</p>
-          <h2 className="text-h2 font-extrabold text-brand-midnight">Four paths. One platform.</h2>
+        <div className="mb-7 sm:mb-10">
+          <h2 className="text-h2 font-extrabold text-brand-midnight">Choose how you want to use GigWay</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -22,13 +21,13 @@ export default function WhatYouCanDo() {
             const Icon = path.icon
             return (
               <Link key={path.title} href={path.href}
-                className="group bg-white border border-brand-borderLight rounded-card p-6 shadow-soft hover:shadow-elevated hover:-translate-y-1 transition-all duration-200">
+                className="group flex h-full flex-col rounded-2xl border border-brand-borderLight bg-white p-5 shadow-soft transition-colors hover:border-brand-indigo/50 focus-visible:outline-brand-indigo">
                 <div className="w-11 h-11 rounded-xl bg-brand-indigo/10 flex items-center justify-center mb-5">
                   <Icon className="h-5 w-5 text-brand-indigo" />
                 </div>
                 <h3 className="text-h3 font-bold text-brand-midnight mb-2">{path.title}</h3>
                 <p className="text-brand-slate text-body-sm mb-5">{path.desc}</p>
-                <span className="inline-flex items-center gap-1.5 text-brand-indigo text-body-sm font-semibold">
+                <span className="mt-auto inline-flex items-center gap-1.5 text-brand-indigo text-body-sm font-semibold">
                   {path.cta}
                   <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-1 transition-transform" />
                 </span>

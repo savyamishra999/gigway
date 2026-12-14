@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const React = require('react');
 const { moduleAt, walk, def } = require('./test-makkhan-pass2.cjs');
 const hooks = { ...React, useState: v => [v, () => {}], useEffect() {} };
-function navbar(pathname, signedIn = true, profile = null) {
+function navbar(pathname, signedIn = true, profile = null, scope) {
   let pushes = 0;
   const loaded = moduleAt('components/layout/ModernNavbar.tsx', {
     react: hooks, 'next/image': def('img'), 'next/link': def('a'),
@@ -20,7 +20,7 @@ function navbar(pathname, signedIn = true, profile = null) {
     '@/components/layout/AuthUiProvider': { useAuthUi: () => ({ user: signedIn ? { id: 'qa' } : null, profile }) },
     '@/components/moments/MomentExperience': { MomentHeader: () => null },
   });
-  const tree = loaded.default({ moment: null });
+  const tree = loaded.default({ moment: null, scope });
   return { tree, active: loaded.isMobileTabActive, pushes: () => pushes };
 }
 const expected = ['/home', '/network', '/create', '/work', '/profile'];
@@ -48,10 +48,13 @@ for (const route of ['/projects/project-id', '/gigs/gig-id', '/jobs/newspaper', 
 assert.equal(walk(navbar('/home', false).tree, n => n.props?.['data-mobile-navigation'] !== undefined).length, 0);
 const guest = navbar('/', false).tree;
 assert.deepEqual(walk(guest, n => n.props?.href).map(n => n.props.href), ['/', '/login', '/signup']);
-for (const route of ['/login', '/signup', '/onboarding/profile', '/onboarding/setup/freelancer']) {
+for (const route of ['/login', '/signup']) {
   const tree = navbar(route).tree;
   assert.equal(walk(tree, n => n.type === 'nav').length, 0);
   assert.equal(walk(tree, n => n.props?.href).length, 2);
+}
+for (const route of ['/', '/login', '/signup', '/onboarding/profile', '/onboarding/setup/freelancer', '/dashboard', '/dashboard/wallet', '/admin', '/admin/payouts']) {
+  assert.equal(navbar(route, true, null, 'site').tree, null, route);
 }
 for (const route of ['/dashboard/employer', '/dashboard/wallet', '/dashboard/consultant/talent']) {
   const tree = navbar(route).tree;

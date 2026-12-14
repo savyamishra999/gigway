@@ -56,7 +56,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AuthUiProvider><ActivityProvider><MarketplaceModeProvider>
-            <ModernNavbar moment={getActiveMoment()} />
+            <ModernNavbar moment={getActiveMoment()} scope="site" />
             <main className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
               {children}
             </main>

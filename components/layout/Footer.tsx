@@ -44,7 +44,8 @@ const COLUMNS = [
 ]
 
 export default function Footer() {
-  if (isIsolatedAuthScreen(usePathname())) return null
+  const pathname = usePathname()
+  if (isIsolatedAuthScreen(pathname) || /^\/(admin|dashboard)(\/|$)/.test(pathname)) return null
   return (
     <footer className="bg-brand-midnight mt-12">
       <div className="container mx-auto px-4 py-14 max-w-7xl">

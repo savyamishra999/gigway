@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { Megaphone } from "lucide-react"
 import BroadcastClient from "@/components/admin/BroadcastClient"
+import UserCsvExport from "@/components/admin/UserCsvExport"
 
 export const metadata: Metadata = { title: "Admin — Broadcast — GigWay" }
 
@@ -42,6 +43,7 @@ export default async function BroadcastPage() {
           </div>
         </div>
 
+        <UserCsvExport />
         <BroadcastClient
           counts={{ all: allCount ?? 0, boosted: boostedCount ?? 0 }}
         />

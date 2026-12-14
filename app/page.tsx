@@ -17,6 +17,7 @@ import FinalCTA from "@/components/home/FinalCTA"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { listingFilter } from "@/lib/marketplace/filter-server"
 import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
+import ModernNavbar from "@/components/layout/ModernNavbar"
 
 async function LandingData({ kind, filter }: { kind: "stats" | "opportunities"; filter?: ListingFilter }) {
   try {
@@ -44,7 +45,7 @@ async function LandingData({ kind, filter }: { kind: "stats" | "opportunities"; 
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ mode?: string; city?: string }> }) {
   const filter = await listingFilter(await searchParams)
-  return <main>
+  return <><ModernNavbar moment={null} scope="landing" /><main>
     <Hero />
     <Suspense fallback={<SectionLoading label="Loading community stats..." />}><LandingData kind="stats" /></Suspense>
     <ProfessionalIdentity />
@@ -56,5 +57,5 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <HomePricing />
     <WhyGigway />
     <FinalCTA />
-  </main>
+  </main></>
 }
