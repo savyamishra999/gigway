@@ -6,6 +6,8 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { MapPin, Clock, Calendar, Building2, IndianRupee, Pencil, Briefcase, CheckCircle2, Users } from "lucide-react"
+import { internshipTerms } from "@/lib/marketplace/internships"
+import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import JobApplyButton from "@/components/jobs/JobApplyButton"
 import ApplicationActions from "@/components/marketplace/ApplicationActions"
 import { readSetup, onboardingDb } from "@/lib/onboarding/server"
@@ -22,20 +24,20 @@ export async function generateMetadata(
   const supabase = await createClient()
   const { data: job } = await supabase
     .from("jobs")
-    .select("title, description, company_name, location, job_type, salary_min, salary_max")
+    .select("title, description, company_name, location, job_type, listing_type, stipend_type, stipend_amount, duration_months, salary_min, salary_max")
     .eq("id", id)
     .single()
 
   if (!job) return { title: "Job Not Found | GigWay" }
 
-  const salary = job.salary_min && job.salary_max
+  const salary = job.listing_type === "internship" ? internshipTerms(job) : job.salary_min && job.salary_max
     ? `₹${job.salary_min.toLocaleString()} – ₹${job.salary_max.toLocaleString()}`
     : ""
 
   return {
     alternates: { canonical: `https://www.gigway.in/jobs/${id}` },
     title: `${job.title} at ${job.company_name || "Company"} | GigWay Jobs`,
-    description: `${job.job_type} position${job.location ? ` in ${job.location}` : ""}${salary ? `. Salary: ${salary}` : ""}. ${job.description?.slice(0, 100) ?? ""}`,
+    description: `${job.job_type} position${job.location ? ` in ${job.location}` : ""}${salary ? `. ${salary}` : ""}. ${job.description?.slice(0, 100) ?? ""}`,
     openGraph: {
       title: `${job.title} | GigWay`,
       description: job.description?.slice(0, 200),
@@ -86,7 +88,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
   const poster = job.profiles as { id?: string; full_name?: string | null; company?: string | null; avatar_url?: string | null; is_verified?: boolean | null } | null
   const companyDisplay = organization?.name || job.company_name || poster?.company || poster?.full_name || "Company"
   const employerHref = organization?.username ? `/u/${organization.username}` : null
-  const salary = job.salary_min && job.salary_max
+  const salary = job.listing_type === "internship" ? internshipTerms(job) : job.salary_min && job.salary_max
     ? `₹${job.salary_min.toLocaleString()} – ₹${job.salary_max.toLocaleString()}`
     : job.salary_min
     ? `From ₹${job.salary_min.toLocaleString()}`
@@ -129,7 +131,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
                 )}
                 {salary && (
                   <span className="flex items-center gap-1.5 text-emerald-600 font-semibold">
-                    <IndianRupee className="h-4 w-4" /> {salary}
+                    {job.listing_type !== "internship" && <IndianRupee className="h-4 w-4" />} {salary}
                   </span>
                 )}
                 <span className="flex items-center gap-1.5">
@@ -192,7 +194,9 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
               {user && !hasApplied && !isOwner && job.status === "active" && (
                   <div className="space-y-4">
                     {canApplyWithResume && <ApplicationActions job={id} referral={referral} />}
-                    <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />
+                    {job.listing_type === "internship" && !canApplyWithResume
+                      ? <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={withOpportunity("/onboarding/setup/job_seeker", "/jobs/" + id + (referral ? "?referral=" + referral : ""))}>Set up a student profile to apply</Link>
+                      : job.listing_type !== "internship" && <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />}
                   </div>
               )}
 

@@ -1,0 +1,11 @@
+import { safeReturnTo } from "@/lib/auth/return-to"
+
+export function opportunityReturn(value: unknown) {
+  const next = safeReturnTo(value, "")
+  return /^\/jobs\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}(?:\?referral=[a-f0-9]{24})?$/i.test(next) ? next : ""
+}
+
+export function withOpportunity(path: string, next?: unknown) {
+  const target = opportunityReturn(next)
+  return target ? path + "?next=" + encodeURIComponent(target) : path
+}

@@ -4,12 +4,23 @@ const { PGlite } = require('@electric-sql/pglite');
 const { moduleAt } = require('./test-makkhan-pass2.cjs');
 
 (async () => {
-  const { filterListings, parseListingFilter, listingLocation } = moduleAt('lib/marketplace/filter.ts', {});
+  const districtData = JSON.parse(fs.readFileSync('lib/marketplace/india-districts.json', 'utf8'));
+  const locationLib = moduleAt('lib/marketplace/india-location.ts', { './india-districts.json': districtData });
+  const { filterListings, parseListingFilter, listingLocation } = moduleAt('lib/marketplace/filter.ts', { './india-location': locationLib }, { URLSearchParams });
+  const { opportunityFields } = moduleAt('lib/marketplace/internships.ts', {});
+  assert.equal(districtData.states.length,36);
+  assert.equal(districtData.states.reduce((count, state) => count + state.districts.length, 0),790);
+  const up=districtData.states.find(state => state.state === 'Uttar Pradesh').districts;
+  assert.equal(up.length,75);
+  for(const name of ['Lucknow','Kanpur Nagar','Varanasi','Prayagraj','Gorakhpur','Gautam Buddha Nagar']) assert.ok(up.includes(name));
   const recorded = [];
   const query = { eq(key, value) { recorded.push([key, value]); return this; } };
   filterListings(query, parseListingFilter({ mode: 'local', city: ' Lucknow ' }));
-  assert.deepEqual(recorded, [['work_mode','local'],['target_city','Lucknow']]);
+  assert.deepEqual(recorded, [['work_mode','local'],['target_state','Uttar Pradesh'],['target_district','Lucknow']]);
   assert.equal(listingLocation({ work_mode: 'local', target_city: '   ' }), null);
+  assert.equal(listingLocation({ work_mode: 'local', target_state: 'Delhi (NCT)', target_district: 'Lucknow' }), null);
+  assert.equal(opportunityFields({ listing_type: 'internship', stipend_type: 'paid', duration_months: 2, stipend_amount: 0 }), null);
+  assert.equal(opportunityFields({ listing_type: 'internship', stipend_type: 'unpaid_certificate', duration_months: 2, stipend_amount: 1000 }).stipend_amount, null);
 
   const db = new PGlite();
   const owner = '00000000-0000-0000-0000-000000000001';
@@ -23,13 +34,13 @@ const { moduleAt } = require('./test-makkhan-pass2.cjs');
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit integer,allowed_mime_types text[]);
     create table storage.objects(bucket_id text);
     alter table storage.objects enable row level security;
-    create table profiles(id uuid primary key, role_metadata jsonb default '{}', is_banned boolean default false, unlocked_roles text[] default '{}');
-    create table jobs(id uuid primary key, client_id uuid, poster_id uuid, status text);
+    create table profiles(id uuid primary key, role_metadata jsonb default '{}', is_banned boolean default false, unlocked_roles text[] default '{}',city text);
+    create table jobs(id uuid primary key, client_id uuid, poster_id uuid, status text,job_type text default 'full-time', created_at timestamptz default now());
     create table gigs(id uuid primary key, status text, freelancer_id uuid);
     create table job_applications(id uuid primary key default gen_random_uuid(),job_id uuid not null,applicant_id uuid not null,status text default 'pending',cover_letter text,updated_at timestamp,unique(job_id,applicant_id));
     insert into profiles(id) values ('${owner}'),('${applicant}'),('${other}');
     update profiles set unlocked_roles='{job_seeker}',role_metadata='{"job_seeker":{"resumePath":"${applicant}/resume.pdf"}}' where id='${applicant}';
-    insert into jobs values ('${job}','${owner}','${owner}','active');
+    insert into jobs(id,client_id,poster_id,status) values ('${job}','${owner}','${owner}','active');
     insert into job_applications(id,job_id,applicant_id) values ('${existing}','${job}','${other}');
   `);
   await db.exec(fs.readFileSync('supabase/migrations/20261213191910_marketplace_work_modes.sql','utf8'));
@@ -148,6 +159,14 @@ const { moduleAt } = require('./test-makkhan-pass2.cjs');
   await db.exec('set role authenticated');
   await assert.rejects(reserve(owner),/permission denied/);
   await db.exec('reset role');
+  await queryDb("update jobs set job_type='internship', work_mode='local', target_city='Lucknow' where id=$1",[referralJob]);
+  await db.exec(fs.readFileSync('supabase/migrations/20261214192020_internships_india_districts.sql','utf8'));
+  assert.deepEqual((await queryDb("select listing_type,stipend_type,target_state,target_district from jobs where id=$1",[referralJob]))[0],{
+    listing_type:'internship',stipend_type:null,target_state:'Uttar Pradesh',target_district:'Lucknow',
+  });
+  await assert.rejects(queryDb("update jobs set stipend_type='paid',duration_months=2 where id=$1",[referralJob]),/jobs_stipend_amount_consistent/);
+  await queryDb("update jobs set stipend_type='paid',stipend_amount=9000,duration_months=2 where id=$1",[referralJob]);
+  assert.equal((await reserve(owner)).id,hiring.id);
   await db.close();
-  console.log('PASS marketplace migrations, hiring referral attribution, 75/25 split, hold scheduling, duplicate capture, refund reversal and test-mode isolation');
+  console.log('PASS marketplace migrations, district coverage, internship terms and backfill, hiring referral attribution, 75/25 split, holds, refunds and test-mode isolation');
 })().catch(error => { console.error(error); process.exitCode=1; });

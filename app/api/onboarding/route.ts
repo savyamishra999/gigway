@@ -3,6 +3,8 @@ import { checkUsernameClaim } from "@/lib/identity/username-server"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { categories, channels, dashboard, isRole, jobCategories, workModes } from "@/lib/onboarding/roles"
 import { randomUUID } from "node:crypto"
+import { indiaLocation } from "@/lib/marketplace/india-location"
+import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
 
 const bucket = "marketplace-onboarding"
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
@@ -11,7 +13,7 @@ export async function GET() {
   const user = await getViewer()
   if (!user) return json({}, 401)
   const profile = await readSetup(user.id)
-  return json({ active: profile?.active_role, roles: profile?.unlocked_roles ?? [], city: profile?.city ?? "" })
+  return json({ active: profile?.active_role, roles: profile?.unlocked_roles ?? [], city: profile?.city ?? "", home_state: profile?.home_state, home_district: profile?.home_district })
 }
 
 export async function POST(request: Request) {
@@ -29,22 +31,24 @@ export async function POST(request: Request) {
   if (!profile || profile.is_banned) return json({ error: "Your profile is unavailable. Contact support." }, 403)
   const db = onboardingDb()
   const operation = value("operation")
+  const next = opportunityReturn(value("next"))
   if (operation === "profile") {
-    const name = value("full_name"), mobile = value("mobile_number"), city = value("city"), email = value("contact_email")
-    if (!name || name.length > 100 || !/^[0-9]{10}$/.test(mobile) || !city || city.length > 100 ||
-      email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter your name, 10-digit mobile number, email and city." }, 400)
+    const name = value("full_name"), mobile = value("mobile_number"), email = value("contact_email")
+    const location = indiaLocation(value("state"), value("district"))
+    if (!name || name.length > 100 || !/^[0-9]{10}$/.test(mobile) || !location ||
+      email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter your name, 10-digit mobile number, email, state and district." }, 400)
     let username = profile.username
     if (!username) {
       const claim = await checkUsernameClaim("member" + randomUUID().slice(0, 12), { table: "profiles", id: user.id })
       if (claim.error) return json({ error: claim.error }, claim.status)
       username = claim.username
     }
-    let update = db.from("profiles").update({ full_name: name, mobile_number: mobile, city, contact_email: email, username })
+    let update = db.from("profiles").update({ full_name: name, mobile_number: mobile, city: location.district, home_state: location.state, home_district: location.district, contact_email: email, username })
       .eq("id", user.id).eq("is_banned", false)
     if (!profile.username) update = update.is("username", null)
     const { data, error } = await update.select("id").maybeSingle()
     if (error || !data) return json({ error: "Profile could not be saved. Reload and try again." }, 409)
-    return json({ next: "/onboarding/select-role" })
+    return json({ next: withOpportunity("/onboarding/select-role", next) })
   }
 
   const role = value("role")
@@ -56,7 +60,7 @@ export async function POST(request: Request) {
   }
   if (operation === "switch") {
     if (!profile.unlocked_roles.includes(role) || !await complete(null)) return json({ error: "This role is unavailable." }, 409)
-    return json({ next: dashboard(role) })
+    return json({ next: role === "job_seeker" && next ? next : dashboard(role) })
   }
   if (profile.unlocked_roles.includes(role)) return json({ error: "This role is already set up. Use Switch Role." }, 409)
 
@@ -70,9 +74,10 @@ export async function POST(request: Request) {
     metadata = { entity, business, industry }
   } else if (role === "freelancer") {
     const category = value("category"), mode = value("mode"), rate = Number(value("rate"))
+    const location = indiaLocation(value("preferred_state"), value("preferred_district"))
     const skills = [...new Set(value("skills").split(",").map(skill => skill.trim()).filter(Boolean))]
-    if (!categories.includes(category) || !workModes.includes(mode) || !skills.length || skills.length > 5 || !skills.every(validText) || !Number.isSafeInteger(rate) || rate < 1 || rate > 10_000_000) return invalid()
-    metadata = { category, mode, rate, skills }
+    if (!location || !categories.includes(category) || !workModes.includes(mode) || !skills.length || skills.length > 5 || !skills.every(validText) || !Number.isSafeInteger(rate) || rate < 1 || rate > 10_000_000) return invalid()
+    metadata = { category, mode, rate, skills, ...location }
   } else if (role === "consultant") {
     const agency = value("agency"), specialization = value("specialization"), teamSize = Number(value("team_size"))
     if (!validText(agency) || !workModes.includes(specialization) || !Number.isInteger(teamSize) || teamSize < 1 || teamSize > 10000) return invalid()
@@ -82,8 +87,9 @@ export async function POST(request: Request) {
     if (!promotion.length || !promotion.every(item => typeof item === "string" && channels.includes(item))) return invalid()
     metadata = { channels: promotion }
   } else {
-    const preference = value("preference"), city = value("preferred_city"), category = value("category")
-    if (!workModes.includes(preference) || !validText(city) || !jobCategories.includes(category)) return invalid()
+    const preference = value("preference"), category = value("category")
+    const location = indiaLocation(value("preferred_state"), value("preferred_district"))
+    if (!location || !workModes.includes(preference) || !jobCategories.includes(category)) return invalid()
     const resume = form.get("resume"), audio = form.get("audio")
     if (!(resume instanceof File) || resume.size > 3_000_000 || resume.type !== "application/pdf" || await resume.slice(0, 5).text() !== "%PDF-") {
       return json({ error: "Upload a PDF resume of up to 3 MB." }, 400)
@@ -102,7 +108,7 @@ export async function POST(request: Request) {
     try {
       const resumePath = await upload(resume, "pdf", "application/pdf")
       const audioPath = hasAudio ? await upload(audio, "wav", "audio/wav") : null
-      metadata = { preference, city, category, resumePath, audioPath }
+      metadata = { preference, city: location.district, ...location, category, resumePath, audioPath }
     } catch {
       if (uploaded.length) await db.storage.from(bucket).remove(uploaded)
       return json({ error: "Upload failed. Please try again." }, 503)
@@ -112,7 +118,7 @@ export async function POST(request: Request) {
     // A network failure can hide a committed write. Retain private files in that case.
     return json({ error: "Role save could not be confirmed. Reload before retrying." }, 503)
   }
-  return json({ next: dashboard(role) + (role === "employer" ? "?post=1" : "") })
+  return json({ next: role === "job_seeker" && next ? next : dashboard(role) + (role === "employer" ? "?post=1" : "") })
 }
 
 function validWav(file: Buffer) {

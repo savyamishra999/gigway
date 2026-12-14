@@ -13,7 +13,9 @@ export default function PostWork({ open }: { open: boolean }) {
       <h2 id="post-work-title" className="text-xl font-bold">Post Work</h2>
       <div className="my-5 grid gap-3">
         <Link href="/jobs/new" className="rounded-xl border p-3 font-semibold">Post a job</Link>
+        <Link href="/jobs/new?type=internship" className="rounded-xl border p-3 font-semibold">Post an internship</Link>
         <Link href="/projects/new" className="rounded-xl border p-3 font-semibold">Post a freelance project</Link>
+        <Link href="/gigs/new" className="rounded-xl border p-3 font-semibold">Offer a freelance service</Link>
       </div>
       <form method="dialog"><button className="px-3 py-2 font-semibold">Close</button></form>
     </dialog>

@@ -3,6 +3,7 @@ import { marketplaceGateway, marketplaceSmokeService, settlePurchase } from "@/l
 import { validSignature } from "@/lib/utility/server"
 import { consentedCandidate, verifiedConsultant } from "@/lib/marketplace/recruiter"
 import { cardJson, requireSameOrigin } from "@/lib/gigcard/server"
+import { indiaLocation } from "@/lib/marketplace/india-location"
 
 export async function POST(request:Request) {
   try {
@@ -38,17 +39,19 @@ export async function POST(request:Request) {
       consent=candidate.recruiter_consent_at
     }
     if (product==="cv_blast") {
-      const profile=await db.from("profiles").select("role_metadata,recruiter_consent_at,allow_recruiter_unlock,city").eq("id",user.id).single()
+      const profile=await db.from("profiles").select("role_metadata,recruiter_consent_at").eq("id",user.id).single()
       if(body.consent!==true || !viewer.profile.unlocked_roles.includes("job_seeker") || !profile.data?.role_metadata?.job_seeker?.resumePath) {
         return Response.json({error:"A saved resume and explicit consent are required."},{status:400})
       }
-      const category=profile.data.role_metadata.job_seeker.category
-      const city=profile.data.role_metadata.job_seeker.city || profile.data.city
+      const seeker = profile.data.role_metadata.job_seeker
+      const category = seeker.category
+      const district = indiaLocation(seeker.state, seeker.district)
+      if (!district) return Response.json({ error: "Your saved job seeker profile needs a valid state and district before checkout." }, { status: 409 })
       const recipients=await db.from("profiles").select("id").eq("receive_cv_blasts",true)
         .eq("is_banned",false).contains("unlocked_roles",["consultant"])
-        .eq("city",city).eq("role_metadata->consultant->>blast_category",category).limit(50)
+        .eq("home_state",district.state).eq("home_district",district.district).eq("role_metadata->consultant->>blast_category",category).limit(50)
       const eligible=await Promise.all((recipients.data??[]).map(recipient=>verifiedConsultant(recipient.id)))
-      if (!eligible.some(Boolean)) return Response.json({error:"No opted-in verified recruiters match your city and category yet."},{status:409})
+      if (!eligible.some(Boolean)) return Response.json({error:"No opted-in verified recruiters match your district and category yet."},{status:409})
       if (gateway.mode==="live") {
         consent=profile.data.recruiter_consent_at || new Date().toISOString()
         const saved=await db.from("profiles").update({recruiter_consent_at:consent}).eq("id",user.id)

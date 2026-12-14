@@ -1,4 +1,7 @@
 "use client"
+import ListingLocation from "@/components/marketplace/ListingLocation"
+import { listingLocation } from "@/lib/marketplace/filter"
+import { indiaLocation, legacyIndiaLocation, type IndiaLocation } from "@/lib/marketplace/india-location"
 import { withDeadline } from "@/lib/async"
 import { loginHref } from "@/lib/auth/return-to"
 import RequestFailure from "@/components/layout/RequestFailure"
@@ -26,6 +29,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function EditGigPage({ params }: { params: Promise<{ id: string }> }) {
+  const [geography, setGeography] = useState<{ mode: string; location: IndiaLocation | null }>({ mode: "online", location: null })
   const [id, setId] = useState("")
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -54,6 +58,7 @@ export default function EditGigPage({ params }: { params: Promise<{ id: string }
       if (!gig || gig.freelancer_id !== user.id) { router.push(`/gigs/${resolvedId}`); return }
 
       setTitle(gig.title || "")
+      setGeography({ mode: gig.work_mode, location: indiaLocation(gig.target_state, gig.target_district) ?? legacyIndiaLocation(gig.target_city) })
       setDescription(gig.description || "")
       setCategory(gig.category || "")
       setPrice(gig.price?.toString() || "")
@@ -71,12 +76,15 @@ export default function EditGigPage({ params }: { params: Promise<{ id: string }
     setTagInput("")
   }
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!price || Number(price) <= 0) { setError("Enter a valid price"); return }
+    const nextLocation = listingLocation(Object.fromEntries(new FormData(e.currentTarget)))
+    if (!nextLocation) { setError("Select a state and district for a local service."); return }
     setSaving(true)
     setError("")
     const { error: updateError } = await supabase.from("gigs").update({
+      ...nextLocation,
       title,
       description,
       category: category.toLowerCase(),
@@ -106,6 +114,7 @@ export default function EditGigPage({ params }: { params: Promise<{ id: string }
             <h1 className="text-h2 font-extrabold text-brand-midnight">Edit Service</h1>
           </div>
           <form onSubmit={handleSave} className="p-6 space-y-7">
+            <ListingLocation initialMode={geography.mode} initialLocation={geography.location} />
             {error && (
               <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">{error}</div>
             )}

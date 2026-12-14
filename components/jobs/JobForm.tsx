@@ -1,4 +1,5 @@
 "use client"
+import InternshipFields from "./InternshipFields"
 import ListingLocation from "@/components/marketplace/ListingLocation"
 
 import { useState } from "react"
@@ -27,11 +28,13 @@ const CATEGORIES = [
   "Writing", "Data Science", "Finance", "Sales", "HR", "Operations", "Other",
 ]
 
-export default function JobForm({ userId, organizations = [], initialOrganizationId = "" }: { userId: string; organizations?: { id: string; name: string; entity_type: "company" | "organization" }[]; initialOrganizationId?: string }) {
+export default function JobForm({ userId, organizations = [], initialOrganizationId = "", initialType = "job" }: { userId: string; organizations?: { id: string; name: string; entity_type: "company" | "organization" }[]; initialOrganizationId?: string; initialType?: "job" | "internship" }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [companyName, setCompanyName] = useState("")
   const [location, setLocation] = useState("")
+  const [listingType, setListingType] = useState(initialType)
+  const internship = listingType === "internship"
   const [jobType, setJobType] = useState("full-time")
   const [salaryMin, setSalaryMin] = useState("")
   const [salaryMax, setSalaryMax] = useState("")
@@ -62,7 +65,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
     setLoading(true)
     setError("")
 
-    const response = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...locationFields, title, description, company_name: companyName || null, location: location || null, job_type: jobType, salary_min: salaryMin ? parseInt(salaryMin) : null, salary_max: salaryMax ? parseInt(salaryMax) : null, skills_required: skills, category, experience_required: experienceRequired || null, deadline: deadline || null, organizationId: organizationId || undefined }) })
+    const response = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...locationFields, title, description, company_name: companyName || null, location: location || null, job_type: internship ? "internship" : jobType, salary_min: salaryMin ? parseInt(salaryMin) : null, salary_max: salaryMax ? parseInt(salaryMax) : null, skills_required: skills, category, experience_required: experienceRequired || null, deadline: deadline || null, organizationId: organizationId || undefined }) })
     const result = await response.json().catch(() => ({}))
     setLoading(false)
     if (!response.ok) {
@@ -72,16 +75,22 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
     setCreatedId(result.job_id)
   }
 
-  if (createdId) return <Card className="bg-white/5 border-white/10"><CardContent className="p-6 sm:p-8"><h1 className="text-2xl font-bold text-white">Job posted successfully.</h1><p className="mt-2 text-sm text-gray-300">Share it with your professional network when you&apos;re ready.</p><div className="mt-6 flex flex-wrap gap-3"><Link href={`/jobs/${createdId}`} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white">View Job</Link><MarketplaceShareButton objectType="job" objectId={createdId} isOwner /></div></CardContent></Card>
+  if (createdId) return <Card className="bg-white/5 border-white/10"><CardContent className="p-6 sm:p-8"><h1 className="text-2xl font-bold text-white">{internship ? "Internship" : "Job"} posted successfully.</h1><p className="mt-2 text-sm text-gray-300">Share it with your professional network when you&apos;re ready.</p><div className="mt-6 flex flex-wrap gap-3"><Link href={`/jobs/${createdId}`} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white">View listing</Link><MarketplaceShareButton objectType="job" objectId={createdId} isOwner /></div></CardContent></Card>
 
   return (
     <Card className="bg-white/5 border-white/10">
       <CardHeader className="border-b border-white/10">
-        <CardTitle className="text-white text-2xl">Post a Job</CardTitle>
+        <CardTitle className="text-white text-2xl">Post a Job or Internship</CardTitle>
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
-        <ListingLocation job />
+          <label className="block text-sm font-semibold text-white">Opportunity type
+            <select name="listing_type" value={listingType} onChange={event => setListingType(event.target.value === "internship" ? "internship" : "job")} className="mt-1 block w-full rounded-lg bg-white px-3 py-2 text-brand-midnight">
+              <option value="job">Job</option><option value="internship">Internship</option>
+            </select>
+          </label>
+          <ListingLocation job internship={internship} />
+          {internship && <InternshipFields />}
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
               {error}
@@ -91,7 +100,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
           {organizations.length > 0 && <div className="space-y-2"><Label className="text-gray-300">Post as</Label><Select value={organizationId || "personal"} onValueChange={value => setOrganizationId(value === "personal" ? "" : value)}><SelectTrigger className="bg-white/5 border-white/10 text-white"><SelectValue /></SelectTrigger><SelectContent className="bg-[#1a1a1a] border-white/10 text-white"><SelectItem value="personal">Personal account</SelectItem>{organizations.map(org => <SelectItem key={org.id} value={org.id}>{org.name} · {org.entity_type === "company" ? "Workplace / Company" : "Workplace"}</SelectItem>)}</SelectContent></Select></div>}
 
           <div className="space-y-2">
-            <Label className="text-gray-300">Job Title *</Label>
+            <Label className="text-gray-300">{internship ? "Internship Title" : "Job Title"} *</Label>
             <Input
               value={title}
               onChange={e => setTitle(e.target.value)}
@@ -138,7 +147,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
               </Select>
             </div>
 
-            <div className="space-y-2">
+            <div hidden={internship} className="space-y-2">
               <Label className="text-gray-300">Job Type *</Label>
               <Select value={jobType} onValueChange={setJobType}>
                 <SelectTrigger className="bg-white/5 border-white/10 text-white">
@@ -147,7 +156,6 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
                 <SelectContent className="bg-[#1a1a1a] border-white/10 text-white">
                   <SelectItem value="full-time">Full-time</SelectItem>
                   <SelectItem value="part-time">Part-time</SelectItem>
-                  <SelectItem value="internship">Internship</SelectItem>
                   <SelectItem value="remote">Remote</SelectItem>
                   <SelectItem value="contract">Contract</SelectItem>
                 </SelectContent>
@@ -165,7 +173,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className={internship ? "hidden" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
             <div className="space-y-2">
               <Label className="text-gray-300">Salary Min (₹)</Label>
               <div className="relative">
@@ -264,7 +272,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
               disabled={loading}
               className="bg-[#FFD700] hover:bg-[#FFD700]/90 text-black font-bold px-8"
             >
-              {loading ? "Posting..." : "Post Job"}
+              {loading ? "Posting..." : internship ? "Post Internship" : "Post Job"}
             </Button>
             <Button
               type="button"

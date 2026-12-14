@@ -10,7 +10,6 @@ export type Role = keyof typeof roles
 export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && Object.prototype.hasOwnProperty.call(roles, value)
 export const dashboard = (role: Role) => "/dashboard/" + roles[role].slug
-export const cities = ["Ahmedabad", "Bengaluru", "Bhopal", "Chandigarh", "Chennai", "Delhi", "Gurugram", "Hyderabad", "Indore", "Jaipur", "Kanpur", "Kochi", "Kolkata", "Lucknow", "Mumbai", "Nagpur", "Noida", "Patna", "Pune", "Surat", "Varanasi"]
 export const workModes = ["Online/Remote", "Local City Jobs"]
 export const categories = ["Tech & Web", "Design & Video", "Writing & Editing", "Sales & Marketing", "Data & Back-Office"]
 export const channels = ["WhatsApp", "Instagram", "Local Network"]

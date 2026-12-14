@@ -1,4 +1,7 @@
 "use client"
+import InternshipFields from "@/components/jobs/InternshipFields"
+import ListingLocation from "@/components/marketplace/ListingLocation"
+import { indiaLocation, legacyIndiaLocation } from "@/lib/marketplace/india-location"
 import { withDeadline, boundedFetch } from "@/lib/async"
 import { loginHref } from "@/lib/auth/return-to"
 import RequestFailure from "@/components/layout/RequestFailure"
@@ -28,7 +31,8 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
   const [jobType, setJobType] = useState("full-time")
   const [salaryMin, setSalaryMin] = useState("")
   const [salaryMax, setSalaryMax] = useState("")
-  const [hiringCommission, setHiringCommission] = useState("")
+  const [terms, setTerms] = useState({ listingType: "job", stipend: "", amount: "" as string | number, duration: null as number | null, mode: "online", state: "", district: "", city: "", area: "", fee: "" })
+  const internship = terms.listingType === "internship"
   const [category, setCategory] = useState("")
   const [experienceRequired, setExperienceRequired] = useState("")
   const [deadline, setDeadline] = useState("")
@@ -60,7 +64,8 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       setJobType(job.job_type || "full-time")
       setSalaryMin(job.salary_min?.toString() || "")
       setSalaryMax(job.salary_max?.toString() || "")
-      setHiringCommission(Number(job.hiring_commission) ? String(job.hiring_commission) : "")
+      setTerms({ listingType: job.listing_type, stipend: job.stipend_type ?? "", amount: job.stipend_amount ?? "", duration: job.duration_months,
+        mode: job.work_mode, state: job.target_state, district: job.target_district, city: job.target_city, area: job.target_area || "", fee: Number(job.hiring_commission) ? String(job.hiring_commission) : "" })
       setCategory(job.category || "")
       setExperienceRequired(job.experience_required || "")
       setDeadline(job.deadline ? job.deadline.split("T")[0] : "")
@@ -76,11 +81,14 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
     setSkillInput("")
   }
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    const fields = Object.fromEntries(new FormData(e.currentTarget))
     setSaving(true)
     setError("")
     const response = await boundedFetch(`/api/jobs/${id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({
+      ...fields,
+      listing_type: terms.listingType,
       title,
       description,
       company_name: companyName || null,
@@ -88,7 +96,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       job_type: jobType,
       salary_min: salaryMin ? parseInt(salaryMin) : null,
       salary_max: salaryMax ? parseInt(salaryMax) : null,
-      hiring_commission: Number(hiringCommission || 0),
+      hiring_commission: Number(fields.hiring_commission || 0),
       skills_required: skills,
       category,
       experience_required: experienceRequired || null,
@@ -112,7 +120,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       <div className="container mx-auto px-4 max-w-2xl">
         <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl overflow-hidden">
           <div className="border-b border-[#1E1E2E] px-6 py-5">
-            <h1 className="text-2xl font-black text-white">Edit Job</h1>
+            <h1 className="text-2xl font-black text-white">Edit {internship ? "Internship" : "Job"}</h1>
           </div>
           <form onSubmit={handleSave} className="p-6 space-y-5">
             {error && (
@@ -149,7 +157,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
+              <div hidden={internship} className="space-y-2">
                 <Label className="text-[#9CA3AF]">Job Type *</Label>
                 <Select value={jobType} onValueChange={setJobType}>
                   <SelectTrigger className="bg-[#0A0A0F] border-[#1E1E2E] text-white">
@@ -158,7 +166,6 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                   <SelectContent className="bg-[#12121A] border-[#1E1E2E] text-white">
                     <SelectItem value="full-time">Full-time</SelectItem>
                     <SelectItem value="part-time">Part-time</SelectItem>
-                    <SelectItem value="internship">Internship</SelectItem>
                     <SelectItem value="remote">Remote</SelectItem>
                     <SelectItem value="contract">Contract</SelectItem>
                   </SelectContent>
@@ -172,13 +179,10 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 className="bg-[#0A0A0F] border-[#1E1E2E] text-white placeholder:text-[#4B5563] focus:border-[#4F46E5]" />
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="hiring-commission" className="text-[#9CA3AF]">Hiring fee per referred hire (₹)</Label>
-              <Input id="hiring-commission" type="number" min="0" max="10000000" step="0.01" value={hiringCommission}
-                onChange={event => setHiringCommission(event.target.value)} className="bg-[#0A0A0F] border-[#1E1E2E] text-white" />
-              <p className="text-sm text-[#9CA3AF]">Leave blank or enter zero for free hiring.</p>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <ListingLocation job internship={internship} initialMode={terms.mode} initialArea={terms.area} initialCommission={terms.fee}
+              initialLocation={indiaLocation(terms.state, terms.district) ?? legacyIndiaLocation(terms.city)} />
+            {internship && <InternshipFields initialType={terms.stipend} amount={terms.amount} duration={terms.duration} />}
+            <div className={internship ? "hidden" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
               <div className="space-y-2">
                 <Label className="text-[#9CA3AF]">Salary Min (₹)</Label>
                 <Input type="number" min="0" value={salaryMin} onChange={e => setSalaryMin(e.target.value)}

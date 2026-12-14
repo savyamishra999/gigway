@@ -1,5 +1,6 @@
 "use client"
 
+import { internshipTerms, type ListingType } from "@/lib/marketplace/internships"
 import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
 
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
@@ -17,6 +18,10 @@ interface Job {
   company_name: string | null
   location: string | null
   job_type: string
+  listing_type?: ListingType
+  stipend_type?: string | null
+  stipend_amount?: number | null
+  duration_months?: number | null
   salary_min: number | null
   salary_max: number | null
   skills_required: string[] | null
@@ -32,7 +37,6 @@ const JOB_TYPES = [
   { value: "", label: "All types" },
   { value: "full-time", label: "Full-time" },
   { value: "part-time", label: "Part-time" },
-  { value: "internship", label: "Internship" },
   { value: "remote", label: "Remote" },
   { value: "contract", label: "Contract" },
 ]
@@ -67,15 +71,15 @@ function formatSalary(min: number | null, max: number | null) {
 
 interface Props {
   filter: ListingFilter
+  listingType: ListingType
   initialHasMore?: boolean
   initialJobs: Job[]
   canPostJob?: boolean
   isJobSeeker?: boolean
 }
 
-export default function JobsClient({ filter, initialJobs, initialHasMore = false, canPostJob = false, isJobSeeker = false }: Props) {
+export default function JobsClient({ filter, listingType, initialJobs, initialHasMore = false, canPostJob = false, isJobSeeker = false }: Props) {
   const [search, setSearch]       = useState("")
-  const [location, setLocation]   = useState("")
   const [jobType, setJobType]     = useState("")
   const [skillFilter, setSkillFilter] = useState("")
   const [minSalary, setMinSalary] = useState(0)
@@ -94,17 +98,16 @@ export default function JobsClient({ filter, initialJobs, initialHasMore = false
       .map(([sk]) => sk)
   }, [initialJobs])
 
-  const listing = useWorkListings<Job>(initialJobs, initialHasMore, (search || location || jobType || skillFilter || minSalary > 0) ? JSON.stringify([search, location, jobType, skillFilter, minSalary]) : "", () => {
+  const listing = useWorkListings<Job>(initialJobs, initialHasMore, (search || jobType || skillFilter || minSalary > 0) ? JSON.stringify([search, jobType, skillFilter, minSalary]) : "", () => {
     let query = filterListings(supabase
       .from("jobs")
-      .select("id, title, company_name, location, job_type, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
-      .eq("status", "active"), filter)
+      .select("id, title, company_name, location, job_type, listing_type, stipend_type, stipend_amount, duration_months, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
+      .eq("status", "active").eq("listing_type", listingType), filter)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
 
-    if (jobType) query = query.eq("job_type", jobType)
-    if (location.trim()) query = query.ilike("location", `%${location.trim()}%`)
-    if (minSalary > 0) query = query.gte("salary_min", minSalary)
+    if (listingType === "job" && jobType) query = query.eq("job_type", jobType)
+    if (listingType === "job" && minSalary > 0) query = query.gte("salary_min", minSalary)
 
     return query.order("id", { ascending: false })
   }, (item) => {
@@ -143,16 +146,7 @@ export default function JobsClient({ filter, initialJobs, initialHasMore = false
             className="w-full bg-white border-2 border-brand-indigo/15 focus:border-brand-indigo rounded-pill pl-11 pr-4 py-3.5 text-brand-midnight text-sm placeholder:text-brand-slate outline-none transition-all shadow-soft focus:ring-4 focus:ring-brand-indigo/10"
           />
         </div>
-        <div className="relative sm:w-56">
-          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-slate" />
-          <input
-            value={location}
-            onChange={e => setLocation(e.target.value)}
-            placeholder="Location"
-            className="w-full bg-white border border-brand-borderLight focus:border-brand-indigo rounded-pill pl-11 pr-4 py-3.5 text-brand-midnight text-sm placeholder:text-brand-slate outline-none transition-all shadow-soft"
-          />
-        </div>
-        <button
+        {listingType === "job" && <button
           type="button"
           onClick={() => setJobType(jobType === "remote" ? "" : "remote")}
           className={`flex items-center justify-center gap-2 px-5 py-3.5 rounded-pill text-sm font-semibold border transition-all flex-shrink-0 ${
@@ -162,11 +156,11 @@ export default function JobsClient({ filter, initialJobs, initialHasMore = false
           }`}
         >
           <Globe2 className="h-4 w-4" /> Remote
-        </button>
+        </button>}
       </div>
 
       {/* Job Type Filters */}
-      <div className="flex gap-2 mb-3 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {listingType === "job" && <div className="flex gap-2 mb-3 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {JOB_TYPES.map(type => (
           <button
             key={type.value}
@@ -180,10 +174,10 @@ export default function JobsClient({ filter, initialJobs, initialHasMore = false
             {type.label}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Salary Filters */}
-      <div className="flex gap-2 mb-3 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {listingType === "job" && <div className="flex gap-2 mb-3 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {SALARY_TIERS.map(tier => (
           <button
             key={tier.value}
@@ -197,7 +191,7 @@ export default function JobsClient({ filter, initialJobs, initialHasMore = false
             {tier.label}
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* Skill Filters */}
       {SKILL_FILTERS.length > 0 && (
@@ -369,7 +363,7 @@ function JobCard({ job, featured = false }: { job: Job; featured?: boolean }) {
             </div>
             {job.job_type && (
               <span className="flex-shrink-0 capitalize text-caption font-semibold px-2.5 py-1 rounded-pill bg-brand-indigo/10 text-brand-indigo border border-brand-indigo/20">
-                {job.job_type}
+                {job.listing_type === "internship" ? "Internship" : job.job_type}
               </span>
             )}
           </div>
@@ -412,6 +406,7 @@ function JobCard({ job, featured = false }: { job: Job; featured?: boolean }) {
           </div>
         </div>
       </div>
+      {job.listing_type === "internship" && <p className="mt-2 text-sm font-semibold text-brand-indigo">{internshipTerms(job)}</p>}
       <Link href={`/jobs/${job.id}`} className="relative z-10 mt-4 inline-flex min-h-11 items-center rounded-lg bg-brand-indigo px-4 font-bold text-white">Apply Now</Link>
     </article>
   )

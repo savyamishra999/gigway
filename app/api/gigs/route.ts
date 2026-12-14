@@ -1,4 +1,4 @@
-import { listingLocation } from "@/lib/marketplace/filter"
+import { filterListings, listingLocation, parseListingFilter } from "@/lib/marketplace/filter"
 import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 import { getUsageLimit, limitResponse } from "@/lib/billing/limits"
@@ -14,11 +14,12 @@ export async function GET(request: Request) {
 
   let query = supabase
     .from("gigs")
-    .select("*, profiles:owner_id(full_name, avg_rating, is_verified)")
+    .select("*, profiles:freelancer_id(full_name, avg_rating, is_verified)")
     .eq("status", "active")
     .order("created_at", { ascending: false })
 
   if (category && category !== "all") query = query.ilike("category", category)
+  if (searchParams.has("mode")) query = filterListings(query, parseListingFilter(Object.fromEntries(searchParams)))
   if (limit) query = query.limit(limit)
 
   const { data: gigs, error } = await query
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const geography = body && listingLocation(body)
-  if (!geography) return NextResponse.json({ error: "Choose a work mode and enter a city for local listings." }, { status: 400 })
+  if (!geography) return NextResponse.json({ error: "Choose a work mode and select a state and district for local listings." }, { status: 400 })
   const { title, description, category, price, delivery_days, tags } = body
 
   if (!title || !price || !category) {

@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowRight, Briefcase, CheckCircle2, MapPin, Star } from "lucide-react"
 
-export default function Hero() {
+export default function Hero({ query = "" }: { query?: string }) {
   return (
     <section className="relative max-w-full overflow-hidden bg-brand-ivory">
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -17,7 +17,7 @@ export default function Hero() {
               Work, Hire &amp; Earn
             </h1>
             <p className="mb-7 max-w-lg text-base leading-relaxed text-brand-slate sm:text-xl">
-              Book online freelance services, find local jobs, or earn commissions as a GigPartner or consultant.
+              Book freelance services, find local or remote jobs, and explore paid or certificate internships.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3">
@@ -31,6 +31,11 @@ export default function Hero() {
                 Explore Work
               </Link>
             </div>
+            <nav aria-label="Browse opportunities" className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-sm font-bold text-brand-indigo">
+              <Link href={"/gigs?" + query}>Freelance Services</Link>
+              <Link href={"/jobs?" + query}>Jobs (Local &amp; Remote)</Link>
+              <Link href={"/jobs?type=internship&" + query}>Internships (Paid &amp; Certificate)</Link>
+            </nav>
 
           </div>
 

@@ -2,17 +2,21 @@ import { notFound, redirect } from "next/navigation"
 import { RoleFields, SetupForm } from "@/components/onboarding/MarketplaceSetup"
 import { isRole, roles } from "@/lib/onboarding/roles"
 import { setupViewer } from "@/lib/onboarding/server"
+import { indiaLocation, legacyIndiaLocation } from "@/lib/marketplace/india-location"
+import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
 
-export default async function SetupRolePage({ params }: { params: Promise<{ role: string }> }) {
+export default async function SetupRolePage({ params, searchParams }: { params: Promise<{ role: string }>; searchParams: Promise<{ next?: string }> }) {
   const { role } = await params
   if (!isRole(role)) notFound()
   const { profile } = await setupViewer()
-  if (!profile?.mobile_number || !profile.city) redirect("/onboarding/profile")
+  const next = opportunityReturn((await searchParams).next)
+  if (!profile?.mobile_number || !profile.city) redirect(withOpportunity("/onboarding/profile", next))
   const unlocked = profile.unlocked_roles.includes(role)
   return <>
     <h1 className="mb-5 text-h2 font-extrabold">{roles[role].title} setup</h1>
     <SetupForm role={role} operation={unlocked ? "switch" : "setup"}>
-      {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} city={profile.city} />}
+      <input type="hidden" name="next" value={next} />
+      {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}
     </SetupForm>
   </>
 }

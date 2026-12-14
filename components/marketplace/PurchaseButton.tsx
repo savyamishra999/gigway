@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { loadCheckout } from "@/components/utility/UtilityCheckout"
 
-const labels = { boost:"Boost service · ₹149 / 30 days", cv_blast:"CV Blast · ₹99", contact:"Unlock contact and CV · ₹20", unlimited:"Unlimited unlocks · ₹499 / 30 days" }
+const labels = { boost:"Boost service · ₹149 / 30 days", cv_blast:"CV & Internship Blast · ₹99", contact:"Unlock contact and CV · ₹20", unlimited:"Unlimited unlocks · ₹499 / 30 days" }
 type Product = keyof typeof labels
 export default function PurchaseButton({product,target,enabled}:{product:Product;target?:string;enabled:boolean}){
   const router=useRouter()
@@ -18,7 +18,7 @@ export default function PurchaseButton({product,target,enabled}:{product:Product
   return <div className="space-y-2">
     {product==="cv_blast"&&<label className="flex items-start gap-2 text-sm">
       <input type="checkbox" checked={consent} onChange={event=>setConsent(event.target.checked)}/>
-      I explicitly consent to sharing my resume and contact details with opted-in verified recruiters and employers on GigWay.
+      I consent to sharing my resume and contact details with eligible verified recruiters who opted into matching job and internship alerts on GigWay.
     </label>}
     <button disabled={busy||(product==="cv_blast"&&!consent)} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white disabled:opacity-50" onClick={async()=>{
       setBusy(true)

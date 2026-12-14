@@ -1,4 +1,5 @@
-import { listingLocation } from "@/lib/marketplace/filter"
+import { filterListings, listingLocation, parseListingFilter } from "@/lib/marketplace/filter"
+import { opportunityFields } from "@/lib/marketplace/internships"
 import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
 import { getUsageLimit, limitResponse } from "@/lib/billing/limits"
@@ -20,6 +21,8 @@ export async function GET(request: Request) {
 
   if (category) query = query.eq("category", category)
   if (job_type) query = query.eq("job_type", job_type)
+  if (searchParams.has("type")) query = query.eq("listing_type", searchParams.get("type") === "internship" ? "internship" : "job")
+  if (searchParams.has("mode")) query = filterListings(query, parseListingFilter(Object.fromEntries(searchParams)))
 
   const { data: jobs, error } = await query
 
@@ -51,7 +54,9 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null)
   const geography = body && listingLocation(body)
-  if (!geography) return NextResponse.json({ error: "Choose a work mode and enter a city for local listings." }, { status: 400 })
+  if (!geography) return NextResponse.json({ error: "Choose a work mode and select a state and district for local listings." }, { status: 400 })
+  const opportunity = opportunityFields(body)
+  if (!opportunity) return NextResponse.json({ error: "Choose valid internship stipend and duration details." }, { status: 400 })
   const { title, description, category, job_type, location, skills_required, company_name, salary_min, salary_max, experience_required, deadline } = body
 
   if (!title || !description || !category) {
@@ -79,14 +84,15 @@ export async function POST(request: Request) {
       title,
       description,
       category,
-      job_type: job_type || "full-time",
+      job_type: opportunity.listing_type === "internship" ? "internship" : job_type || "full-time",
+      ...opportunity,
       ...geography,
       target_area: geography.work_mode === "local" ? area || null : null,
       hiring_commission: commission,
       company_name: company_name || null,
-      location: location || null,
-      salary_min: Number.isFinite(Number(salary_min)) ? Number(salary_min) : null,
-      salary_max: Number.isFinite(Number(salary_max)) ? Number(salary_max) : null,
+      location: geography.target_district ? geography.target_district + ", " + geography.target_state : location || null,
+      salary_min: opportunity.listing_type === "job" && salary_min != null && Number.isFinite(Number(salary_min)) ? Number(salary_min) : null,
+      salary_max: opportunity.listing_type === "job" && salary_max != null && Number.isFinite(Number(salary_max)) ? Number(salary_max) : null,
       skills_required: skills_required || [],
       experience_required: experience_required || null,
       deadline: deadline || null,

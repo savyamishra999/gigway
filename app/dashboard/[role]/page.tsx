@@ -8,9 +8,10 @@ import ServiceOrders from "@/components/marketplace/ServiceOrders"
 import RecruiterWorkspace from "@/components/marketplace/RecruiterWorkspace"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { listingFilter } from "@/lib/marketplace/filter-server"
+import { listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
 
 export default async function RoleDashboard({ params, searchParams }: {
-  params: Promise<{ role: string }>; searchParams: Promise<{ post?: string; mode?: string; city?: string }>
+  params: Promise<{ role: string }>; searchParams: Promise<LocationParams & { post?: string; type?: string }>
 }) {
   const slug = (await params).role
   const role = Object.keys(roles).find(key => isRole(key) && roles[key].slug === slug)
@@ -21,8 +22,9 @@ export default async function RoleDashboard({ params, searchParams }: {
   if (!profile?.unlocked_roles.includes(role)) redirect("/onboarding/setup/" + role)
   if (profile.active_role !== role) redirect(dashboard(profile.active_role))
   const query = await searchParams
-  const filter = await listingFilter(query, profile.city ?? "")
-  const listingQuery = new URLSearchParams({ mode: filter.mode, ...(filter.city && filter.mode === "local" ? { city: filter.city } : {}) })
+  const filter = await listingFilter(query, profile)
+  const listingQuery = listingQueryParams(filter)
+  const listingType = query.type === "internship" ? "internship" : "job"
   const wallet = await onboardingDb().from("wallet_ledger").select("source_key,state,amount_paise")
     .eq("owner_id", user.id).order("created_at", { ascending: false }).limit(20)
   return <section className="min-h-screen bg-brand-ivory px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-8 lg:pb-12 text-brand-midnight">
@@ -32,7 +34,7 @@ export default async function RoleDashboard({ params, searchParams }: {
       <div className="grid gap-4 sm:grid-cols-2">
         {roles[role].actions.map(([label, href]) => <Link key={href} href={href === "/jobs" || href === "/gigs" ? href + "?" + listingQuery : href} className="rounded-2xl border border-brand-borderLight bg-white p-5 font-bold shadow-soft">{label}</Link>)}
       </div>
-      <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} />
+      <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} listingType={listingType} />
       {role === "employer" && <ServiceOrders owner={user.id} seller={false} />}
       {role === "freelancer" && <ServiceOrders owner={user.id} seller />}
       {(role === "job_seeker" || role === "consultant") && <RecruiterWorkspace id={user.id} consultant={role === "consultant"} />}

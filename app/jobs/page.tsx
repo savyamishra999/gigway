@@ -1,4 +1,4 @@
-import { filterListings } from "@/lib/marketplace/filter"
+import { filterListings, listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
 import { listingFilter } from "@/lib/marketplace/filter-server"
 import { readSetup } from "@/lib/onboarding/server"
 import { createClient } from "@/lib/supabase/server"
@@ -19,17 +19,19 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function JobsPage({ searchParams }: { searchParams: Promise<{ mode?: string; city?: string }> }) {
+export default async function JobsPage({ searchParams }: { searchParams: Promise<LocationParams & { type?: string }> }) {
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
   const params = await searchParams
   const requestedFilter = await listingFilter(params)
-  const profileCity = requestedFilter.mode === "local" && !requestedFilter.city && user ? (await readSetup(user.id))?.city : null
-  const filter = { ...requestedFilter, city: requestedFilter.city || profileCity || "" }
+  const profile = requestedFilter.mode === "local" && !requestedFilter.location && user ? await readSetup(user.id) : null
+  const filter = profile ? await listingFilter(params, profile) : requestedFilter
+  const listingType = params.type === "internship" ? "internship" : "job"
+  const query = listingQueryParams(filter).toString()
   const { data: initialJobs, error: jobsError } = await filterListings(supabase.from("jobs")
-      .select("id, title, company_name, location, job_type, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
-      .eq("status", "active"), filter)
+      .select("id, title, company_name, location, job_type, listing_type, stipend_type, stipend_amount, duration_months, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
+      .eq("status", "active").eq("listing_type", listingType), filter)
       .order("is_featured", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
@@ -76,8 +78,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
-              <h1 className="text-h1 font-extrabold text-brand-midnight">Find your next opportunity</h1>
-              <p className="text-brand-slate text-body-sm sm:text-body-lg mt-2 max-w-xl">{subheading}</p>
+              <h1 className="text-h1 font-extrabold text-brand-midnight">{listingType === "internship" ? "Find an internship" : "Find your next job"}</h1>
+              <p className="text-brand-slate text-body-sm sm:text-body-lg mt-2 max-w-xl">{listingType === "internship" ? "Browse paid internships and unpaid internships with certificates." : subheading}</p>
             </div>
 
             {/* Company: Post Job + Boost CTA */}
@@ -90,10 +92,10 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
                   Boost Listing
                 </Link>
                 <Link
-                  href="/jobs/new"
+                  href={listingType === "internship" ? "/jobs/new?type=internship" : "/jobs/new"}
                   className="bg-brand-indigo hover:bg-brand-indigoDark text-white font-semibold px-5 py-2.5 rounded-xl transition-all text-sm shadow-[0_4px_14px_-4px_rgba(79,70,229,.5)]"
                 >
-                  + Post Job
+                  + Post {listingType === "internship" ? "Internship" : "Job"}
                 </Link>
               </div>
             )}
@@ -102,8 +104,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
+        <nav aria-label="Opportunity type" className="mb-6 flex flex-wrap gap-3">
+          <Link href={"/jobs?" + query} aria-current={listingType === "job" ? "page" : undefined} className="rounded-lg border bg-white px-4 py-2 font-bold text-brand-indigo">Jobs</Link>
+          <Link href={"/jobs?type=internship&" + query} aria-current={listingType === "internship" ? "page" : undefined} className="rounded-lg border bg-white px-4 py-2 font-bold text-brand-indigo">Internships</Link>
+        </nav>
         {ad && <BannerAd ad={ad} className="mb-6" />}
-        <JobsClient key={filter.mode + ":" + filter.city} filter={filter}
+        <JobsClient key={listingType + query} filter={filter} listingType={listingType}
           initialJobs={(initialJobs ?? []).slice(0, 50)} initialHasMore={(initialJobs ?? []).length > 50}
           canPostJob={canPostJob}
           isJobSeeker={isJobSeeker}

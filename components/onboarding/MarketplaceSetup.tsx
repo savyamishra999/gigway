@@ -1,7 +1,10 @@
 "use client"
 import { useState } from "react"
 import Link from "next/link"
-import { categories, channels, cities, jobCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
+import { categories, channels, jobCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
+import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
+import type { IndiaLocation } from "@/lib/marketplace/india-location"
+import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 
 const field = "block w-full min-w-0 rounded-xl border border-brand-borderLight bg-white px-3 py-3 text-brand-midnight"
 const button = "rounded-xl bg-brand-indigo px-5 py-3 font-bold text-white disabled:opacity-60"
@@ -36,11 +39,6 @@ export function Input({ label, ...props }: React.ComponentProps<"input"> & { lab
   return <label className="block space-y-1 font-semibold">{label}<input className={field} maxLength={100} required {...props} /></label>
 }
 
-export function City({ name, label, initial }: { name: string; label: string; initial?: string }) {
-  return <><Input label={label} name={name} defaultValue={initial} list={name + "-cities"} autoComplete="address-level2" />
-    <datalist id={name + "-cities"}>{cities.map(city => <option key={city} value={city} />)}</datalist></>
-}
-
 function Choice({ name, label, options, onChange }: { name: string; label: string; options: string[]; onChange?: (value: string) => void }) {
   return <label className="block space-y-1 font-semibold">{label}
     <select name={name} className={field} required defaultValue="" onChange={event => onChange?.(event.target.value)}>
@@ -50,7 +48,7 @@ function Choice({ name, label, options, onChange }: { name: string; label: strin
   </label>
 }
 
-export function RoleFields({ role, city }: { role: Role; city?: string }) {
+export function RoleFields({ role, location }: { role: Role; location?: IndiaLocation | null }) {
   const [entity, setEntity] = useState("")
   switch (role) {
     case "employer": return <>
@@ -62,11 +60,12 @@ export function RoleFields({ role, city }: { role: Role; city?: string }) {
       <Choice name="category" label="Primary category" options={categories} />
       <Input name="skills" label="Top skills (up to five, separated by commas)" maxLength={500} />
       <Choice name="mode" label="Work mode" options={workModes} />
+      <IndiaLocationSelect initial={location} stateName="preferred_state" districtName="preferred_district" />
       <Input name="rate" label="Starting service rate (₹)" type="number" min={1} max={10000000} step={1} />
     </>
     case "job_seeker": return <>
       <Choice name="preference" label="Work preference" options={workModes} />
-      <City name="preferred_city" label="Preferred city" initial={city} />
+      <IndiaLocationSelect initial={location} stateName="preferred_state" districtName="preferred_district" />
       <Choice name="category" label="Job category" options={jobCategories} />
       <Input name="resume" label="Private resume (PDF, up to 3 MB)" type="file" accept="application/pdf,.pdf" />
       <Input name="audio" label="Private audio intro (optional, PCM WAV, up to 30 seconds)" type="file" accept=".wav,audio/wav" required={false} />
@@ -88,21 +87,21 @@ export function RoleFields({ role, city }: { role: Role; city?: string }) {
   }
 }
 
-export function RoleCards() {
+export function RoleCards({ next }: { next?: string }) {
   const [partner, setPartner] = useState(false)
   const card = "block min-h-32 rounded-2xl border border-brand-borderLight bg-white p-5 text-left shadow-soft hover:border-brand-indigo focus-visible:outline-brand-indigo"
   const entries = [
     ["employer", "Hire Talent / Post Work", "For companies and individuals"],
     ["freelancer", "Offer Freelance Services", "For online skill workers"],
-    ["job_seeker", "Find a Job", "Full-time or part-time, local or remote"],
+    ["job_seeker", "Find a Job or Internship", "Local jobs, remote roles and student internships"],
   ]
   return <>
     <div className="grid gap-4 sm:grid-cols-2">
-      {entries.map(([role, title, detail]) => <Link className={card} key={role} href={"/onboarding/setup/" + role}><b>{title}</b><p className="mt-2 text-sm text-brand-slate">{detail}</p></Link>)}
+      {entries.map(([role, title, detail]) => <Link className={card} key={role} href={withOpportunity("/onboarding/setup/" + role, next)}><b>{title}</b><p className="mt-2 text-sm text-brand-slate">{detail}</p></Link>)}
       <button type="button" className={card} aria-expanded={partner} aria-controls="partner-roles" onClick={() => setPartner(!partner)}><b>Earn via Network</b><p className="mt-2 text-sm text-brand-slate">Resell services or help businesses hire</p></button>
     </div>
     {partner && <div id="partner-roles" className="mt-4 grid gap-4 sm:grid-cols-2">
-      {(["gig_partner", "consultant"] as const).map(role => <Link key={role} className={card} href={"/onboarding/setup/" + role}>{roles[role].title}{role === "gig_partner" ? " (Reseller)" : " (Recruiter)"}</Link>)}
+      {(["gig_partner", "consultant"] as const).map(role => <Link key={role} className={card} href={withOpportunity("/onboarding/setup/" + role, next)}>{roles[role].title}{role === "gig_partner" ? " (Reseller)" : " (Recruiter)"}</Link>)}
     </div>}
   </>
 }
