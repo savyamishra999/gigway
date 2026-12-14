@@ -7,8 +7,21 @@ export async function POST(request: Request) {
   const user = await getViewer()
   if (!user) return Response.json({ error: "Sign in to continue." }, { status: 401 })
   const profile = await readSetup(user.id)
-  if (profile?.is_banned || !profile?.unlocked_roles.includes("gig_partner")) return Response.json({ error: "Set up your GigPartner role first." }, { status: 403 })
+  if (!profile || profile.is_banned) return Response.json({ error: "Profile unavailable." }, { status: 403 })
   const body = await request.json().catch(() => null)
+  if (body?.kind === "job") {
+    if (!profile.unlocked_roles.some((role: string) => ["gig_partner","consultant"].includes(role))) return Response.json({error:"Set up your partner or consultant role first."},{status:403})
+    if (typeof body.id !== "string" || !/^[a-f0-9-]{36}$/i.test(body.id)) return Response.json({error:"Invalid job."},{status:400})
+    const db=onboardingDb()
+    const {data:job}=await db.from("jobs").select("id,client_id,poster_id,hiring_commission").eq("id",body.id).eq("status","active").gt("hiring_commission",0).maybeSingle()
+    if(!job||[job.client_id,job.poster_id].includes(user.id))return Response.json({error:"Job unavailable for referral."},{status:404})
+    const {data:link,error}=await db.from("gig_partner_links").insert({
+      partner_id:user.id,item_type:"job",item_id:job.id,base_price:job.hiring_commission,custom_margin:0,slug:randomBytes(12).toString("hex"),
+    }).select("slug").single()
+    if(error)return Response.json({error:"Could not create referral link."},{status:503})
+    return Response.json({url:"/jobs/"+job.id+"?referral="+link.slug})
+  }
+  if (!profile.unlocked_roles.includes("gig_partner")) return Response.json({ error: "Set up your GigPartner role first." }, { status: 403 })
   const margin = body?.margin
   if (typeof body?.id !== "string" || !/^[a-f0-9-]{36}$/i.test(body.id) ||
       typeof margin !== "number" || !Number.isSafeInteger(margin) || margin < 0 || margin > 1000000) {

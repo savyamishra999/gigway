@@ -75,7 +75,7 @@ function MarketplaceModeControls() {
     <div role="group" aria-label="Marketplace mode" className="mx-auto grid max-w-lg grid-cols-2 gap-1 rounded-xl bg-brand-ivory p-1">
       {([{ value: "online", label: "🌐 Online Freelance" }, { value: "local", label: city ? "📍 Local City: " + city : "📍 Local City Jobs" }] as const).map(item =>
         <button key={item.value} type="button" aria-pressed={mode === item.value} onClick={() => choose(item.value)}
-          className={`min-h-11 rounded-lg px-2 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-indigo sm:text-sm ${mode === item.value ? "bg-brand-indigo text-white shadow-soft" : "text-brand-slate hover:bg-white"}`}>
+          className={`min-h-11 break-words rounded-lg px-2 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-indigo sm:text-sm ${mode === item.value ? "bg-brand-indigo text-white shadow-soft" : "text-brand-slate hover:bg-white"}`}>
           {item.label}
         </button>)}
     </div>
@@ -86,7 +86,7 @@ function MarketplaceModeControls() {
     }}>
       <input key={city} name="city" defaultValue={city} list="marketplace-cities" aria-label="Choose city" placeholder="Choose city" maxLength={100} required className="min-w-0 flex-1 rounded-lg border px-3 text-sm" />
       <datalist id="marketplace-cities">{cities.map(option => <option key={option} value={option} />)}</datalist>
-      <button className="min-h-11 rounded-lg bg-brand-indigo px-4 text-sm font-bold text-white">Set city</button>
+      <button className="min-h-11 shrink-0 rounded-lg bg-brand-indigo px-3 text-sm font-bold text-white">Set city</button>
     </form>}
   </div>
 }

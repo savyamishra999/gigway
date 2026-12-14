@@ -28,6 +28,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
   const [jobType, setJobType] = useState("full-time")
   const [salaryMin, setSalaryMin] = useState("")
   const [salaryMax, setSalaryMax] = useState("")
+  const [hiringCommission, setHiringCommission] = useState("")
   const [category, setCategory] = useState("")
   const [experienceRequired, setExperienceRequired] = useState("")
   const [deadline, setDeadline] = useState("")
@@ -59,6 +60,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       setJobType(job.job_type || "full-time")
       setSalaryMin(job.salary_min?.toString() || "")
       setSalaryMax(job.salary_max?.toString() || "")
+      setHiringCommission(Number(job.hiring_commission) ? String(job.hiring_commission) : "")
       setCategory(job.category || "")
       setExperienceRequired(job.experience_required || "")
       setDeadline(job.deadline ? job.deadline.split("T")[0] : "")
@@ -86,6 +88,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
       job_type: jobType,
       salary_min: salaryMin ? parseInt(salaryMin) : null,
       salary_max: salaryMax ? parseInt(salaryMax) : null,
+      hiring_commission: Number(hiringCommission || 0),
       skills_required: skills,
       category,
       experience_required: experienceRequired || null,
@@ -169,7 +172,13 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 className="bg-[#0A0A0F] border-[#1E1E2E] text-white placeholder:text-[#4B5563] focus:border-[#4F46E5]" />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="hiring-commission" className="text-[#9CA3AF]">Hiring fee per referred hire (₹)</Label>
+              <Input id="hiring-commission" type="number" min="0" max="10000000" step="0.01" value={hiringCommission}
+                onChange={event => setHiringCommission(event.target.value)} className="bg-[#0A0A0F] border-[#1E1E2E] text-white" />
+              <p className="text-sm text-[#9CA3AF]">Leave blank or enter zero for free hiring.</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label className="text-[#9CA3AF]">Salary Min (₹)</Label>
                 <Input type="number" min="0" value={salaryMin} onChange={e => setSalaryMin(e.target.value)}

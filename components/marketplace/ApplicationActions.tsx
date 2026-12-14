@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
-export default function ApplicationActions(props: { job: string } | { id: string; status: string }) {
+export default function ApplicationActions(props: { job: string; referral?: string } | { id: string; status: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [recording, setRecording] = useState(false)
@@ -55,6 +55,7 @@ export default function ApplicationActions(props: { job: string } | { id: string
     try {
       const form = new FormData()
       if ("job" in props) form.append("job", props.job)
+      if ("job" in props && props.referral) form.append("referral", props.referral)
       if (audio?.size) form.append("audio", audio, "intro.webm")
       const response = await fetch(apply ? "/api/marketplace/apply" : "/api/marketplace/application-status", {
         method: "POST", headers: apply ? undefined : { "Content-Type": "application/json" },

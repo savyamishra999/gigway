@@ -6,7 +6,8 @@ import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { MapPin, Clock, Calendar, Building2, IndianRupee, Pencil, Briefcase, CheckCircle2, Users } from "lucide-react"
-import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
+import JobApplyButton from "@/components/jobs/JobApplyButton"
+import { loginHref } from "@/lib/auth/return-to"
 import DeleteButton from "@/components/ui/DeleteButton"
 import type { Metadata } from "next"
 import { canManageJob } from "@/lib/jobs/server"
@@ -42,7 +43,9 @@ export async function generateMetadata(
 
 
 
-export default async function JobDetailPage(props: { params: Promise<{ id: string }> }) {
+export default async function JobDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ referral?: string }> }) {
+  const requestedReferral = (await props.searchParams).referral
+  const referral = typeof requestedReferral === "string" && /^[a-f0-9]{24}$/.test(requestedReferral) ? requestedReferral : undefined
   const { id } = await props.params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -172,7 +175,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
             {/* Apply Section */}
             <div>
-              {!user && job.status === "active" && <MarketplaceAction kind="job" listingId={id} title={job.title} />}
+              {!user && job.status === "active" && <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={loginHref("/jobs/"+id+(referral?"?referral="+referral:""))}>Sign in to apply</Link>}
 
               {user && hasApplied && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-card p-6 text-center">
@@ -181,7 +184,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
               )}
 
               {user && !hasApplied && !isOwner && job.status === "active" && (
-                <MarketplaceAction kind="job" listingId={id} title={job.title} />
+                  <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />
               )}
 
               {user && isOwner && (

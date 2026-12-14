@@ -26,7 +26,7 @@ export default async function ConsultantTalent({ searchParams }: { searchParams:
       <label>Skill<input className="block w-full rounded-lg border p-2" name="skill" defaultValue={skill} maxLength={100} /></label>
       <button className="self-end rounded-lg bg-brand-indigo px-3 py-2 font-bold text-white">Filter</button>
     </form>
-    {error ? <p role="alert">Talent could not be loaded.</p> : !data?.length ? <p>No matching public profiles.</p> : data.map(person => <article key={person.id} className="rounded-xl border bg-white p-4">
+    {error ? <p role="alert">Talent could not be loaded.</p> : !data?.length ? <p>No matching public profiles.</p> : data.map(person => <article key={person.id} className="min-w-0 break-words rounded-xl border bg-white p-4">
       <Link href={"/u/" + person.username} className="font-bold underline">{person.full_name}</Link>
       <p>{person.tagline}</p>
       <p className="text-sm">{[person.city, ...(person.skills ?? []).slice(0, 5)].filter(Boolean).join(" · ")}</p>

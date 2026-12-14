@@ -25,8 +25,8 @@ export default async function RoleDashboard({ params, searchParams }: {
   const listingQuery = new URLSearchParams({ mode: filter.mode, ...(filter.city && filter.mode === "local" ? { city: filter.city } : {}) })
   const wallet = await onboardingDb().from("wallet_ledger").select("source_key,state,amount_paise")
     .eq("owner_id", user.id).order("created_at", { ascending: false }).limit(20)
-  return <section className="min-h-screen bg-brand-ivory px-4 pb-24 pt-10 text-brand-midnight">
-    <div className="mx-auto max-w-4xl space-y-6">
+  return <section className="min-h-screen bg-brand-ivory px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-8 lg:pb-12 text-brand-midnight">
+    <div className="mx-auto max-w-4xl space-y-6 break-words">
       <h1 className="text-h2 font-extrabold">{roles[role].title} dashboard</h1>
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} />}
       <div className="grid gap-4 sm:grid-cols-2">
@@ -36,8 +36,8 @@ export default async function RoleDashboard({ params, searchParams }: {
       {role === "employer" && <ServiceOrders owner={user.id} seller={false} />}
       {role === "freelancer" && <ServiceOrders owner={user.id} seller />}
       {(role === "job_seeker" || role === "consultant") && <RecruiterWorkspace id={user.id} consultant={role === "consultant"} />}
-      {role !== "gig_partner" && <section id="share" className="rounded-xl border bg-white p-5"><h2 className="font-bold">Share &amp; Earn</h2><Link href="/partners" className="text-brand-indigo underline">Explore the partner program</Link></section>}
-      <section id="wallet" className="rounded-xl border bg-white p-5">
+      {role !== "gig_partner" && <section id="share" className="scroll-mt-48 rounded-xl border bg-white p-5"><h2 className="font-bold">Share &amp; Earn</h2><Link href="/partners" className="text-brand-indigo underline">Explore the partner program</Link></section>}
+      <section id="wallet" className="scroll-mt-48 rounded-xl border bg-white p-5">
         <h2 className="font-bold">Wallet</h2>
         {wallet.error ? <p>Wallet records are unavailable.</p> : !wallet.data.length ? <p>No wallet entries yet.</p> :
           <ul>{wallet.data.map(entry => <li key={entry.source_key + entry.state}>₹{(Number(entry.amount_paise) / 100).toLocaleString("en-IN")} · {entry.state}</li>)}</ul>}

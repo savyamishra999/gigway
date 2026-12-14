@@ -7,7 +7,7 @@ export default async function AdminPayouts() {
   if (!await adminViewer()) notFound()
   const result=await onboardingDb().from("payout_requests").select("id,amount_paise,upi_id,qr_code_url,profiles:user_id(full_name)")
     .eq("status","pending").order("created_at").limit(50)
-  return <section className="space-y-4 p-5 text-white"><h1 className="text-h2 font-extrabold">Pending payouts</h1>
+  return <section className="min-w-0 space-y-4 break-words p-4 text-white sm:p-5"><h1 className="text-h2 font-extrabold">Pending payouts</h1>
     <WalletForm endpoint="/api/admin/payouts" label="Release Eligible Holds Now">
       <input type="hidden" name="action" value="release-holds" />
     </WalletForm>
@@ -16,10 +16,10 @@ export default async function AdminPayouts() {
       return <article key={item.id} className="space-y-3 rounded-xl border border-slate-700 p-4">
         <h2 className="font-bold">{profile?.full_name || "Member"} · ₹{(Number(item.amount_paise)/100).toLocaleString("en-IN")}</h2>
         {item.upi_id && <p>{item.upi_id}</p>}
-        {item.qr_code_url && <a href={"/api/admin/payouts/"+item.id+"/qr"} target="_blank" rel="noreferrer"><img src={"/api/admin/payouts/"+item.id+"/qr"} alt="Open payout QR at full size" className="h-32 w-32 object-contain"/></a>}
+        {item.qr_code_url && <a href={"/api/admin/payouts/"+item.id+"/qr"} target="_blank" rel="noreferrer"><img src={"/api/admin/payouts/"+item.id+"/qr"} alt="Open payout QR at full size" className="h-32 w-32 max-w-full object-contain"/></a>}
         <WalletForm endpoint="/api/admin/payouts" label="Mark as paid">
           <input type="hidden" name="id" value={item.id}/><input type="hidden" name="action" value="paid"/>
-          <label>UTR / transaction reference<input name="utr" required pattern="[A-Za-z0-9-]{6,64}" className="ml-2 rounded-lg border bg-white p-2 text-black"/></label>
+          <label className="block">UTR / transaction reference<input name="utr" required pattern="[A-Za-z0-9-]{6,64}" className="block w-full rounded-lg border bg-white p-2 text-black sm:max-w-sm"/></label>
         </WalletForm>
       </article>
     })}

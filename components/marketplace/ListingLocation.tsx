@@ -15,6 +15,6 @@ export default function ListingLocation({ job = false }: { job?: boolean }) {
       <datalist id="listing-cities">{cities.map(city => <option key={city} value={city} />)}</datalist>
       {job && <label className="block">Area<input className={input} name="target_area" maxLength={100} /></label>}
     </>}
-    {job && <label className="block">Hiring commission per joining (₹)<input className={input} name="hiring_commission" type="number" min="0" max="10000000" step="0.01" placeholder="Optional" /></label>}
+    {job && <label className="block">Hiring fee per referred hire (₹)<input className={input} name="hiring_commission" type="number" min="1" max="10000000" step="0.01" placeholder="Optional" /><span className="mt-1 block text-sm">Pay after a referred candidate joins. The referrer earns 75% and GigWay retains 25%.</span></label>}
   </fieldset>
 }

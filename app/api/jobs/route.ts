@@ -62,7 +62,7 @@ export async function POST(request: Request) {
 
   const commission = Number(body.hiring_commission || 0)
   const area = typeof body.target_area === "string" ? body.target_area.trim() : ""
-  if (!Number.isFinite(commission) || commission < 0 || commission > 10_000_000 || area.length > 100) return NextResponse.json({ error: "Check the area and hiring commission." }, { status: 400 })
+  if (!Number.isFinite(commission) || (commission !== 0 && commission < 1) || commission > 10_000_000 || area.length > 100) return NextResponse.json({ error: "Enter zero or at least ₹1 for a hiring commission, and keep the area under 101 characters." }, { status: 400 })
 
   let organizationId: string | null = null
   if (typeof body.organizationId === "string" && body.organizationId) {

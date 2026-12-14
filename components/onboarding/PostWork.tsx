@@ -9,7 +9,7 @@ export default function PostWork({ open }: { open: boolean }) {
   }, [open])
   return <>
     <button className="rounded-xl bg-brand-indigo px-5 py-3 font-bold text-white" onClick={() => dialog.current?.showModal()}>Post Work</button>
-    <dialog ref={dialog} aria-labelledby="post-work-title" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-6 text-brand-midnight backdrop:bg-black/50">
+    <dialog ref={dialog} aria-labelledby="post-work-title" className="m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-6 text-brand-midnight backdrop:bg-black/50">
       <h2 id="post-work-title" className="text-xl font-bold">Post Work</h2>
       <div className="my-5 grid gap-3">
         <Link href="/jobs/new" className="rounded-xl border p-3 font-semibold">Post a job</Link>

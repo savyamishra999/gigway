@@ -2,7 +2,6 @@
 
 import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
 
-import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { useState, useMemo } from "react"
 import { useWorkListings, WorkListingContinuation } from "@/components/work/WorkListingContinuation"
@@ -413,7 +412,7 @@ function JobCard({ job, featured = false }: { job: Job; featured?: boolean }) {
           </div>
         </div>
       </div>
-      <MarketplaceAction kind="job" listingId={job.id} title={job.title} className="mt-4" />
+      <Link href={`/jobs/${job.id}`} className="relative z-10 mt-4 inline-flex min-h-11 items-center rounded-lg bg-brand-indigo px-4 font-bold text-white">Apply Now</Link>
     </article>
   )
 }

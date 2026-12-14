@@ -16,7 +16,7 @@ export default async function WalletPage() {
     db.from("payout_requests").select("id,amount_paise,status,utr_number").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30),
   ])
   const rupees = (value:number) => "₹"+(Number(value)/100).toLocaleString("en-IN",{minimumFractionDigits:2})
-  return <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
+  return <main className="mx-auto max-w-3xl space-y-5 break-words px-4 py-8">
     <h1 className="text-h2 font-extrabold">Wallet</h1>
     {balance.error ? <p role="alert">Balance is unavailable.</p> : <div className="grid grid-cols-2 gap-3">
       <div className="rounded-xl border p-4">On hold <b className="block">{rupees(balance.data?.hold ?? 0)}</b></div>
@@ -30,7 +30,7 @@ export default async function WalletPage() {
     </WalletForm>
     <WalletForm endpoint="/api/marketplace/wallet" label="Request withdrawal">
       <input type="hidden" name="operation" value="withdraw" />
-      <label>Amount (₹, {smokeEligible ? "₹5–₹9 for the smoke test" : "minimum ₹200"})<input name="amount" type="number" min={smokeEligible ? 5 : 200} step="1" required className="ml-2 rounded-lg border p-2"/></label>
+      <label className="block">Amount (₹, {smokeEligible ? "₹5–₹9 for the smoke test" : "minimum ₹200"})<input name="amount" type="number" min={smokeEligible ? 5 : 200} step="1" required className="block w-full rounded-lg border p-2 sm:max-w-64"/></label>
     </WalletForm>
     <ul className="space-y-2">{payouts.data?.map(item=><li key={item.id} className="rounded-xl border p-3">{rupees(item.amount_paise)} · {item.status}{item.utr_number && " · "+item.utr_number}</li>)}</ul>
   </main>

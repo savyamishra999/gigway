@@ -6,8 +6,10 @@ import ResellService from "./ResellService"
 import ApplicationActions from "./ApplicationActions"
 import CandidateUpload from "./CandidateUpload"
 import PurchaseButton from "./PurchaseButton"
+import HiringCheckout from "./HiringCheckout"
+import JobReferral from "./JobReferral"
 
-const card = "rounded-xl border border-brand-borderLight bg-white p-4"
+const card = "min-w-0 break-words rounded-xl border border-brand-borderLight bg-white p-4"
 const flow = ["applied", "viewed", "shortlisted", "interview", "joined"]
 const labels: Record<string, string> = { applied: "Applied", viewed: "HR viewed", shortlisted: "Shortlisted", interview: "Interview", joined: "Joined", rejected: "Rejected" }
 
@@ -15,7 +17,7 @@ export default async function RoleWorkspace({ role, owner, filter }: { role: Rol
   const db = onboardingDb()
   if (role === "freelancer") {
     const { data, error } = await db.from("gigs").select("id,title,price,delivery_days,status").eq("freelancer_id", owner.id).order("created_at", { ascending: false }).limit(30)
-    return <section id="work" className="space-y-3"><h2 className="text-xl font-bold">Your services</h2>
+    return <section id="work" className="scroll-mt-48 space-y-3"><h2 className="text-xl font-bold">Your services</h2>
       {error ? <p role="alert">Services couldn’t be loaded.</p> : !data.length ? <p>Publish your first service to get started.</p> : data.map(gig => <article key={gig.id} className={card}>
         <Link className="font-bold underline" href={"/gigs/" + gig.id}>{gig.title}</Link>
         <p>₹{gig.price} · {gig.delivery_days} days · {gig.status}</p>
@@ -29,18 +31,27 @@ export default async function RoleWorkspace({ role, owner, filter }: { role: Rol
     const { data: jobs, error } = await db.from("jobs").select("id,title,status,hiring_commission")
       .or("client_id.eq." + owner.id + ",poster_id.eq." + owner.id).order("created_at", { ascending: false }).limit(30)
     const ids = (jobs ?? []).map(job => job.id)
-    const applications = ids.length ? await db.from("job_applications").select("id,job_id,status,audio_intro_url,profiles:applicant_id(full_name),marketplace_application_files(application_id)")
+    const applications = ids.length ? await db.from("job_applications").select("id,job_id,status,joined_at,audio_intro_url,referred_by_partner_id,consultant_id,profiles:applicant_id(full_name),marketplace_application_files(application_id),marketplace_hiring_orders(status,mode,amount_paise)")
       .in("job_id", ids).order("created_at", { ascending: false }).limit(100) : { data: [], error: null }
     const candidates = role === "consultant" ? await db.from("marketplace_candidate_cv")
       .select("id,candidate_name,city,job_id").eq("consultant_id", owner.id).order("created_at", { ascending: false }).limit(50) : null
-    return <section id="work" className="space-y-3"><h2 className="text-xl font-bold">{role === "consultant" ? "Client vacancies" : "Your jobs and applicants"}</h2>
+    const referralJobs = role === "consultant" ? await filterListings(db.from("jobs").select("id,title,hiring_commission").eq("status","active"),filter)
+      .gt("hiring_commission",0).neq("client_id",owner.id).limit(25) : null
+    return <section id="work" className="scroll-mt-48 space-y-3"><h2 className="text-xl font-bold">{role === "consultant" ? "Client vacancies" : "Your jobs and applicants"}</h2>
       {error || applications.error ? <p role="alert">Vacancies or applications couldn’t be loaded.</p> : !jobs?.length ? <p>Post a vacancy to start receiving applications.</p> : jobs.map(job => <article className={card} key={job.id}>
         <h3 className="font-bold"><Link href={"/jobs/" + job.id}>{job.title}</Link></h3>
-        <p>{job.status} · ₹{job.hiring_commission} commission per joining</p>
+        <p>{job.status} · ₹{job.hiring_commission} fee per referred hire</p>
+        <Link href={"/jobs/" + job.id + "/edit"} className="mt-1 inline-block text-brand-indigo underline">Edit job</Link>
         <ul className="mt-3 space-y-3">{applications.data?.filter(application => application.job_id === job.id).map(application => {
           const profile = Array.isArray(application.profiles) ? application.profiles[0] : application.profiles
+          const payment = application.marketplace_hiring_orders?.find(order=>order.mode===process.env.MARKETPLACE_PAYMENTS_MODE)
           return <li key={application.id} className="border-t pt-3"><p>{profile?.full_name || "Applicant"}</p>
             <ApplicationActions id={application.id} status={application.status} />
+            {payment?.status === "paid" ? <p className="mt-2 font-semibold">Hiring fee paid</p> :
+              payment?.status === "refunded" ? <p className="mt-2">Hiring fee refunded</p> :
+              application.status === "joined" && application.joined_at && (payment || Number(job.hiring_commission)>=1) &&
+              (application.referred_by_partner_id || application.consultant_id) &&
+              <HiringCheckout application={application.id} amount={payment ? Number(payment.amount_paise)/100 : Number(job.hiring_commission)} />}
             {application.audio_intro_url && application.marketplace_application_files && <audio aria-label="Applicant voice intro" controls preload="none" src={"/api/marketplace/application-file/" + application.id + "?kind=audio"} className="mt-2 max-w-full" />}
             {application.marketplace_application_files && <a href={"/api/marketplace/application-file/" + application.id} className="mt-2 inline-block underline">Download submitted resume</a>}
           </li>
@@ -48,6 +59,8 @@ export default async function RoleWorkspace({ role, owner, filter }: { role: Rol
       </article>)}
       {role === "consultant" && <Link href="/dashboard/consultant/talent" className="block font-bold text-brand-indigo underline">Browse talent by city and skill</Link>}
       {role === "consultant" && <>
+        <h2 className="text-xl font-bold">Jobs you can refer</h2>
+        {referralJobs?.data?.map(job=><article key={job.id} className={card}><b>{job.title}</b><JobReferral id={job.id} title={job.title}/></article>)}
         <CandidateUpload jobs={(jobs ?? []).filter(job => job.status === "active")} />
         {candidates?.data?.map(candidate => <article key={candidate.id} className={card}>
           <b>{candidate.candidate_name}</b><p>{candidate.city} · {jobs?.find(job => job.id === candidate.job_id)?.title || "Vacancy"}</p>
@@ -62,7 +75,7 @@ export default async function RoleWorkspace({ role, owner, filter }: { role: Rol
       jobQuery.neq("client_id", owner.id),
       db.from("job_applications").select("id,job_id,status").eq("applicant_id", owner.id).order("created_at", { ascending: false }).limit(50),
     ])
-    return <section id="work" className="space-y-4"><h2 className="text-xl font-bold">Job feed</h2>
+    return <section id="work" className="scroll-mt-48 space-y-4"><h2 className="text-xl font-bold">Job feed</h2>
       {jobs.error ? <p role="alert">Jobs couldn’t be loaded.</p> : !jobs.data.length ? <p>No jobs match this mode and city.</p> : jobs.data.map(job => <article key={job.id} className={card}>
         <Link className="font-bold underline" href={"/jobs/" + job.id}>{job.title}</Link><p className="mb-2">{job.company_name}</p>
         {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> : <ApplicationActions job={job.id} />}
@@ -82,19 +95,19 @@ export default async function RoleWorkspace({ role, owner, filter }: { role: Rol
     filterListings(db.from("gigs").select("id,title,description,price,is_boosted,boost_expires_at").eq("status", "active"), filter)
       .order("created_at", { ascending: false }).limit(30),
     jobQuery.gt("hiring_commission", 0),
-    db.from("gig_partner_links").select("slug,final_price,clicks,marketplace_service_orders(status)").eq("partner_id", owner.id).order("created_at", { ascending: false }).limit(30),
+    db.from("gig_partner_links").select("slug,item_type,item_id,final_price,clicks,marketplace_service_orders(status)").eq("partner_id", owner.id).order("created_at", { ascending: false }).limit(30),
   ])
   const boosted = (service: { is_boosted: boolean; boost_expires_at: string | null }) => Number(service.is_boosted && !!service.boost_expires_at && Date.parse(service.boost_expires_at) > Date.now())
-  return <section id="work" className="space-y-3">
+  return <section id="work" className="scroll-mt-48 space-y-3">
     <h2 className="text-xl font-bold">Reseller catalog</h2>
     {services.error ? <p role="alert">Services couldn’t be loaded.</p> : !services.data.length ? <p>No services match this mode and city.</p> : services.data.sort((a,b) => boosted(b) - boosted(a)).map(service => <article className={card} key={service.id}>
       <h3 className="font-bold">{service.title}</h3><p className="mb-2">Base price ₹{service.price}</p><ResellService listing={service} partner={owner.name} />
     </article>)}
     <h2 className="text-xl font-bold">Jobs with hiring commissions</h2>
-    {jobs.error ? <p role="alert">Jobs couldn’t be loaded.</p> : !jobs.data.length ? <p>No matching commission listings.</p> : jobs.data.map(job => <article className={card} key={job.id}><Link href={"/jobs/" + job.id} className="font-bold underline">{job.title}</Link><p>₹{job.hiring_commission} per joining</p></article>)}
+    {jobs.error ? <p role="alert">Jobs couldn’t be loaded.</p> : !jobs.data.length ? <p>No matching commission listings.</p> : jobs.data.map(job => <article className={card} key={job.id}><Link href={"/jobs/" + job.id} className="font-bold underline">{job.title}</Link><p>₹{job.hiring_commission} hiring fee per joining</p><JobReferral id={job.id} title={job.title}/></article>)}
     <h2 id="share" className="text-xl font-bold">Your share links</h2>
     {links.error ? <p role="alert">Share links couldn’t be loaded.</p> : !links.data.length ? <p>Create an offer to see it here.</p> : links.data.map(link => <article className={card} key={link.slug}>
-      <Link href={"/checkout/partner/" + link.slug} className="font-bold underline">Open offer · ₹{link.final_price}</Link>
+      <Link href={link.item_type === "job" ? "/jobs/" + link.item_id + "?referral=" + link.slug : "/checkout/partner/" + link.slug} className="font-bold underline">{link.item_type === "job" ? "Open job referral" : "Open offer · ₹" + link.final_price}</Link>
       <p>{link.clicks} clicks · {link.marketplace_service_orders.filter(order => ["requested","active","delivered"].includes(order.status)).length} open requests · {link.marketplace_service_orders.filter(order => order.status === "approved").length} approved deliveries</p>
     </article>)}
   </section>

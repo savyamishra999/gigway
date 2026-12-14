@@ -12,9 +12,10 @@ interface JobApplyButtonProps {
   jobId: string
   userId: string
   jobTitle: string
+  referral?: string
 }
 
-export default function JobApplyButton({ jobId, userId, jobTitle }: JobApplyButtonProps) {
+export default function JobApplyButton({ jobId, jobTitle, referral }: JobApplyButtonProps) {
   const [showForm, setShowForm] = useState(false)
   const [coverLetter, setCoverLetter] = useState("")
   const [loading, setLoading] = useState(false)
@@ -28,7 +29,7 @@ export default function JobApplyButton({ jobId, userId, jobTitle }: JobApplyButt
 
     const abort = new AbortController()
     try {
-    const response = await withDeadline(fetch("/api/applications", { method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job_id: jobId, cover_letter: coverLetter }) }), OPERATION_TIMEOUT_MS)
+    const response = await withDeadline(fetch("/api/applications", { method: "POST", signal: abort.signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job_id: jobId, cover_letter: coverLetter, referral }) }), OPERATION_TIMEOUT_MS)
     const data = await withDeadline(response.json().catch(() => ({})), OPERATION_TIMEOUT_MS)
     if (!response.ok) {
       setMessage({ type: "error", text: data.error || "Unable to submit application." })
@@ -86,7 +87,7 @@ export default function JobApplyButton({ jobId, userId, jobTitle }: JobApplyButt
             />
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button
               type="submit"
               disabled={loading}

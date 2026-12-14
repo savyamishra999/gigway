@@ -15,6 +15,23 @@ export function marketplaceSmokeService() {
   return id && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ? id : null
 }
 
+export type HiringOrder = { id:string; mode:string; provider_order:string | null; amount_paise:number }
+
+export async function settleHiring(order: HiringOrder, paymentId: string) {
+  const gateway = marketplaceGateway(false)
+  if (!order.provider_order || gateway.mode !== order.mode || !/^pay_[A-Za-z0-9]+$/.test(paymentId)) throw new Error("Payment mismatch.")
+  const payment = await gateway.sdk.payments.fetch(paymentId)
+  if (payment.id !== paymentId || payment.order_id !== order.provider_order ||
+      Number(payment.amount) !== Number(order.amount_paise) || payment.currency !== "INR" ||
+      !["captured","refunded"].includes(payment.status)) throw new Error("Hiring payment is pending.")
+  const { data,error } = await onboardingDb().rpc("marketplace_settle_hiring",{
+    p_id:order.id,p_order:order.provider_order,p_payment:payment.id,p_amount:order.amount_paise,
+    p_refund:payment.status === "refunded" || Number(payment.amount_refunded)>0,
+  })
+  if(error)throw new Error("Hiring payment confirmation is pending.")
+  return data
+}
+
 export function marketplaceGateway(acceptingNewOrders = true) {
   const key = process.env.RAZORPAY_KEY_ID, secret = process.env.RAZORPAY_KEY_SECRET
   const mode = key?.startsWith("rzp_live_") ? "live" : key?.startsWith("rzp_test_") ? "test" : null
