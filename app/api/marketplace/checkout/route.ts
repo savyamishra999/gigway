@@ -43,8 +43,14 @@ export async function POST(request: Request) {
     if (!name || name.length > 100 || !/^[0-9]{10}$/.test(phone) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: "Enter a name, 10-digit phone number and email." }, { status: 400 })
     }
-    const { data: gig } = await db.from("gigs").select("id,price,freelancer_id").eq("id", form.service).eq("status",smokeService ? "smoke_test" : "active").maybeSingle()
-    if (!gig?.freelancer_id || user?.id === gig.freelancer_id) return NextResponse.json({ error: "Service unavailable." }, { status: 404 })
+    const { data: gig, error: listingError } = await db.from("gigs").select("id,price,freelancer_id").eq("id", form.service).eq("status",smokeService ? "smoke_test" : "active").maybeSingle()
+    if (listingError) return NextResponse.json({ error: "Could not check the service. Try again." }, { status: 503 })
+    if (!gig?.freelancer_id) return NextResponse.json({ error: "This service is unavailable." }, { status: 404 })
+    const selfPurchase = user?.id === gig.freelancer_id
+    if (selfPurchase && !smokeService) return NextResponse.json({ error: "You cannot book your own service." }, { status: 403 })
+    // Only the explicitly allowlisted smoke service can use a guest buyer
+    // in the seller's browser. The per-order cookie authorizes approval.
+    const buyerUserId = selfPurchase ? null : user?.id ?? null
     let base = Math.round(Number(gig.price) * 100), margin = 0, partner: string | null = null
     if (smokeService && base !== 1000) return NextResponse.json({ error: "Test service must be priced at ₹10." }, { status: 409 })
     if (form.slug) {
@@ -59,7 +65,7 @@ export async function POST(request: Request) {
     if (!Number.isSafeInteger(base + margin) || base <= 0 || margin < 0 || base + margin > 10_000_000) return NextResponse.json({ error: "Invalid quoted amount." }, { status: 400 })
     const token = randomBytes(32).toString("hex")
     const { data: local, error } = await db.from("orders").insert({
-      buyer_name:name,buyer_phone:phone,buyer_email:email,buyer_user_id:user?.id ?? null,guest_token_hash:tokenHash(token),
+      buyer_name:name,buyer_phone:phone,buyer_email:email,buyer_user_id:buyerUserId,guest_token_hash:tokenHash(token),
       service_id:gig.id,freelancer_id:gig.freelancer_id,partner_id:partner,base_paise:base,margin_paise:margin,mode:gateway.mode,
     }).select("id,total_paise").single()
     if (error) throw new Error("Order could not be reserved.")
