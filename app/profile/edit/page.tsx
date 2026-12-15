@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
 import EditProfileForm from "@/components/profile/EditProfileForm"
 import WorkModesEditor from "@/components/identity/WorkModesEditor"
+import { readSetup } from "@/lib/onboarding/server"
+import CandidateProfileEditor from "@/components/marketplace/CandidateProfileEditor"
 
 export default async function EditProfilePage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
   const supabase = await createClient()
@@ -10,6 +12,12 @@ export default async function EditProfilePage({ searchParams }: { searchParams: 
 
   if (!user) {
     redirect(await loginForCurrent("/profile/edit"))
+  }
+  const query = await searchParams
+  const setup = await readSetup(user.id)
+  const candidate = !setup?.is_banned && setup?.unlocked_roles.includes("job_seeker")
+  if (candidate && query.section === "candidate") {
+    return <div className="mx-auto max-w-3xl px-4 py-8"><CandidateProfileEditor id={user.id} /></div>
   }
 
   let { data: profile, error: profileError } = await supabase
@@ -51,7 +59,8 @@ export default async function EditProfilePage({ searchParams }: { searchParams: 
       <div className="container mx-auto max-w-3xl px-4">
         <div className="mb-8"><p className="text-xs font-bold tracking-[.16em] text-[#A99FFF]">YOUR PROFILE</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Edit profile</h1><p className="mt-2 text-sm text-[#98A1B3]">Make it easy for the right people and opportunities to find you.</p></div>
         <div className="mb-6 rounded-2xl bg-white/[.04] p-4 ring-1 ring-white/8"><WorkModesEditor initialModes={activeModes} /></div>
-        <div className="rounded-3xl bg-[#15151d] p-4 sm:p-7 ring-1 ring-white/8"><EditProfileForm profile={profile} userId={user.id} activeModes={activeModes} organizations={organizations} initialSection={(await searchParams).section} /></div>
+        {candidate && <div className="mb-6"><CandidateProfileEditor id={user.id} /></div>}
+        <div className="rounded-3xl bg-[#15151d] p-4 sm:p-7 ring-1 ring-white/8"><EditProfileForm profile={profile} userId={user.id} activeModes={activeModes} organizations={organizations} initialSection={query.section} /></div>
       </div>
     </div>
   )

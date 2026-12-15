@@ -5,6 +5,7 @@ import { categories, channels, jobCategories, roles, workModes, type Role } from
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
+import CandidateTerms from "@/components/marketplace/CandidateTerms"
 
 const field = "block w-full min-w-0 rounded-xl border border-brand-borderLight bg-white px-3 py-3 text-brand-midnight"
 const button = "rounded-xl bg-brand-indigo px-5 py-3 font-bold text-white disabled:opacity-60"
@@ -64,6 +65,7 @@ export function RoleFields({ role, location }: { role: Role; location?: IndiaLoc
       <Input name="rate" label="Starting service rate (₹)" type="number" min={1} max={10000000} step={1} />
     </>
     case "job_seeker": return <>
+      <CandidateTerms />
       <Choice name="preference" label="Work preference" options={workModes} />
       <IndiaLocationSelect initial={location} stateName="preferred_state" districtName="preferred_district" />
       <Choice name="category" label="Job category" options={jobCategories} />

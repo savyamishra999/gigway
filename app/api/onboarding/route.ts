@@ -5,6 +5,7 @@ import { categories, channels, dashboard, isRole, jobCategories, workModes } fro
 import { randomUUID } from "node:crypto"
 import { indiaLocation } from "@/lib/marketplace/india-location"
 import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
+import { isCandidateType, qualifications } from "@/lib/marketplace/candidate-terms"
 
 const bucket = "marketplace-onboarding"
 const json = (value: unknown, status = 200) => Response.json(value, { status, headers: { "Cache-Control": "no-store" } })
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
   }
   if (operation === "switch") {
     if (!profile.unlocked_roles.includes(role) || !await complete(null)) return json({ error: "This role is unavailable." }, 409)
-    return json({ next: role === "job_seeker" && next ? next : dashboard(role) })
+    return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && next.startsWith("/candidate-pitch/")) ? next : dashboard(role) })
   }
   if (profile.unlocked_roles.includes(role)) return json({ error: "This role is already set up. Use Switch Role." }, 409)
 
@@ -88,8 +89,10 @@ export async function POST(request: Request) {
     metadata = { channels: promotion }
   } else {
     const preference = value("preference"), category = value("category")
+    const highest_qualification = value("highest_qualification"), candidate_type = value("candidate_type")
     const location = indiaLocation(value("preferred_state"), value("preferred_district"))
-    if (!location || !workModes.includes(preference) || !jobCategories.includes(category)) return invalid()
+    if (!location || !workModes.includes(preference) || !jobCategories.includes(category) ||
+      !qualifications.includes(highest_qualification) || !isCandidateType(candidate_type)) return invalid()
     const resume = form.get("resume"), audio = form.get("audio")
     if (!(resume instanceof File) || resume.size > 3_000_000 || resume.type !== "application/pdf" || await resume.slice(0, 5).text() !== "%PDF-") {
       return json({ error: "Upload a PDF resume of up to 3 MB." }, 400)
@@ -108,7 +111,7 @@ export async function POST(request: Request) {
     try {
       const resumePath = await upload(resume, "pdf", "application/pdf")
       const audioPath = hasAudio ? await upload(audio, "wav", "audio/wav") : null
-      metadata = { preference, city: location.district, ...location, category, resumePath, audioPath }
+      metadata = { preference, city: location.district, ...location, category, resumePath, audioPath, highest_qualification, candidate_type }
     } catch {
       if (uploaded.length) await db.storage.from(bucket).remove(uploaded)
       return json({ error: "Upload failed. Please try again." }, 503)
@@ -118,7 +121,7 @@ export async function POST(request: Request) {
     // A network failure can hide a committed write. Retain private files in that case.
     return json({ error: "Role save could not be confirmed. Reload before retrying." }, 503)
   }
-  return json({ next: role === "job_seeker" && next ? next : dashboard(role) + (role === "employer" ? "?post=1" : "") })
+  return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && next.startsWith("/candidate-pitch/")) ? next : dashboard(role) + (role === "employer" ? "?post=1" : "") })
 }
 
 function validWav(file: Buffer) {

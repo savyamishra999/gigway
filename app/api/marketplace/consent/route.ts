@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const operation=form?.get("operation")
   let updates:Record<string,unknown>
   if (operation==="stop-sharing") {
-    updates={allow_recruiter_unlock:false,recruiter_consent_at:null,cv_blast_active:false,cv_blast_expires_at:null}
+    updates={allow_recruiter_unlock:false,recruiter_consent_at:null,cv_blast_active:false,cv_blast_expires_at:null,candidate_pitch_consent_at:null,candidate_pitch_voice:false}
   } else if (operation==="receive" && viewer.profile.unlocked_roles.includes("consultant")) {
     const optedIn=form?.get("enabled")==="yes"
     if (optedIn && !await verifiedConsultant(viewer.user.id)) return Response.json({error:"Activate your reviewed professional badge before receiving CV alerts."},{status:403})
