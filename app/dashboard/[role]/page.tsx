@@ -1,6 +1,6 @@
 import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import Link from "next/link"
-import { ArrowRight, BriefcaseBusiness, ClipboardList, GraduationCap, Link2, Package, Plus, Search, Sparkles, Users, Wallet } from "lucide-react"
+import { ClipboardList, Link2, Plus, Search, Sparkles, Users } from "lucide-react"
 import { QuickAction, rupees, surface } from "@/components/marketplace/WorkspaceUI"
 import { notFound, redirect } from "next/navigation"
 import PostWork from "@/components/onboarding/PostWork"
@@ -93,42 +93,25 @@ export default async function RoleDashboard({ params, searchParams }: {
   const wallet = panel === "wallet" ? await db.from("wallet_ledger").select("source_key,state,amount_paise")
     .eq("owner_id", user.id).order("created_at", { ascending: false }).limit(20) : null
   const money = (paise: number | null) => paise === null ? "Unavailable" : rupees(paise / 100)
-  const primary = {
-    employer: ["/jobs/new", "Post a job"],
-    freelancer: ["/gigs/new", "Offer a service"],
-    job_seeker: [tabUrl("work"), "Find jobs"],
-    gig_partner: [tabUrl("services"), "Find offers"],
-    consultant: ["/dashboard/consultant/talent", "Browse talent"],
-  }[role]
   const quick = {
     employer: [
       ["Post work", "Jobs, internships and projects", dashboard(role) + "?post=1", Plus],
       ["Find talent", "Discover professionals", "/freelancers", Search],
-      ["Interviews", "Manage candidate requests", tabUrl("interviews"), Users],
-      ["Booked services", "Track service orders", tabUrl("orders"), Package],
     ],
     freelancer: [
       ["Offer a service", "Publish a freelance listing", "/gigs/new", Plus],
       ["Find projects", "Explore client projects", "/projects", Search],
-      ["Orders", "Track work and deliveries", tabUrl("orders"), ClipboardList],
-      ["Wallet", "Balance and withdrawals", "/dashboard/wallet", Wallet],
     ],
     job_seeker: [
-      ["Find jobs", "Browse local and remote jobs", tabUrl("work"), Search],
-      ["Internships", "Paid and certificate roles", tabUrl("internships"), GraduationCap],
       ["Resume score", "Review your resume", "/tools/resume-analyzer", ClipboardList],
       ["Create a pitch", "Prepare an application", "/tools/pitch", Sparkles],
     ],
     gig_partner: [
-      ["Share services", "Set your own margin", tabUrl("services"), Package],
-      ["Refer candidates", "Share a masked profile", tabUrl("job-cvs"), Users],
-      ["Hiring referrals", "Browse commission jobs", tabUrl("jobs"), BriefcaseBusiness],
       ["My Links", "Track the offers you shared", tabUrl("links"), Link2],
     ],
     consultant: [
       ["Browse talent", "Find available candidates", "/dashboard/consultant/talent", Users],
       ["Post work", "Publish a client vacancy", dashboard(role) + "?post=1", Plus],
-      ["Recruiting inbox", "Review opted-in CV alerts", tabUrl("recruiting"), ClipboardList],
       ["Partner program", "Explore referral opportunities", "/partners", Link2],
     ],
   }[role] as [string, string, string, typeof Plus][]
@@ -138,7 +121,7 @@ export default async function RoleDashboard({ params, searchParams }: {
     <div className="mx-auto max-w-5xl space-y-4">
       <h1 className="text-xl font-bold">{roles[role].title} Dashboard</h1>
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} showTrigger={false} />}
-      <section aria-label="Workspace summary" className="space-y-4 rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
+      <section aria-label="Workspace summary" className="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
         <dl className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
           {[
             ["Total earnings", money(earnings)],
@@ -149,7 +132,6 @@ export default async function RoleDashboard({ params, searchParams }: {
             <dd className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-2xl">{value}</dd>
           </div>)}
         </dl>
-        <Link href={primary[0]} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-bold text-indigo-900 hover:bg-indigo-50">{primary[1]}<ArrowRight className="size-4" aria-hidden="true" /></Link>
       </section>
       <section aria-label="Quick actions" className="grid grid-cols-2 gap-2.5">
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
@@ -174,7 +156,6 @@ export default async function RoleDashboard({ params, searchParams }: {
           </li>)}</ul>}
         <Link href="/dashboard/wallet" className="inline-block font-bold text-indigo-700 underline">Open wallet and withdrawals</Link>
       </section>}
-      <Link href="/onboarding/select-role" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-indigo-700"><Plus className="size-4" aria-hidden="true" /> Add another role</Link>
     </div>
   </section>
 }
