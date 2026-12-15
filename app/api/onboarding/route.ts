@@ -1,7 +1,7 @@
 import { getViewer } from "@/lib/auth/server"
 import { checkUsernameClaim } from "@/lib/identity/username-server"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
-import { categories, channels, dashboard, isRole, jobCategories, workModes } from "@/lib/onboarding/roles"
+import { categories, channels, dashboard, isRole, jobSeekerCategories, workModes } from "@/lib/onboarding/roles"
 import { randomUUID } from "node:crypto"
 import { indiaLocation } from "@/lib/marketplace/india-location"
 import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
@@ -88,10 +88,12 @@ export async function POST(request: Request) {
     if (!promotion.length || !promotion.every(item => typeof item === "string" && channels.includes(item))) return invalid()
     metadata = { channels: promotion }
   } else {
-    const preference = value("preference"), category = value("category")
+    const preference = value("preference"), selectedCategory = value("category")
+    const category = selectedCategory === "Other" ? value("custom_category") : selectedCategory
     const highest_qualification = value("highest_qualification"), candidate_type = value("candidate_type")
     const location = indiaLocation(value("preferred_state"), value("preferred_district"))
-    if (!location || !workModes.includes(preference) || !jobCategories.includes(category) ||
+    if (selectedCategory === "Other" && !validText(category)) return json({ error: "Enter a job category of up to 100 characters." }, 400)
+    if (!location || !workModes.includes(preference) || !jobSeekerCategories.includes(selectedCategory) ||
       !qualifications.includes(highest_qualification) || !isCandidateType(candidate_type)) return invalid()
     const resume = form.get("resume"), audio = form.get("audio")
     if (!(resume instanceof File) || resume.size > 3_000_000 || resume.type !== "application/pdf" || await resume.slice(0, 5).text() !== "%PDF-") {

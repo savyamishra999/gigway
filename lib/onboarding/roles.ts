@@ -14,3 +14,16 @@ export const workModes = ["Online/Remote", "Local City Jobs"]
 export const categories = ["Tech & Web", "Design & Video", "Writing & Editing", "Sales & Marketing", "Data & Back-Office"]
 export const channels = ["WhatsApp", "Instagram", "Local Network"]
 export const jobCategories = ["Showroom Sales", "Office Staff", "Developer", "Telecaller", "Other"]
+export const jobSeekerCategories = [
+  "Accountant", "Admin Assistant", "Auto Mechanic", "Banking & Insurance",
+  "Beautician & Salon Staff", "Caregiver", "Cashier", "Civil & Site Engineer",
+  "Computer Operator", "Construction & Skilled Trades", "Content Writer", "Cook & Kitchen Staff",
+  "Customer Support", "Data Entry & Back Office", "Data Analyst", "Delivery Partner",
+  "Developer", "Digital Marketing", "Driver", "Electrician", "Field Sales", "Fitness Trainer",
+  "Graphic Designer", "Healthcare & Nursing", "Hotel & Hospitality", "Housekeeping",
+  "HR & Recruitment", "IT Support", "Lab Technician", "Legal Assistant", "Logistics & Supply Chain",
+  "Machine Operator", "Office Staff", "Operations", "Pharmacy", "Plumber", "Quality Control",
+  "Receptionist", "Restaurant & Café Staff", "Retail Store Staff", "Security Guard",
+  "Showroom Sales", "Social Media", "Software Testing", "Teacher & Tutor", "Telecaller",
+  "UI/UX Designer", "Video Editor", "Warehouse & Inventory", "Other",
+]

@@ -2,7 +2,7 @@
 import { useRef, useState } from "react"
 import Link from "next/link"
 import { BriefcaseBusiness, Search, Store, UsersRound, X } from "lucide-react"
-import { categories, channels, jobCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
+import { categories, channels, jobSeekerCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
@@ -73,6 +73,7 @@ function Choice({ name, label, options, onChange }: { name: string; label: strin
 
 export function RoleFields({ role, location }: { role: Role; location?: IndiaLocation | null }) {
   const [entity, setEntity] = useState("")
+  const [jobCategory, setJobCategory] = useState("")
   switch (role) {
     case "employer": return <>
       <Choice name="entity" label="Entity type" options={["Company", "Individual"]} onChange={setEntity} />
@@ -90,7 +91,8 @@ export function RoleFields({ role, location }: { role: Role; location?: IndiaLoc
       <CandidateTerms />
       <Choice name="preference" label="Work preference" options={workModes} />
       <IndiaLocationSelect initial={location} stateName="preferred_state" districtName="preferred_district" />
-      <Choice name="category" label="Job category" options={jobCategories} />
+      <Choice name="category" label="Job category" options={jobSeekerCategories} onChange={setJobCategory} />
+      {jobCategory === "Other" && <Input name="custom_category" label="Enter your job category" placeholder="e.g. Event Coordinator" />}
       <Input name="resume" label="Private resume (PDF, up to 3 MB)" type="file" accept="application/pdf,.pdf" />
       <OptionalAudioIntro />
     </>
