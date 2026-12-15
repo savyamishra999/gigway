@@ -35,7 +35,7 @@ export default async function ProfileCompletePage({ searchParams }: { searchPara
   // straight back into their role gate. General onboarding rules stay unchanged.
   const requiresWorkRole = /^\/(?:dashboard|verify)(?:[/?#]|$)/.test(next) && !resolveRoles(profile).isConfigured
   const onboardingDone = profile?.profile_completed === true && !!profile?.username
-  if (onboardingDone && !requiresWorkRole) redirect(next || "/home")
+  if (onboardingDone && !requiresWorkRole) redirect(next || "/auth/post-login")
 
   const { data: intents } = await supabase.from("profile_intents").select("intent_type").eq("profile_id", user.id).eq("is_active", true)
 

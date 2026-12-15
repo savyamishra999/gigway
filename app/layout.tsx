@@ -7,7 +7,6 @@ import AuthUiProvider from '@/components/layout/AuthUiProvider'
 import ActivityProvider from '@/components/notifications/ActivityProvider'
 import { MarketplaceModeProvider } from '@/components/marketplace/MarketplaceMode'
 import Footer from '@/components/layout/Footer'
-import { getActiveMoment } from '@/lib/moments'
 
 const manrope = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-manrope' })
 
@@ -56,8 +55,8 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <AuthUiProvider><ActivityProvider><MarketplaceModeProvider>
-            <ModernNavbar moment={getActiveMoment()} scope="site" />
-            <main className="min-h-screen pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0">
+            <ModernNavbar scope="site" />
+            <main className="min-h-screen">
               {children}
             </main>
             <Footer />

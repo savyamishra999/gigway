@@ -8,7 +8,8 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com")
   .split(",").map(e => e.trim().toLowerCase())
 
 export default async function PostLoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = safeReturnTo((await searchParams).next, "")
+  const requested = safeReturnTo((await searchParams).next, "")
+  const next = /^\/(?:home|dashboard)?(?:[?#]|$)/.test(requested) ? "" : requested
   const user = await getViewer()
 
   if (!user) redirect(loginHref(next))

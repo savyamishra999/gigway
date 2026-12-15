@@ -136,7 +136,7 @@ export default async function RoleDashboard({ params, searchParams }: {
       <section aria-label="Quick actions" className="grid grid-cols-2 gap-2.5">
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
       </section>
-      <div id="work" className="scroll-mt-28">{showListingFilter && <MarketplaceModeSwitch />}</div>
+      <div id="work" className="scroll-mt-40 sm:scroll-mt-28">{showListingFilter && <MarketplaceModeSwitch />}</div>
 
       {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
         <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :

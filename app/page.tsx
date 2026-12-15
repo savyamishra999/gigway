@@ -50,7 +50,7 @@ async function LandingData({ kind, filter }: { kind: "stats" | "opportunities"; 
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<LocationParams> }) {
   const filter = await listingFilter(await searchParams)
-  return <><ModernNavbar moment={null} scope="landing" /><main>
+  return <><ModernNavbar scope="landing" /><main>
     <Hero query={listingQueryParams(filter).toString()} />
     <Suspense fallback={<SectionLoading label="Loading community stats..." />}><LandingData kind="stats" /></Suspense>
     <ProfessionalIdentity />
