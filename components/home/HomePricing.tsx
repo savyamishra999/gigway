@@ -1,7 +1,7 @@
 import Link from "next/link"
 const cards=[
  {name:"Resume Report",price:"₹49",period:"one saved report",text:"Start with a free score. Unlock the full review and PDF.",href:"/tools/resume-analyzer",cta:"Check my resume"},
- {name:"GigWay Pro",price:"₹149",period:"30 days · no auto-renewal",text:"One pitch free. Upgrade for unlimited job-tailored pitches and cover letters.",href:"/tools/pitch",cta:"Try my first pitch"},
+ {name:"GigWay Pro",price:"₹149",period:"30 days · no auto-renewal",text:"Create job-tailored pitches and cover letters with GigWay Pro.",href:"/tools/pitch",cta:"View GigWay Pro"},
  {name:"Verified Professional",price:"₹299",period:"365 days after activation",text:"Apply for professional work review. Pay only after approval.",href:"/tools/verification",cta:"Request review"}
 ]
 export default function HomePricing() {

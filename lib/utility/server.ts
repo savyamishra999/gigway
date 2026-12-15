@@ -30,7 +30,7 @@ export function utilityError(error: unknown) {
 export async function rpc(db: UtilityDb, name: string, args: Record<string, unknown>) {
   const { data, error } = await db.rpc(name, args)
   if (error) {
-    if (error.message.includes("PRO_REQUIRED")) throw new UtilityError("Your free pitch is used. Unlock GigWay Pro to create more.", 402)
+    if (error.message.includes("PRO_REQUIRED")) throw new UtilityError("GigWay Pro is required to generate pitches.", 402)
     for (const message of ["Generation in progress", "Please wait before generating again", "Three free previews per day.", "Review must be approved before payment", "Report not found", "Pitch not found"]) if (error.message.includes(message)) throw new UtilityError(error.message, 409)
     throw new UtilityError("Tool storage is unavailable. Please retry later.", 503)
   }

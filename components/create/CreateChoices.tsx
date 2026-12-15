@@ -5,7 +5,7 @@ import { useAuthUi } from "@/components/layout/AuthUiProvider"
 import { useCreateWorkplaces } from "./useCreateWorkplaces"
 
 export const personalActions = [
-  { href: "/tools/pitch", label: "Create Job-Tailored Pitch", description: "Turn a job description into a tailored application. First pitch free.", example: "Create a cover letter for your next opportunity." },
+  { href: "/tools/pitch", label: "Create Job-Tailored Pitch", description: "Turn a job description into a tailored application with GigWay Pro for ₹149 per 30 days.", example: "Create a cover letter for your next opportunity." },
   { href: "/gigs/new", label: "Offer a Service / Gig", description: "Show people what you can do.", example: "Logo Design, Tuition, Legal Help, Photography." },
   { href: "/tools/resume-analyzer", label: "Scan Resume / Check Score", description: "Paste your resume for a free score. Full report and PDF available for Rs 49.", example: "Find ways to improve your next application." },
 ]

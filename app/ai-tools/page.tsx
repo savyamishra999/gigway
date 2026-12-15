@@ -2,7 +2,7 @@ export const metadata = { title: "Professional Tools | GigWay", alternates: { ca
 import Link from "next/link"
 const tools = [
  {title: "Check Resume Score", copy: "Free score and preview. Full analysis and PDF for Rs 49 per report.", href: "/tools/resume-analyzer", cta: "Check my resume"},
- {title: "Job-Tailored Pitch", copy: "First pitch free. GigWay Pro costs Rs 149 for 30 days; usage limits apply. No auto-renewal.", href: "/tools/pitch", cta: "Create my pitch"},
+ {title: "Job-Tailored Pitch", copy: "GigWay Pro costs ₹149 for 30 days. Usage limits apply. No auto-renewal.", href: "/tools/pitch", cta: "View GigWay Pro"},
  {title: "Verified Professional", copy: "Professional work review, then Rs 299 for a 365-day public profile badge after approval.", href: "/tools/verification", cta: "Apply for verification"},
  {title: "GigCard Studio", copy: "Design your professional visiting card. Download and sharing options are shown in the studio.", href: "/profile/gigcard", cta: "Design my card"},
  {title: "Profile Intelligence", copy: "Explore your profile score and strengths. Preview available; full report coming soon.", href: "/tools/profile-intelligence", cta: "Open free preview"},

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { generateUtility } from "@/lib/utility/ai"
 import { validatePitch } from "@/lib/utility/catalog"
-import { utilityDb, utilityOwner, utilityBody, utilityJson, utilityError, UtilityError, rpc, accessMode, ownedDocument } from "@/lib/utility/server"
+import { utilityDb, utilityOwner, utilityBody, utilityJson, utilityError, UtilityError, rpc, accessMode, ownedDocument, paidAccess } from "@/lib/utility/server"
 export const maxDuration = 90
 export async function POST(req: Request) {
   let reservation: { id:string; created_at:string } | undefined
@@ -9,6 +9,9 @@ export async function POST(req: Request) {
   try {
     db = utilityDb()
     const owner=await utilityOwner(db), b=await utilityBody(req)
+    if (!await paidAccess(db, owner.id, "pitch_pro")) {
+      throw new UtilityError("GigWay Pro is required to generate pitches.", 402)
+    }
     const jobDescription=typeof b.jobDescription==="string"?b.jobDescription.trim():"", experience=typeof b.experience==="string"?b.experience.trim():""
     if(jobDescription.length<100||jobDescription.length>16000||experience.length<100||experience.length>12000)throw new UtilityError("Add a job description (100–16,000 characters) and your experience (100–12,000 characters).")
     if(!process.env.OPENAI_API_KEY)throw new UtilityError("Pitch generation is temporarily unavailable.",503)

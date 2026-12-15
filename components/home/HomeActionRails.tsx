@@ -9,7 +9,7 @@ const createActions = [
 ]
 const toolActions = [
   { href: "/tools/resume-analyzer", title: "Check Resume Score", detail: "Start with a free score", icon: FileText },
-  { href: "/tools/pitch", title: "Create Job-Tailored Pitch", detail: "Your first pitch is free", icon: Sparkles },
+  { href: "/tools/pitch", title: "Create Job-Tailored Pitch", detail: "GigWay Pro · ₹149 for 30 days", icon: Sparkles },
 ]
 export default function HomeActionRails() {
   return <div className="my-6 space-y-7">
