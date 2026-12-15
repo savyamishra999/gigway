@@ -47,10 +47,13 @@ export async function generateMetadata(
 
 
 
-export default async function JobDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ referral?: string }> }) {
-  const requestedReferral = (await props.searchParams).referral
-  const referral = typeof requestedReferral === "string" && /^[a-f0-9]{24}$/.test(requestedReferral) ? requestedReferral : undefined
+import { offerSlug } from "@/lib/marketplace/partner-attribution"
+import { returningJobRef } from "@/lib/marketplace/returning-referral"
+
+export default async function JobDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ referral?: string; ref?: string }> }) {
+  const { ref, referral: legacyRef } = await props.searchParams
   const { id } = await props.params
+  const referral = offerSlug(ref) ? ref : offerSlug(legacyRef) ? legacyRef : await returningJobRef(id)
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 

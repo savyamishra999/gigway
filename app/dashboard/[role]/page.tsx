@@ -11,6 +11,8 @@ import RecruiterWorkspace from "@/components/marketplace/RecruiterWorkspace"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { listingFilter } from "@/lib/marketplace/filter-server"
 import { listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
+import FreelancerSharePreference from "@/components/marketplace/FreelancerSharePreference"
+import FreelancerCatalog from "@/components/marketplace/FreelancerCatalog"
 import CandidateCatalog, { type CandidateFilters } from "@/components/marketplace/CandidateCatalog"
 import CandidateProfileEditor from "@/components/marketplace/CandidateProfileEditor"
 import PitchInvites from "@/components/marketplace/PitchInvites"
@@ -19,7 +21,7 @@ const tabs = {
   employer: [["work", "Listings"], ["interviews", "Interviews"], ["orders", "Service Orders"], ["wallet", "Wallet"]],
   freelancer: [["work", "Services"], ["orders", "Orders"], ["wallet", "Wallet"]],
   job_seeker: [["work", "Jobs"], ["internships", "Internships"], ["applications", "Applications"], ["interviews", "Interviews"], ["profile", "Profile & CV"], ["wallet", "Wallet"]],
-  gig_partner: [["services", "Services"], ["jobs", "Jobs"], ["internships", "Internships"], ["candidates", "Candidates"], ["links", "My Links"], ["wallet", "Wallet"]],
+  gig_partner: [["services", "Services"], ["jobs", "Jobs"], ["internships", "Internships"], ["freelancers", "Freelancers"], ["job-cvs", "Job CVs"], ["intern-cvs", "Intern CVs"], ["links", "My Links"], ["wallet", "Wallet"]],
   consultant: [["work", "Vacancies"], ["referrals", "Refer Jobs"], ["submissions", "Candidates"], ["recruiting", "Recruiting Inbox"], ["wallet", "Wallet"]],
 } as const
 
@@ -78,7 +80,8 @@ export default async function RoleDashboard({ params, searchParams }: {
   const filter = await listingFilter(query, profile)
   const listingQuery = listingQueryParams(filter)
   const roleTabs = tabs[role]
-  const requested = query.tab || (role === "job_seeker" && query.type === "internship" ? "internships" : "")
+  const catalogTabs = role === "gig_partner" ? roleTabs.filter(([key]) => key !== "links" && key !== "wallet") : roleTabs
+  const requested = (role === "gig_partner" && query.tab === "candidates" ? "job-cvs" : query.tab) || (role === "job_seeker" && query.type === "internship" ? "internships" : "")
   const panel = roleTabs.find(([key]) => key === requested)?.[0] || roleTabs[0][0]
   const tabUrl = (key: string) => {
     const params = new URLSearchParams(listingQuery)
@@ -122,7 +125,7 @@ export default async function RoleDashboard({ params, searchParams }: {
     ],
     gig_partner: [
       ["Share services", "Set your own margin", tabUrl("services"), Package],
-      ["Refer candidates", "Share a masked profile", tabUrl("candidates"), Users],
+      ["Refer candidates", "Share a masked profile", tabUrl("job-cvs"), Users],
       ["Hiring referrals", "Browse commission jobs", tabUrl("jobs"), BriefcaseBusiness],
       ["My Links", "Track the offers you shared", tabUrl("links"), Link2],
     ],
@@ -156,14 +159,17 @@ export default async function RoleDashboard({ params, searchParams }: {
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
       </section>
       <div id="work" className="sticky top-[105px] z-20 -mx-3 scroll-mt-[105px] bg-slate-50/95 px-3 py-2 backdrop-blur sm:-mx-6 sm:px-6">
-        <SegmentedLinks label={role === "gig_partner" ? "GigPartner catalog" : "Workspace sections"} items={roleTabs.map(([key, text]) => ({ href: tabUrl(key), text, active: panel === key }))} />
+        <SegmentedLinks label={role === "gig_partner" ? "GigPartner catalog" : "Workspace sections"} items={catalogTabs.map(([key, text]) => ({ href: tabUrl(key), text, active: panel === key }))} />
       </div>
 
-      {role === "gig_partner" && panel === "candidates" ? <CandidateCatalog owner={user.id} filters={query} /> :
+      {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
+        <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :
+        role === "gig_partner" && panel === "freelancers" ? <FreelancerCatalog owner={user.id} after={query.after} partnerName={profile.full_name || "GigPartner"} /> :
         panel !== "wallet" && panel !== "orders" && panel !== "interviews" && panel !== "profile" && panel !== "recruiting" &&
         <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} listingType={panel === "internships" ? "internship" : "job"} panel={panel} />}
       {panel === "interviews" && <PitchInvites id={user.id} employer={role === "employer"} />}
       {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}
+      {role === "freelancer" && panel === "work" && <FreelancerSharePreference owner={user.id} />}
       {panel === "profile" && <><CandidateProfileEditor id={user.id} /><RecruiterWorkspace id={user.id} consultant={false} /></>}
       {panel === "recruiting" && <RecruiterWorkspace id={user.id} consultant />}
       {panel === "wallet" && <section className={`${surface} space-y-3`}>

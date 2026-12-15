@@ -2,7 +2,7 @@
 import { useState } from "react"
 import { loadCheckout } from "@/components/utility/UtilityCheckout"
 
-export default function PaidBooking({ service, slug, enabled }: { service:string; slug?:string; enabled:boolean }) {
+export default function PaidBooking({ service, slug, enabled, returnTo }: { service:string; slug?:string; enabled:boolean; returnTo?:string }) {
   const [busy,setBusy]=useState(false)
   const [message,setMessage]=useState("")
   const [pendingOrder,setPendingOrder]=useState("")
@@ -27,7 +27,7 @@ export default function PaidBooking({ service, slug, enabled }: { service:string
           try {
             const result=await post({operation:"verify",id:order.id,...payment})
             if (result.state!=="paid") throw new Error("Payment was refunded.")
-            window.location.assign("/checkout/order/"+order.id)
+            window.location.assign(returnTo ?? "/checkout/order/"+order.id)
           } catch {
             setPendingOrder(order.id)
             setMessage("Payment confirmation is pending. Do not pay again.")

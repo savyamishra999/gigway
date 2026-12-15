@@ -3,6 +3,8 @@ import { createServerClient } from "@supabase/ssr"
 import { boundedFetch, withDeadline, AUTH_CHECK_TIMEOUT_MS } from "@/lib/async"
 import { authenticatedRootDestination, safeReturnTo } from "@/lib/auth/return-to"
 
+import { offerSlug, partnerCookie, partnerRef, referralLifetime, sealPartnerRef } from "@/lib/marketplace/partner-attribution"
+
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com")
   .split(",").map(e => e.trim().toLowerCase())
 
@@ -65,6 +67,17 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  const ref = req.nextUrl.searchParams.get("ref")
+  const legacyOffer = pathname.match(/^\/checkout\/partner\/([a-f0-9]{24})$/)?.[1] ??
+    (pathname.startsWith("/jobs/") ? req.nextUrl.searchParams.get("referral") : null)
+  const legacyPitch = pathname.match(/^\/candidate-pitch\/([a-f0-9]{32})\//)?.[1]
+  const marketplaceRef = partnerRef(ref) ? ref : offerSlug(legacyOffer) ? legacyOffer : legacyPitch
+  if (marketplaceRef && !req.headers.has("next-router-prefetch") && req.headers.get("purpose") !== "prefetch") {
+    const token = await sealPartnerRef(marketplaceRef, pathname)
+    if (token) res.cookies.set(partnerCookie, token, {
+      httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: referralLifetime,
+    })
+  }
   const rootDestination = authenticatedRootDestination(pathname, !!session)
   if (rootDestination) {
     return redirectWithCookies(new URL(rootDestination, req.url))

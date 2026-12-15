@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import { Copy, ImagePlus, X } from "lucide-react"
 import { copyButton, posterButton, ReferralShare, renderReferralPoster } from "./ReferralShare"
 
-export default function ResellService({ listing, partner }: { listing: { id: string; title: string; description: string | null; price: number }; partner: string }) {
+export default function ResellService({ listing, partner, talent }: { listing: { id: string; title: string; description: string | null; price: number }; partner: string; talent?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [margin, setMargin] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -33,7 +33,7 @@ export default function ResellService({ listing, partner }: { listing: { id: str
         try {
           const response = await fetch("/api/marketplace/partner-links", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: listing.id, margin }), signal: AbortSignal.timeout(15000),
+            body: JSON.stringify({ id: listing.id, margin, talent }), signal: AbortSignal.timeout(15000),
           })
           const data = await response.json()
           if (!response.ok) throw new Error(data.error)
@@ -54,7 +54,7 @@ export default function ResellService({ listing, partner }: { listing: { id: str
       {error && <p role="status" className="mt-2 text-sm text-slate-700">{error}</p>}
       {offer && <div className="mt-4 space-y-3">
         <ReferralShare url={offer.url} title={listing.title} poster={offer.poster} />
-        <a className="text-sm font-bold text-indigo-700 underline" href={offer.url}>Open checkout link</a>
+        <a className="text-sm font-bold text-indigo-700 underline" href={offer.url}>{talent ? "Open masked portfolio" : "Open checkout link"}</a>
       </div>}
     </dialog>
   </div>

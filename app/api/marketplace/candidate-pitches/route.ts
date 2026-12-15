@@ -28,10 +28,19 @@ export async function POST(request: Request) {
   const candidate = form?.get("candidate")
   if (operation === "share" && uuid(candidate)) {
     if (!profile.unlocked_roles.includes("gig_partner")) return fail("Set up your GigPartner role first.", 403)
+    const kind = form?.get("kind")
+    if (kind === "job" || kind === "intern") {
+      const { data: eligible, error } = await db.from("marketplace_pitch_directory").select("id")
+        .eq("id", candidate).in("candidate_type", [kind === "intern" ? "internship" : "job", "both"]).maybeSingle()
+      if (error) return fail("Could not check candidate eligibility.", 503)
+      if (!eligible) return fail("This candidate is no longer available to share.", 404)
+    }
     const { data, error } = await db.rpc("marketplace_create_candidate_pitch", { p_partner: user.id, p_candidate: candidate })
     if (error) return fail("Could not create your pitch link.", 503)
     if (!isPitchSlug(data)) return fail("This candidate is no longer available to share.", 404)
-    return Response.json({ url: "/candidate-pitch/" + data + "/" + candidate })
+    return Response.json({ url: kind === "job" || kind === "intern"
+      ? "/talent/" + kind + "/" + candidate + "?ref=" + data
+      : "/candidate-pitch/" + data + "/" + candidate })
   }
 
   const slug = form?.get("slug"), job = form?.get("job")

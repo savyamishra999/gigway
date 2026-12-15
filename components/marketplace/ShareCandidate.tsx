@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Copy, ImagePlus } from "lucide-react"
 import { copyButton, posterButton, ReferralShare, renderReferralPoster } from "./ReferralShare"
 
-export default function ShareCandidate({ candidate }: { candidate: string }) {
+export default function ShareCandidate({ candidate, kind }: { candidate: string; kind: "job" | "intern" }) {
   const [url, setUrl] = useState("")
   const [poster, setPoster] = useState<File | null>(null)
   const [message, setMessage] = useState("")
@@ -17,7 +17,7 @@ export default function ShareCandidate({ candidate }: { candidate: string }) {
       let link = url
       if (!link) {
         const response = await fetch("/api/marketplace/candidate-pitches", {
-          method: "POST", body: new URLSearchParams({ operation: "share", candidate }), signal: AbortSignal.timeout(15000),
+          method: "POST", body: new URLSearchParams({ operation: "share", candidate, kind }), signal: AbortSignal.timeout(15000),
         })
         const result = await response.json()
         if (!response.ok) throw new Error(result.error)

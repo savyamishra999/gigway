@@ -8,6 +8,9 @@ import { validSignature } from "@/lib/utility/server"
 import { cookieName, marketplaceGateway, marketplaceSmokeService, settleMarketplace, tokenHash } from "@/lib/marketplace/payment"
 import { uuid } from "@/lib/marketplace/applications"
 
+import { currentPartnerRef, eligibleTalentPartner, returningServiceOffer } from "@/lib/marketplace/returning-referral"
+import { freelancerDirectory } from "@/lib/marketplace/freelancer-talent"
+
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request)
@@ -53,14 +56,21 @@ export async function POST(request: Request) {
     const buyerUserId = selfPurchase ? null : user?.id ?? null
     let base = Math.round(Number(gig.price) * 100), margin = 0, partner: string | null = null
     if (smokeService && base !== 1000) return NextResponse.json({ error: "Test service must be priced at ₹10." }, { status: 409 })
-    if (form.slug) {
-      if (typeof form.slug !== "string" || !/^[a-f0-9]{24}$/.test(form.slug)) return NextResponse.json({ error: "Invalid offer." }, { status: 400 })
+    const serviceOffer = form.slug || (!smokeService && await returningServiceOffer(gig.id))
+    if (serviceOffer) {
+      if (typeof serviceOffer !== "string" || !/^[a-f0-9]{24}$/.test(serviceOffer)) return NextResponse.json({ error: "Invalid offer." }, { status: 400 })
       const { data: link } = await db.from("gig_partner_links").select("base_price,custom_margin,partner_id")
-        .eq("slug",form.slug).eq("item_id",gig.id).eq("item_type","service").maybeSingle()
+        .eq("slug",serviceOffer).eq("item_id",gig.id).eq("item_type","service").maybeSingle()
       if (!link) return NextResponse.json({ error: "Offer unavailable." }, { status: 404 })
       base = Math.round(Number(link.base_price) * 100)
       margin = Math.round(Number(link.custom_margin) * 100)
       partner = link.partner_id
+    } else if (!smokeService) {
+      const stored = await currentPartnerRef()
+      if (stored?.path === "/talent/freelancer/" + gig.freelancer_id && stored.ref !== user?.id) {
+        const candidate = await freelancerDirectory().eq("id", gig.freelancer_id).maybeSingle()
+        if (candidate.data) partner = await eligibleTalentPartner(stored.ref, gig.freelancer_id)
+      }
     }
     if (!Number.isSafeInteger(base + margin) || base <= 0 || margin < 0 || base + margin > 10_000_000) return NextResponse.json({ error: "Invalid quoted amount." }, { status: 400 })
     const token = randomBytes(32).toString("hex")

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { onboardingDb } from "@/lib/onboarding/server"
+import { returningJobRef } from "@/lib/marketplace/returning-referral"
 export async function POST(request: Request) {
   try {
     const db = await createClient()
@@ -17,11 +18,12 @@ export async function POST(request: Request) {
     const { data: existing, error: lookupError } = await db.from("job_applications").select("id").eq("job_id", job.id).eq("applicant_id", user.id).maybeSingle()
     if (lookupError) return NextResponse.json({ error: "Your application could not be checked. Please try again." }, { status: 503 })
     if (existing) return NextResponse.json({ error: "Already applied." }, { status: 409 })
-    if (body.referral !== undefined) {
+    const referral = body.referral ?? await returningJobRef(job.id)
+    if (referral !== undefined) {
       if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Invalid origin." }, { status: 403 })
-      if (typeof body.referral !== "string" || !/^[a-f0-9]{24}$/.test(body.referral)) return NextResponse.json({ error: "Invalid referral link." }, { status: 400 })
+      if (typeof referral !== "string" || !/^[a-f0-9]{24}$/.test(referral)) return NextResponse.json({ error: "Invalid referral link." }, { status: 400 })
       const { data, error } = await onboardingDb().rpc("marketplace_apply_with_referral", {
-        p_owner: user.id, p_job: job.id, p_audio: null, p_slug: body.referral, p_cover_letter: (body.cover_letter || "").trim(),
+        p_owner: user.id, p_job: job.id, p_audio: null, p_slug: referral, p_cover_letter: (body.cover_letter || "").trim(),
       })
       if (error?.code === "23505") return NextResponse.json({ error: "Already applied." }, { status: 409 })
       if (error) return NextResponse.json({ error: "Your application could not be saved. Please try again." }, { status: 503 })

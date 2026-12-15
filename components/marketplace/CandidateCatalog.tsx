@@ -2,29 +2,30 @@ import Link from "next/link"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { uuid } from "@/lib/marketplace/applications"
 import { maskedCandidateFields } from "@/lib/marketplace/candidate-pitches"
-import { candidateTypes, qualifications, isCandidateType } from "@/lib/marketplace/candidate-terms"
+import { qualifications } from "@/lib/marketplace/candidate-terms"
 import { indiaLocation, indiaStates } from "@/lib/marketplace/india-location"
 import IndiaLocationSelect from "./IndiaLocationSelect"
 import MaskedCandidate from "./MaskedCandidate"
 import ShareCandidate from "./ShareCandidate"
 import { surface } from "./WorkspaceUI"
 
-export type CandidateFilters = { candidate_state?: string; candidate_district?: string; qualification?: string; candidate_type?: string; skill?: string; after?: string }
+export type CandidateFilters = { candidate_state?: string; candidate_district?: string; qualification?: string; skill?: string; after?: string }
 
 const path = "/dashboard/gig-partner"
 const field = "min-h-11 min-w-0 rounded-lg border border-brand-borderLight bg-white px-3 text-sm"
 
-export default async function CandidateCatalog({ owner, filters }: { owner: string; filters: CandidateFilters }) {
+export default async function CandidateCatalog({ owner, filters, kind }: { owner: string; filters: CandidateFilters; kind: "job" | "intern" }) {
   const pair = indiaLocation(filters.candidate_state, filters.candidate_district)
   const state = indiaStates.some(region => region.state === filters.candidate_state) ? filters.candidate_state : ""
   const qualification = typeof filters.qualification === "string" && qualifications.includes(filters.qualification) ? filters.qualification : ""
-  const type = isCandidateType(filters.candidate_type) ? filters.candidate_type : ""
+  const type = kind === "intern" ? "internship" : "job"
+  const tab = kind === "intern" ? "intern-cvs" : "job-cvs"
   const skill = typeof filters.skill === "string" ? filters.skill.trim().slice(0, 60).replace(/[%_\\]/g, "") : ""
   let query = onboardingDb().from("marketplace_pitch_directory").select(maskedCandidateFields).neq("id", owner).order("id").limit(25)
   if (state) query = query.eq("home_state", state)
   if (pair) query = query.eq("home_district", pair.district)
   if (qualification) query = query.eq("highest_qualification", qualification)
-  if (type) query = query.in("candidate_type", type === "both" ? ["both"] : [type, "both"])
+  query = query.in("candidate_type", [type, "both"])
   if (skill) query = query.ilike("skills_search", "%" + skill + "%")
   if (uuid(filters.after)) query = query.gt("id", filters.after)
   const [{ data, error }, history] = await Promise.all([
@@ -33,20 +34,17 @@ export default async function CandidateCatalog({ owner, filters }: { owner: stri
       .eq("partner_id", owner).order("created_at", { ascending: false }).limit(20),
   ])
   const results = data?.slice(0, 24) ?? []
-  const next = new URLSearchParams({ tab: "candidates", candidate_state: state || "", candidate_district: pair?.district || "", qualification, candidate_type: type, skill })
+  const next = new URLSearchParams({ tab, candidate_state: state || "", candidate_district: pair?.district || "", qualification, skill })
   next.set("after", results.at(-1)?.id || "")
 
   return <section className="space-y-4">
-    <h2 className="text-xl font-bold">Share Candidates &amp; Interns</h2>
+    <h2 className="text-xl font-bold">{kind === "intern" ? "Share Intern CVs" : "Share Job CVs"}</h2>
     <form action={path} className={`${surface} space-y-3`}>
-      <input type="hidden" name="tab" value="candidates" />
+      <input type="hidden" name="tab" value={tab} />
       <IndiaLocationSelect initial={state ? { state, district: pair?.district } : null} stateName="candidate_state" districtName="candidate_district" required={false} />
-      <div className="grid gap-2 sm:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2">
         <select name="qualification" aria-label="Highest qualification" className={field} defaultValue={qualification}>
           <option value="">All qualifications</option>{qualifications.map(item => <option key={item}>{item}</option>)}
-        </select>
-        <select name="candidate_type" aria-label="Candidate type" className={field} defaultValue={type}>
-          <option value="">All opportunity types</option>{Object.entries(candidateTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
         <input name="skill" aria-label="Skill" placeholder="Search by skill" defaultValue={skill} maxLength={60} className={field} />
       </div>
@@ -57,7 +55,7 @@ export default async function CandidateCatalog({ owner, filters }: { owner: stri
         {results.map(profile => <article className={`${surface} space-y-4`} key={profile.id}>
           <MaskedCandidate profile={profile} />
           <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">75% Commission on eligible hires</span>
-          <ShareCandidate candidate={profile.id} />
+          <ShareCandidate candidate={profile.id} kind={kind} />
         </article>)}
       </div>}
     {data && data.length > 24 && <Link className="font-bold text-brand-indigo underline" href={path + "?" + next + "#work"}>Next candidates</Link>}

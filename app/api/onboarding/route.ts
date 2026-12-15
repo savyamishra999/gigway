@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   }
   if (operation === "switch") {
     if (!profile.unlocked_roles.includes(role) || !await complete(null)) return json({ error: "This role is unavailable." }, 409)
-    return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && next.startsWith("/candidate-pitch/")) ? next : dashboard(role) })
+    return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : dashboard(role) })
   }
   if (profile.unlocked_roles.includes(role)) return json({ error: "This role is already set up. Use Switch Role." }, 409)
 
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
     // A network failure can hide a committed write. Retain private files in that case.
     return json({ error: "Role save could not be confirmed. Reload before retrying." }, 503)
   }
-  return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && next.startsWith("/candidate-pitch/")) ? next : dashboard(role) + (role === "employer" ? "?post=1" : "") })
+  return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : dashboard(role) + (role === "employer" ? "?post=1" : "") })
 }
 
 function validWav(file: Buffer) {

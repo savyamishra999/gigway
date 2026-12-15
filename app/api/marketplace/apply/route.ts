@@ -1,4 +1,5 @@
 import { applicationViewer, uuid } from "@/lib/marketplace/applications"
+import { returningJobRef } from "@/lib/marketplace/returning-referral"
 import { randomUUID } from "node:crypto"
 
 export async function POST(request: Request) {
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null)
   const job = form?.get("job"), audio = form?.get("audio")
   if (!uuid(job)) return Response.json({ error: "Invalid job." }, { status: 400 })
-  const referral = form?.get("referral") || null
+  const referral = form?.get("referral") || await returningJobRef(job) || null
   if (referral !== null && (typeof referral !== "string" || !/^[a-f0-9]{24}$/.test(referral))) return Response.json({ error: "Invalid referral link." }, { status: 400 })
   let path: string | null = null
   const storage = viewer.db.storage.from("marketplace-application-audio")
