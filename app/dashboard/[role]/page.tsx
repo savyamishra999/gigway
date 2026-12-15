@@ -1,3 +1,4 @@
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import Link from "next/link"
 import { ArrowRight, BriefcaseBusiness, ClipboardList, GraduationCap, Link2, Package, Plus, Search, Sparkles, Users, Wallet } from "lucide-react"
 import { QuickAction, rupees, surface } from "@/components/marketplace/WorkspaceUI"
@@ -80,6 +81,9 @@ export default async function RoleDashboard({ params, searchParams }: {
     params.set("tab", key)
     return dashboard(role) + "?" + params + "#work"
   }
+  const showListingFilter = (role === "job_seeker" && (panel === "work" || panel === "internships")) ||
+    (role === "gig_partner" && (panel === "services" || panel === "jobs" || panel === "internships")) ||
+    (role === "consultant" && panel === "referrals")
   const db = onboardingDb()
   const [balance, earnings, deals] = await Promise.all([
     db.rpc("marketplace_wallet_balance", { p_owner: user.id }),
@@ -150,7 +154,7 @@ export default async function RoleDashboard({ params, searchParams }: {
       <section aria-label="Quick actions" className="grid grid-cols-2 gap-2.5">
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
       </section>
-      <div id="work" className="scroll-mt-40" />
+      <div id="work" className="scroll-mt-28">{showListingFilter && <MarketplaceModeSwitch />}</div>
 
       {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
         <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :

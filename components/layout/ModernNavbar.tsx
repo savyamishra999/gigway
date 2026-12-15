@@ -2,7 +2,6 @@
 
 import { MediaImage } from "@/components/ui/media-image";
 
-import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import SwitchRole from "@/components/onboarding/SwitchRole"
 import Image from "next/image"
 import Link from "next/link"
@@ -137,7 +136,6 @@ export default function ModernNavbar({ moment, scope, workspaceHref, workspaceNa
           <Link href="/signup" className="inline-flex min-h-11 items-center rounded-xl bg-brand-indigo px-3 text-sm font-bold text-white">Join GigWay</Link>
         </div>
       </div>
-      <MarketplaceModeSwitch />
     </header>
   )
 
@@ -223,7 +221,6 @@ export default function ModernNavbar({ moment, scope, workspaceHref, workspaceNa
           </div>
         </div>
 
-        {!toolsScreen && <MarketplaceModeSwitch />}
         {workspaceNavigation}
 
         {open && (

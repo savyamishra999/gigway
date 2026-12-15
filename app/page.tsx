@@ -1,3 +1,4 @@
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 export const metadata = { alternates: { canonical: "https://www.gigway.in/" } }
 import { createPublicClient } from "@/lib/supabase/public"
 import { Suspense } from "react"
@@ -54,6 +55,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <Suspense fallback={<SectionLoading label="Loading community stats..." />}><LandingData kind="stats" /></Suspense>
     <ProfessionalIdentity />
     <WhatYouCanDo query={listingQueryParams(filter).toString()} />
+    <div className="mx-auto max-w-7xl px-4 sm:px-6"><MarketplaceModeSwitch /></div>
     <Suspense fallback={<SectionLoading label="Loading opportunities..." />}><LandingData key={listingQueryParams(filter).toString()} kind="opportunities" filter={filter} /></Suspense>
     <Suspense fallback={<SectionLoading label="Loading professionals..." />}><FeaturedFreelancers /></Suspense>
     <Suspense fallback={<SectionLoading label="Loading Workplaces..." />}><OrganizationsPreview /></Suspense>

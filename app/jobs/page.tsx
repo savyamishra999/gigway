@@ -1,3 +1,4 @@
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import { filterListings, listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
 import { listingFilter } from "@/lib/marketplace/filter-server"
 import { readSetup } from "@/lib/onboarding/server"
@@ -108,6 +109,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <Link href={"/jobs?" + query} aria-current={listingType === "job" ? "page" : undefined} className="rounded-lg border bg-white px-4 py-2 font-bold text-brand-indigo">Jobs</Link>
           <Link href={"/jobs?type=internship&" + query} aria-current={listingType === "internship" ? "page" : undefined} className="rounded-lg border bg-white px-4 py-2 font-bold text-brand-indigo">Internships</Link>
         </nav>
+        <div className="mb-6"><MarketplaceModeSwitch /></div>
         {ad && <BannerAd ad={ad} className="mb-6" />}
         <JobsClient key={listingType + query} filter={filter} listingType={listingType}
           initialJobs={(initialJobs ?? []).slice(0, 50)} initialHasMore={(initialJobs ?? []).length > 50}

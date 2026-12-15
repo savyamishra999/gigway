@@ -1,3 +1,4 @@
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import { filterListings, listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
 import { listingFilter } from "@/lib/marketplace/filter-server"
 import { readSetup } from "@/lib/onboarding/server"
@@ -79,6 +80,7 @@ export default async function GigsPage({ searchParams }: { searchParams: Promise
       </div>
 
       <div className="container mx-auto px-4 py-8 max-w-6xl">
+        <div className="mb-6"><MarketplaceModeSwitch /></div>
         {ad && <BannerAd ad={ad} className="mb-6" />}
         <GigsClient key={listingQueryParams(filter).toString()} filter={filter} initialGigs={(initialGigs ?? []).slice(0, 50)} initialHasMore={(initialGigs ?? []).length > 50} />
       </div>

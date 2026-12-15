@@ -84,7 +84,7 @@ function MarketplaceModeControls() {
     router.push(`${url.pathname}${url.search}${url.hash}`, { scroll: false })
   }
   const option = "flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline-indigo-600 sm:text-sm"
-  return <div className="flex h-12 items-center justify-center bg-white/95 px-3">
+  return <div className="flex min-w-0 items-center">
     <div role="group" aria-label="Marketplace mode" className="flex max-w-full items-center rounded-full bg-slate-100 p-0.5">
       <button type="button" aria-pressed={mode === "online"} onClick={() => choose("online")}
         className={`${option} shrink-0 ${mode === "online" ? "bg-indigo-600 text-white" : "text-slate-700 hover:bg-white"}`}>
