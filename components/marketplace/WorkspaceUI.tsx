@@ -33,7 +33,7 @@ export function QuickAction({ href, title, detail, icon, tone = 0 }: {
 
 export function SegmentedLinks({ label, items }: { label: string; items: { href: string; text: string; active: boolean }[] }) {
   return <nav aria-label={label} className="flex min-w-0 gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm [scrollbar-width:thin]">
-    {items.map(item => <Link key={item.href} href={item.href} scroll={false} aria-current={item.active ? "page" : undefined}
+    {items.map(item => <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
       className={`inline-flex min-h-10 shrink-0 items-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-indigo-600 ${item.active ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"}`}>
       {item.text}
     </Link>)}

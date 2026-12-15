@@ -8,7 +8,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, BriefcaseBusiness, Building2, Compass, CirclePlus, Home, LifeBuoy, Menu, MessageSquare, Package, Plus, Search, Sparkles, UserRound, UsersRound, Wallet, Share2, X } from "lucide-react"
+import { ArrowLeft, Bell, BriefcaseBusiness, Building2, Compass, CirclePlus, Home, LifeBuoy, Menu, MessageSquare, Package, Plus, Search, Sparkles, UserRound, UsersRound, Wallet, Share2, X } from "lucide-react"
 import { authenticatedRootDestination, loginHref } from "@/lib/auth/return-to"
 import { ActivityBadge } from "@/components/notifications/ActivityProvider"
 import { withDeadline } from "@/lib/async"
@@ -51,12 +51,13 @@ export function isMobileTabActive(pathname: string, href: string) {
   return within(href)
 }
 
-export default function ModernNavbar({ moment, scope }: { moment: Moment | null; scope?: "site" | "landing" | "auth" | "workspace" }) {
+export default function ModernNavbar({ moment, scope, workspaceHref, workspaceNavigation }: { moment: Moment | null; scope?: "site" | "landing" | "auth" | "workspace" | "tools"; workspaceHref?: string; workspaceNavigation?: React.ReactNode }) {
   const supabase = createClient()
   const pathname = usePathname()
   const focusedGlimpsCreator = pathname === "/social/glimps/create"
   const adminExperience = pathname === "/admin" || pathname.startsWith("/admin/")
-  const dashboardScreen = pathname === "/dashboard" || pathname.startsWith("/dashboard/")
+  const toolsScreen = pathname === "/tools" || pathname.startsWith("/tools/")
+  const dashboardScreen = scope === "tools" || pathname === "/dashboard" || pathname.startsWith("/dashboard/")
   const router = useRouter()
   const { user, profile } = useAuthUi()
   const [open, setOpen] = useState(false)
@@ -116,7 +117,7 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
   }
 
   if (adminExperience || pathname === "/onboarding" || pathname.startsWith("/onboarding/")) return null
-  if (scope === "site" && (dashboardScreen || pathname === "/" || isIsolatedAuthScreen(pathname))) return null
+  if (scope === "site" && (dashboardScreen || toolsScreen || pathname === "/" || isIsolatedAuthScreen(pathname))) return null
   if (scope === "auth" || isIsolatedAuthScreen(pathname)) return (
     <header className="border-b border-brand-borderLight bg-white">
       <div className="mx-auto flex h-16 max-w-2xl items-center justify-between px-4">
@@ -140,7 +141,7 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
     </header>
   )
 
-  const dashboardHref = balance?.dashboard || "/dashboard"
+  const dashboardHref = workspaceHref || balance?.dashboard || "/dashboard"
   const dashboardTabs = [
     { href: dashboardHref, label: "Home", icon: Home },
     { href: dashboardHref + "#work", label: "Work / Gigs", icon: BriefcaseBusiness },
@@ -154,6 +155,9 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
           <Link prefetch={false} href="/" className="shrink-0">
             <Image src="/logo.png" alt="GigWay" width={120} height={40} className="h-auto w-16 sm:h-10 sm:w-auto" />
           </Link>
+          {toolsScreen && workspaceHref && <Link href={workspaceHref} className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-xs font-bold text-indigo-700 sm:px-2 sm:text-sm">
+            <ArrowLeft className="size-4" aria-hidden="true" />Back to Dashboard
+          </Link>}
           {!dashboardScreen && <MomentHeader moment={moment} />}
 
           <nav className={dashboardScreen ? "hidden" : "hidden lg:flex items-center gap-1"}>
@@ -183,7 +187,7 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
             {user ? (
               <>
                 <SwitchRole key={user.id} userId={user.id} />
-                {dashboardScreen && <Link href="/dashboard/wallet" className="min-w-0 rounded-full bg-emerald-50 px-2.5 py-1 text-center text-xs font-bold text-emerald-800">
+                {dashboardScreen && !toolsScreen && <Link href="/dashboard/wallet" className="min-w-0 rounded-full bg-emerald-50 px-2.5 py-1 text-center text-xs font-bold text-emerald-800">
                   <span className="block text-[10px]">Available</span>
                   <span className="block truncate">{balance ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(balance.available / 100) : "—"}</span>
                 </Link>}
@@ -219,7 +223,8 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
           </div>
         </div>
 
-        <MarketplaceModeSwitch />
+        {!toolsScreen && <MarketplaceModeSwitch />}
+        {workspaceNavigation}
 
         {open && (
           <div id="account-menu" className="max-h-[calc(100dvh-9rem)] overflow-y-auto border-t border-brand-borderLight bg-white px-4 py-3 lg:absolute lg:right-4 lg:top-14 lg:w-72 lg:rounded-xl lg:border lg:shadow-elevated">
