@@ -1,7 +1,7 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
-import { BriefcaseBusiness, Search, Store, UsersRound } from "lucide-react"
+import { BriefcaseBusiness, Search, Store, UsersRound, X } from "lucide-react"
 import { categories, channels, jobCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
@@ -41,6 +41,27 @@ export function Input({ label, ...props }: React.ComponentProps<"input"> & { lab
   return <label className="block space-y-1 font-semibold">{label}<input className={field} maxLength={100} required {...props} /></label>
 }
 
+function OptionalAudioIntro() {
+  const input = useRef<HTMLInputElement>(null)
+  const [selected, setSelected] = useState(false)
+
+  return <div className="space-y-1">
+    <label htmlFor="private-audio-intro" className="block font-semibold">Private audio intro (optional, PCM WAV, up to 30 seconds)</label>
+    <div className="flex items-center gap-2">
+      <input ref={input} id="private-audio-intro" name="audio" type="file" accept=".wav,audio/wav"
+        className={field} onChange={event => setSelected(Boolean(event.currentTarget.files?.length))} />
+      {selected && <button type="button" aria-label="Remove selected audio intro" title="Remove selected audio intro"
+        className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 focus-visible:outline-indigo-600"
+        onClick={() => {
+          if (!input.current) return
+          input.current.value = ""
+          setSelected(false)
+          input.current.focus()
+        }}><X className="size-5" aria-hidden="true" /></button>}
+    </div>
+  </div>
+}
+
 function Choice({ name, label, options, onChange }: { name: string; label: string; options: string[]; onChange?: (value: string) => void }) {
   return <label className="block space-y-1 font-semibold">{label}
     <select name={name} className={field} required defaultValue="" onChange={event => onChange?.(event.target.value)}>
@@ -71,7 +92,7 @@ export function RoleFields({ role, location }: { role: Role; location?: IndiaLoc
       <IndiaLocationSelect initial={location} stateName="preferred_state" districtName="preferred_district" />
       <Choice name="category" label="Job category" options={jobCategories} />
       <Input name="resume" label="Private resume (PDF, up to 3 MB)" type="file" accept="application/pdf,.pdf" />
-      <Input name="audio" label="Private audio intro (optional, PCM WAV, up to 30 seconds)" type="file" accept=".wav,audio/wav" required={false} />
+      <OptionalAudioIntro />
     </>
     case "gig_partner": return <>
       <fieldset className="space-y-3"><legend className="font-bold">Promotion channels</legend>
