@@ -74,10 +74,12 @@ export async function POST(request: Request) {
     if (!["Company", "Individual"].includes(entity) || business.length > 100 || (entity === "Company" && !business) || !validText(industry)) return invalid()
     metadata = { entity, business, industry }
   } else if (role === "freelancer") {
-    const category = value("category"), mode = value("mode"), rate = Number(value("rate"))
+    const selectedCategory = value("category"), mode = value("mode"), rate = Number(value("rate"))
+    const category = selectedCategory === "Other" ? value("custom_category") : selectedCategory
     const location = indiaLocation(value("preferred_state"), value("preferred_district"))
     const skills = [...new Set(value("skills").split(",").map(skill => skill.trim()).filter(Boolean))]
-    if (!location || !categories.includes(category) || !workModes.includes(mode) || !skills.length || skills.length > 5 || !skills.every(validText) || !Number.isSafeInteger(rate) || rate < 1 || rate > 10_000_000) return invalid()
+    if (selectedCategory === "Other" && !validText(category)) return json({ error: "Enter a primary category of up to 100 characters." }, 400)
+    if (!location || !categories.includes(selectedCategory) || !workModes.includes(mode) || !skills.length || skills.length > 5 || !skills.every(validText) || !Number.isSafeInteger(rate) || rate < 1 || rate > 10_000_000) return invalid()
     metadata = { category, mode, rate, skills, ...location }
   } else if (role === "consultant") {
     const agency = value("agency"), specialization = value("specialization"), teamSize = Number(value("team_size"))

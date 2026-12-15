@@ -11,7 +11,16 @@ export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && Object.prototype.hasOwnProperty.call(roles, value)
 export const dashboard = (role: Role) => "/dashboard/" + roles[role].slug
 export const workModes = ["Online/Remote", "Local City Jobs"]
-export const categories = ["Tech & Web", "Design & Video", "Writing & Editing", "Sales & Marketing", "Data & Back-Office"]
+export const categories = [
+  "Tech & Web", "Design & Video", "Writing & Editing", "Sales & Marketing", "Data & Back-Office",
+  "AI & Automation", "Mobile App Development", "E-commerce", "IT Support & Cloud",
+  "Software Testing", "Graphic Design & Branding", "UI/UX Design", "Animation & Motion Graphics",
+  "Photography & Videography", "Music & Audio Production", "Voiceover & Dubbing",
+  "Translation & Localization", "SEO & Paid Advertising", "Social Media Management",
+  "Lead Generation", "Virtual Assistance", "Customer Support", "Data Analytics",
+  "Accounting & Bookkeeping", "HR & Recruitment", "Business Consulting",
+  "Education & Tutoring", "Architecture & CAD", "Event Planning", "Other",
+]
 export const channels = ["WhatsApp", "Instagram", "Local Network"]
 export const jobCategories = ["Showroom Sales", "Office Staff", "Developer", "Telecaller", "Other"]
 export const jobSeekerCategories = [

@@ -74,6 +74,7 @@ function Choice({ name, label, options, onChange }: { name: string; label: strin
 export function RoleFields({ role, location }: { role: Role; location?: IndiaLocation | null }) {
   const [entity, setEntity] = useState("")
   const [jobCategory, setJobCategory] = useState("")
+  const [freelanceCategory, setFreelanceCategory] = useState("")
   switch (role) {
     case "employer": return <>
       <Choice name="entity" label="Entity type" options={["Company", "Individual"]} onChange={setEntity} />
@@ -81,7 +82,8 @@ export function RoleFields({ role, location }: { role: Role; location?: IndiaLoc
       <Input name="industry" label="Industry" />
     </>
     case "freelancer": return <>
-      <Choice name="category" label="Primary category" options={categories} />
+      <Choice name="category" label="Primary category" options={categories} onChange={setFreelanceCategory} />
+      {freelanceCategory === "Other" && <Input name="custom_category" label="Enter your primary category" placeholder="e.g. Podcast Editing" />}
       <Input name="skills" label="Top skills (up to five, separated by commas)" maxLength={500} />
       <Choice name="mode" label="Work mode" options={workModes} />
       <IndiaLocationSelect initial={location} stateName="preferred_state" districtName="preferred_district" />
