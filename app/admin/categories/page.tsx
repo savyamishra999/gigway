@@ -16,14 +16,14 @@ export default async function AdminCategories() {
     })
     return { table, error, suggestions }
   }))
-  return <section className="mx-auto max-w-5xl space-y-5 p-4 text-white sm:p-6">
-    <h1 className="text-h2 font-extrabold">Category keyword tagger</h1>
-    <p className="text-sm text-slate-300">Review keyword matches such as Proofreader → Writing and Full Stack → Tech before changing a listing.</p>
+  return <section className="mx-auto max-w-5xl space-y-5 p-4 text-slate-900 sm:p-6">
+    <h1 className="text-xl font-bold">Category keyword tagger</h1>
+    <p className="text-sm text-slate-600">Review keyword matches such as Proofreader → Writing and Full Stack → Tech before changing a listing.</p>
     <div className="grid gap-5 lg:grid-cols-2">
       {groups.map(({ table, error, suggestions }) => <section key={table} className="min-w-0 space-y-3">
         <h2 className="text-lg font-bold">{table === "jobs" ? "Jobs" : "Services"}</h2>
-        {error ? <p role="alert">Could not load suggestions.</p> : !suggestions.length ? <p>No category changes suggested.</p> : suggestions.map(row => <article key={row.id} className="space-y-2 rounded-xl border border-slate-700 p-4 break-words">
-          <Link href={`/${table}/${row.id}`} className="font-semibold text-indigo-300 underline">{row.title}</Link>
+        {error ? <p role="alert">Could not load suggestions.</p> : !suggestions.length ? <p>No category changes suggested.</p> : suggestions.map(row => <article key={row.id} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm break-words">
+          <Link href={`/${table}/${row.id}`} className="font-semibold text-indigo-700 underline">{row.title}</Link>
           <p>{row.category || "Uncategorized"} → {row.suggestion.label}</p>
           <WalletForm endpoint="/api/admin/categories" label="Apply category">
             <input type="hidden" name="table" value={table} />

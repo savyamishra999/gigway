@@ -51,28 +51,28 @@ export default function AdminGigsClient({ initial }: { initial: GigRow[] }) {
   return (
     <>
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1E1E2E] border border-[#334155] text-white text-sm px-5 py-3 rounded-xl shadow-xl z-50">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-100 border border-[#334155] text-slate-900 text-sm px-5 py-3 rounded-xl shadow-xl z-50">
           {toast}
         </div>
       )}
 
       {target && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl p-6 w-full max-w-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 w-full max-w-sm">
             <div className="flex items-start justify-between mb-4">
-              <h3 className="text-white font-black">Delete gig permanently?</h3>
-              <button onClick={() => setTarget(null)} className="text-[#6B7280] hover:text-white">
+              <h3 className="text-slate-900 font-black">Delete gig permanently?</h3>
+              <button onClick={() => setTarget(null)} className="text-slate-600 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-5 text-sm">
               <p className="font-bold text-red-400 truncate">{target.title}</p>
-              <p className="text-red-300/70 text-xs mt-1">By {target.seller_name || target.seller_email || "Unknown"}</p>
-              <p className="text-red-300 text-xs mt-2">Permanently deletes this gig. Cannot be undone.</p>
+              <p className="text-red-700/70 text-xs mt-1">By {target.seller_name || target.seller_email || "Unknown"}</p>
+              <p className="text-red-700 text-xs mt-2">Permanently deletes this gig. Cannot be undone.</p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setTarget(null)}
-                className="flex-1 py-2.5 border border-[#334155] text-[#6B7280] rounded-xl text-sm hover:text-white hover:border-[#475569] transition-colors">
+                className="flex-1 py-2.5 border border-[#334155] text-slate-600 rounded-xl text-sm hover:text-white hover:border-[#475569] transition-colors">
                 Cancel
               </button>
               <button onClick={confirmDelete} disabled={deleting}
@@ -84,46 +84,46 @@ export default function AdminGigsClient({ initial }: { initial: GigRow[] }) {
         </div>
       )}
 
-      <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {gigs.length === 0 ? (
           <div className="flex flex-col items-center py-16 gap-3">
-            <FileText className="h-8 w-8 text-[#475569]" />
-            <p className="text-[#475569] text-sm">No gigs posted yet</p>
+            <FileText className="h-8 w-8 text-slate-600" />
+            <p className="text-slate-600 text-sm">No gigs posted yet</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#1E1E2E]">
-                  <th className="text-left text-[#6B7280] font-semibold px-5 py-3 text-xs uppercase tracking-wide">Title</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden sm:table-cell">Seller</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide">Price</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden md:table-cell">Category</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden lg:table-cell">Date</th>
-                  <th className="text-right text-[#6B7280] font-semibold px-5 py-3 text-xs uppercase tracking-wide">Actions</th>
+                <tr className="border-b border-slate-200">
+                  <th className="text-left text-slate-600 font-semibold px-5 py-3 text-xs uppercase tracking-wide">Title</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden sm:table-cell">Seller</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide">Price</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden md:table-cell">Category</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden lg:table-cell">Date</th>
+                  <th className="text-right text-slate-600 font-semibold px-5 py-3 text-xs uppercase tracking-wide">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E1E2E]">
+              <tbody className="divide-y divide-slate-200">
                 {gigs.map(g => (
-                  <tr key={g.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={g.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-5 py-3">
-                      <p className="text-white font-medium truncate max-w-[160px]">{g.title}</p>
-                      <p className="text-[#475569] text-xs sm:hidden">{g.seller_name || g.seller_email || "—"}</p>
+                      <p className="text-slate-900 font-medium truncate max-w-[160px]">{g.title}</p>
+                      <p className="text-slate-600 text-xs sm:hidden">{g.seller_name || g.seller_email || "—"}</p>
                     </td>
                     <td className="px-3 py-3 hidden sm:table-cell">
-                      <p className="text-[#94A3B8] text-xs truncate max-w-[140px]">{g.seller_name || g.seller_email || "—"}</p>
+                      <p className="text-slate-700 text-xs truncate max-w-[140px]">{g.seller_name || g.seller_email || "—"}</p>
                     </td>
                     <td className="px-3 py-3 text-[#4ADE80] font-semibold text-xs">
                       {g.price ? `₹${g.price.toLocaleString()}` : "—"}
                     </td>
-                    <td className="px-3 py-3 text-[#94A3B8] text-xs hidden md:table-cell capitalize">
+                    <td className="px-3 py-3 text-slate-700 text-xs hidden md:table-cell capitalize">
                       {g.category || "—"}
                     </td>
-                    <td className="px-3 py-3 text-[#6B7280] text-xs hidden lg:table-cell">{fmt(g.created_at)}</td>
+                    <td className="px-3 py-3 text-slate-600 text-xs hidden lg:table-cell">{fmt(g.created_at)}</td>
                     <td className="px-5 py-3">
                       <div className="flex items-center justify-end gap-2">
                         <a href={`/gigs/${g.id}`} target="_blank" rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-3 py-1.5 bg-[#1E1E2E] hover:bg-[#334155] text-[#94A3B8] hover:text-white text-xs rounded-lg transition-colors">
+                          className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-white text-xs rounded-lg transition-colors">
                           <ExternalLink className="h-3 w-3" />
                           <span className="hidden sm:inline">View</span>
                         </a>

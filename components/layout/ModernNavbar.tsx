@@ -8,7 +8,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, BriefcaseBusiness, Building2, Compass, CirclePlus, Home, LifeBuoy, Menu, MessageSquare, Package, Plus, Search, Sparkles, UserRound, UsersRound, X } from "lucide-react"
+import { Bell, BriefcaseBusiness, Building2, Compass, CirclePlus, Home, LifeBuoy, Menu, MessageSquare, Package, Plus, Search, Sparkles, UserRound, UsersRound, Wallet, Share2, X } from "lucide-react"
 import { authenticatedRootDestination, loginHref } from "@/lib/auth/return-to"
 import { ActivityBadge } from "@/components/notifications/ActivityProvider"
 import { withDeadline } from "@/lib/async"
@@ -141,10 +141,16 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
   )
 
   const dashboardHref = balance?.dashboard || "/dashboard"
+  const dashboardTabs = [
+    { href: dashboardHref, label: "Home", icon: Home },
+    { href: dashboardHref + "#work", label: "Work / Gigs", icon: BriefcaseBusiness },
+    { href: dashboardHref.endsWith("/gig-partner") ? dashboardHref + "?tab=links#work" : "/partners", label: "Share & Earn", icon: Share2 },
+    { href: "/dashboard/wallet", label: "Wallet", icon: Wallet },
+  ]
   return (
     <>
       <header className={`sticky top-0 z-50 border-b border-brand-borderLight bg-white/95 backdrop-blur-xl ${focusedGlimpsCreator ? "max-lg:hidden" : ""}`}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-1 px-2 sm:gap-4 sm:px-4">
+        <div className={`mx-auto flex max-w-7xl items-center gap-1 px-3 sm:gap-4 sm:px-4 ${dashboardScreen ? "h-14" : "h-16"}`}>
           <Link prefetch={false} href="/" className="shrink-0">
             <Image src="/logo.png" alt="GigWay" width={120} height={40} className="h-auto w-16 sm:h-10 sm:w-auto" />
           </Link>
@@ -177,7 +183,7 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
             {user ? (
               <>
                 <SwitchRole key={user.id} userId={user.id} />
-                {dashboardScreen && <Link href="/dashboard/wallet" className="min-w-0 rounded-full bg-brand-ivory px-2 py-1 text-center text-xs font-bold text-brand-indigo">
+                {dashboardScreen && <Link href="/dashboard/wallet" className="min-w-0 rounded-full bg-emerald-50 px-2.5 py-1 text-center text-xs font-bold text-emerald-800">
                   <span className="block text-[10px]">Available</span>
                   <span className="block truncate">{balance ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(balance.available / 100) : "—"}</span>
                 </Link>}
@@ -259,9 +265,9 @@ export default function ModernNavbar({ moment, scope }: { moment: Moment | null;
         )}
       </header>
 
-      {user && dashboardScreen && <nav aria-label="Dashboard navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-white pb-[env(safe-area-inset-bottom)] text-center text-xs font-bold lg:hidden">
-        {[[dashboardHref, "Home"], [dashboardHref + "#work", "Work / Gigs"], [dashboardHref + "#share", "Share & Earn"], ["/dashboard/wallet", "Wallet"]].map(([href, label]) =>
-          <Link key={label} className="flex min-h-14 items-center justify-center px-1 text-brand-midnight" href={href}>{label}</Link>)}
+      {user && dashboardScreen && <nav aria-label="Dashboard navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] text-center text-[10px] font-bold shadow-lg backdrop-blur lg:hidden">
+        {dashboardTabs.map(({ href, label, icon: Icon }, index) =>
+          <Link key={label} className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 ${(index === 0 && pathname === dashboardHref) || (index === 3 && pathname === href) ? "text-indigo-700" : "text-slate-600"}`} href={href}><Icon className="size-5" aria-hidden="true" />{label}</Link>)}
       </nav>}
       {user && !dashboardScreen && (
         <nav aria-label="Mobile navigation" data-mobile-navigation className={`fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-brand-borderLight bg-white px-1 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-12px_rgba(15,23,42,.18)] lg:hidden ${focusedGlimpsCreator || adminExperience ? "hidden" : ""}`}>

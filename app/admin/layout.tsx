@@ -15,7 +15,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!ADMIN_EMAILS.includes((user.email ?? "").toLowerCase())) redirect("/dashboard")
 
   return (
-    <div className="grid min-h-screen content-start bg-[#0A0A0F] md:grid-cols-[14rem_minmax(0,1fr)] md:content-stretch">
+    <div className="grid min-h-screen content-start bg-slate-50 md:grid-cols-[14rem_minmax(0,1fr)] md:content-stretch">
       <AdminSidebar />
       <div className="min-w-0">
         {children}

@@ -12,13 +12,13 @@ export default async function AdminPayouts() {
     db.from("payout_requests").select("id,amount_paise,utr_number,paid_at").eq("status","completed")
       .order("paid_at",{ascending:false}).limit(30),
   ])
-  return <section className="min-w-0 space-y-4 break-words p-4 text-white sm:p-5"><h1 className="text-h2 font-extrabold">Pending payouts</h1>
+  return <section className="min-w-0 space-y-4 break-words p-4 text-slate-900 sm:p-5"><h1 className="text-xl font-bold">Pending payouts</h1>
     <WalletForm endpoint="/api/admin/payouts" label="Release Eligible Holds Now">
       <input type="hidden" name="action" value="release-holds" />
     </WalletForm>
     {result.error ? <p role="alert">Could not load payouts.</p> : !result.data.length ? <p>No pending payouts.</p> : result.data.map(item=>{
       const profile=Array.isArray(item.profiles)?item.profiles[0]:item.profiles
-      return <article key={item.id} className="space-y-3 rounded-xl border border-slate-700 p-4">
+      return <article key={item.id} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="font-bold">{profile?.full_name || "Member"} · ₹{(Number(item.amount_paise)/100).toLocaleString("en-IN")}</h2>
         {item.upi_id && <p>{item.upi_id}</p>}
         {item.qr_code_url && <a href={"/api/admin/payouts/"+item.id+"/qr"} target="_blank" rel="noreferrer"><img src={"/api/admin/payouts/"+item.id+"/qr"} alt="Open payout QR at full size" className="h-32 w-32 max-w-full object-contain"/></a>}
@@ -30,9 +30,9 @@ export default async function AdminPayouts() {
     })}
     <h2 className="text-lg font-bold">Recent completed payouts</h2>
     {history.error ? <p role="alert">Could not load payout history.</p> : !history.data.length ? <p>No completed payouts.</p> : <ul className="space-y-2">
-      {history.data.map(item => <li key={item.id} className="rounded-lg border border-slate-700 p-3">
+      {history.data.map(item => <li key={item.id} className="rounded-lg border border-slate-200 p-3">
         ₹{(Number(item.amount_paise) / 100).toLocaleString("en-IN")} · UTR {item.utr_number}
-        {item.paid_at && <span className="block text-sm text-slate-400">{new Date(item.paid_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>}
+        {item.paid_at && <span className="block text-sm text-slate-600">{new Date(item.paid_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</span>}
       </li>)}
     </ul>}
   </section>

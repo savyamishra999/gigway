@@ -13,7 +13,7 @@ export default async function SetupRolePage({ params, searchParams }: { params: 
   if (!profile?.mobile_number || !profile.city) redirect(withOpportunity("/onboarding/profile", next))
   const unlocked = profile.unlocked_roles.includes(role)
   return <>
-    <h1 className="mb-5 text-h2 font-extrabold">{roles[role].title} setup</h1>
+    <h1 className="mb-4 text-xl font-bold">{roles[role].title} setup</h1>
     <SetupForm role={role} operation={unlocked ? "switch" : "setup"}>
       <input type="hidden" name="next" value={next} />
       {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}

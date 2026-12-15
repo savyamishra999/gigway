@@ -7,7 +7,7 @@ import { opportunityReturn } from "@/lib/onboarding/opportunity-return"
 export default async function ProfileStep({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { user, profile } = await setupViewer()
   return <>
-    <h1 className="mb-5 text-h2 font-extrabold">Set up your profile</h1>
+    <h1 className="mb-4 text-xl font-bold">Set up your profile</h1>
     <SetupForm operation="profile">
       <input type="hidden" name="next" value={opportunityReturn((await searchParams).next)} />
       <Input label="Full name" name="full_name" autoComplete="name" defaultValue={profile?.full_name || user.user_metadata?.full_name || ""} />

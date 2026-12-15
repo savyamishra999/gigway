@@ -7,5 +7,5 @@ export default async function SelectRolePage({ searchParams }: { searchParams: P
   const { profile } = await setupViewer()
   const next = opportunityReturn((await searchParams).next)
   if (!profile?.mobile_number || !profile.city) redirect(withOpportunity("/onboarding/profile", next))
-  return <><h1 className="mb-6 text-h2 font-extrabold">How do you want to use GigWay?</h1><RoleCards next={next} /></>
+  return <><h1 className="mb-4 text-xl font-bold">How do you want to use GigWay?</h1><RoleCards next={next} /></>
 }

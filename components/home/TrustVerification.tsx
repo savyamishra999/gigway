@@ -16,11 +16,11 @@ export default async function TrustVerification() {
     .eq("is_verified", true)
 
   return (
-    <section className="bg-white py-20 sm:py-28">
+    <section className="bg-white py-8 sm:py-12">
       <div className="container mx-auto max-w-7xl px-4">
-        <div className="text-center max-w-2xl mx-auto mb-14">
+        <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
           <p className="text-brand-indigo font-bold text-body-sm uppercase tracking-widest mb-3">Trust &amp; Verification</p>
-          <h2 className="text-h2 font-extrabold text-brand-midnight mb-4">Build trust with a verified professional identity</h2>
+          <h2 className="text-xl font-bold sm:text-2xl text-brand-midnight mb-4">Build trust with a verified professional identity</h2>
           <p className="text-body-lg text-brand-slate">
             Verification tells the people you work with that you are who you say you are —
             reviewed once, shown everywhere on your profile.
@@ -30,12 +30,12 @@ export default async function TrustVerification() {
           )}
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        <div className="grid sm:grid-cols-3 gap-3 max-w-4xl mx-auto">
           {POINTS.map(point => {
             const Icon = point.icon
             return (
-              <div key={point.title} className="bg-brand-ivory border border-brand-borderLight rounded-card p-6 text-center">
-                <div className="w-11 h-11 rounded-xl bg-brand-indigo/10 flex items-center justify-center mx-auto mb-4">
+              <div key={point.title} className="bg-white border border-slate-200 rounded-2xl p-4 text-left shadow-sm">
+                <div className="w-11 h-11 rounded-xl bg-brand-indigo/10 flex items-center justify-center mb-3">
                   <Icon className="h-5 w-5 text-brand-indigo" />
                 </div>
                 <p className="font-bold text-brand-midnight text-body-sm mb-1.5">{point.title}</p>

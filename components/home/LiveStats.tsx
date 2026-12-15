@@ -16,12 +16,12 @@ export default function LiveStats({ professionals, services, jobs, internships, 
   ]
 
   return (
-    <section className="bg-white border-y border-brand-borderLight">
+    <section className="bg-white border-y border-slate-200">
       <div className="container mx-auto max-w-7xl px-4 py-10">
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-5">
           {stats.map(stat => (
             <div key={stat.label} className="text-center">
-              <p className="text-h2 font-extrabold text-brand-midnight">{stat.value.toLocaleString("en-IN")}</p>
+              <p className="text-xl font-bold sm:text-2xl text-brand-midnight">{stat.value.toLocaleString("en-IN")}</p>
               <p className="text-brand-slate text-body-sm mt-1">{stat.label}</p>
             </div>
           ))}

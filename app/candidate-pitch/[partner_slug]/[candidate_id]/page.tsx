@@ -51,7 +51,7 @@ export default async function CandidatePitchPage({ params }: { params: Promise<{
     {eligibleEmployer && <section className="space-y-3 rounded-xl border bg-white p-4 text-brand-midnight">
       <h2 className="text-lg font-bold">Hire / Schedule Interview</h2>
       <p className="text-sm">Send an interview request for one of your listings. If the candidate accepts and later joins, mark them Joined in your Employer dashboard and pay the hiring fee through Razorpay.</p>
-      {sent.size > 0 && <Link href="/dashboard/employer#interviews" className="block font-bold text-brand-indigo underline">View interview requests</Link>}
+      {sent.size > 0 && <Link href="/dashboard/employer?tab=interviews#work" className="block font-bold text-brand-indigo underline">View interview requests</Link>}
       {requests?.data?.map(invite => {
         const application = Array.isArray(invite.application) ? invite.application[0] : invite.application
         const job = Array.isArray(invite.jobs) ? invite.jobs[0] : invite.jobs

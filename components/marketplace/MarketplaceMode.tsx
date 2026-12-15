@@ -1,6 +1,7 @@
 "use client"
 
-import { createContext, Suspense, useContext, useEffect, useState } from "react"
+import { createContext, Suspense, useContext, useEffect, useRef, useState } from "react"
+import { Globe2, MapPin, Pencil, X } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useAuthUi } from "@/components/layout/AuthUiProvider"
 import IndiaLocationSelect from "./IndiaLocationSelect"
@@ -43,6 +44,7 @@ function MarketplaceModeControls() {
   const router = useRouter()
   const params = useSearchParams()
   const { user } = useAuthUi()
+  const sheet = useRef<HTMLDialogElement>(null)
   const [profileLocation, setProfileLocation] = useState<{ owner: string; location: IndiaLocation | null }>({ owner: "", location: null })
   useEffect(() => {
     if (!user?.id) return
@@ -81,22 +83,37 @@ function MarketplaceModeControls() {
     setMode(next)
     router.push(`${url.pathname}${url.search}${url.hash}`, { scroll: false })
   }
-  return <div className="border-t border-brand-borderLight px-2 py-2">
-    <div role="group" aria-label="Marketplace mode" className="mx-auto grid max-w-lg grid-cols-2 gap-1 rounded-xl bg-brand-ivory p-1">
-      {([{ value: "online", label: pathname.startsWith("/dashboard") ? "🌐 Online" : "🌐 Online Freelance" }, { value: "local", label: location ? "📍 Local City: " + location.district : "📍 Local City" }] as const).map(item =>
-        <button key={item.value} type="button" aria-pressed={mode === item.value} onClick={() => choose(item.value)}
-          className={`min-h-11 break-words rounded-lg px-2 py-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-indigo sm:text-sm ${mode === item.value ? "bg-brand-indigo text-white shadow-soft" : "text-brand-slate hover:bg-white"}`}>
-          {item.label}
-        </button>)}
+  const option = "flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline-indigo-600 sm:text-sm"
+  return <div className="flex h-12 items-center justify-center bg-white/95 px-3">
+    <div role="group" aria-label="Marketplace mode" className="flex max-w-full items-center rounded-full bg-slate-100 p-0.5">
+      <button type="button" aria-pressed={mode === "online"} onClick={() => choose("online")}
+        className={`${option} shrink-0 ${mode === "online" ? "bg-indigo-600 text-white" : "text-slate-700 hover:bg-white"}`}>
+        <Globe2 className="size-4" aria-hidden="true" />{pathname.startsWith("/dashboard") ? "Online" : "Online Freelance"}
+      </button>
+      <button type="button" aria-haspopup="dialog" aria-pressed={mode === "local"} onClick={() => sheet.current?.showModal()}
+        className={`${option} min-w-0 ${mode === "local" ? "bg-indigo-600 text-white" : "text-slate-700 hover:bg-white"}`}>
+        <MapPin className="size-4 shrink-0" aria-hidden="true" />
+        <span className="truncate">{location ? location.district + ", " + location.state : "Local City"}</span>
+        <Pencil className="size-3 shrink-0" aria-hidden="true" />
+      </button>
     </div>
-    {mode === "local" && <form className="mx-auto mt-2 grid max-w-lg grid-cols-[minmax(0,1fr)_auto] items-end gap-2" onSubmit={event => {
+    <dialog ref={sheet} aria-labelledby="marketplace-location-title" className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-3xl border border-slate-200 bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-slate-900 shadow-xl backdrop:bg-slate-950/50 sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:rounded-3xl sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 id="marketplace-location-title" className="text-xl font-bold">Choose your location</h2>
+        <button type="button" autoFocus aria-label="Close location picker" onClick={() => sheet.current?.close()} className="grid size-11 shrink-0 place-items-center rounded-full bg-slate-100"><X className="size-5" /></button>
+      </div>
+      <form className="space-y-4" onSubmit={event => {
       event.preventDefault()
       const fields = new FormData(event.currentTarget)
       const selected = indiaLocation(fields.get("state"), fields.get("district"))
-      if (selected) choose("local", selected)
+      if (selected) {
+        choose("local", selected)
+        sheet.current?.close()
+      }
     }}>
       <IndiaLocationSelect key={location ? location.state + "/" + location.district : ""} initial={location} />
-      <button className="min-h-11 shrink-0 rounded-lg bg-brand-indigo px-3 text-sm font-bold text-white">Apply</button>
-    </form>}
+      <button className="min-h-11 w-full rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white">Apply location</button>
+      </form>
+    </dialog>
   </div>
 }

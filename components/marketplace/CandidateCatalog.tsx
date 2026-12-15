@@ -7,6 +7,7 @@ import { indiaLocation, indiaStates } from "@/lib/marketplace/india-location"
 import IndiaLocationSelect from "./IndiaLocationSelect"
 import MaskedCandidate from "./MaskedCandidate"
 import ShareCandidate from "./ShareCandidate"
+import { surface } from "./WorkspaceUI"
 
 export type CandidateFilters = { candidate_state?: string; candidate_district?: string; qualification?: string; candidate_type?: string; skill?: string; after?: string }
 
@@ -35,9 +36,9 @@ export default async function CandidateCatalog({ owner, filters }: { owner: stri
   const next = new URLSearchParams({ tab: "candidates", candidate_state: state || "", candidate_district: pair?.district || "", qualification, candidate_type: type, skill })
   next.set("after", results.at(-1)?.id || "")
 
-  return <section id="work" className="scroll-mt-48 space-y-4">
+  return <section className="space-y-4">
     <h2 className="text-xl font-bold">Share Candidates &amp; Interns</h2>
-    <form action={path} className="space-y-3 rounded-xl border bg-white p-4">
+    <form action={path} className={`${surface} space-y-3`}>
       <input type="hidden" name="tab" value="candidates" />
       <IndiaLocationSelect initial={state ? { state, district: pair?.district } : null} stateName="candidate_state" districtName="candidate_district" required={false} />
       <div className="grid gap-2 sm:grid-cols-3">
@@ -53,8 +54,10 @@ export default async function CandidateCatalog({ owner, filters }: { owner: stri
     </form>
     {error ? <p role="alert">Candidates could not be loaded.</p> : !results.length ? <p>No opted-in candidates match these filters.</p> :
       <div className="grid gap-3 sm:grid-cols-2">
-        {results.map(profile => <article className="min-w-0 space-y-4 rounded-xl border bg-white p-4" key={profile.id}>
-          <MaskedCandidate profile={profile} /><ShareCandidate candidate={profile.id} />
+        {results.map(profile => <article className={`${surface} space-y-4`} key={profile.id}>
+          <MaskedCandidate profile={profile} />
+          <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800">75% Commission on eligible hires</span>
+          <ShareCandidate candidate={profile.id} />
         </article>)}
       </div>}
     {data && data.length > 24 && <Link className="font-bold text-brand-indigo underline" href={path + "?" + next + "#work"}>Next candidates</Link>}

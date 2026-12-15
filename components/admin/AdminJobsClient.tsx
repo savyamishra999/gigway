@@ -19,12 +19,12 @@ function fmt(d: string) {
 }
 
 function typeBadge(t: string | null) {
-  if (t === "full_time")  return "bg-[#4F46E5]/10 text-[#818CF8]"
+  if (t === "full_time")  return "bg-[#4F46E5]/10 text-indigo-700"
   if (t === "part_time")  return "bg-[#FBBF24]/10 text-[#FBBF24]"
   if (t === "remote")     return "bg-[#4ADE80]/10 text-[#4ADE80]"
   if (t === "internship") return "bg-[#F97316]/10 text-[#F97316]"
   if (t === "contract")   return "bg-[#EC4899]/10 text-[#EC4899]"
-  return "bg-[#1E1E2E] text-[#6B7280]"
+  return "bg-slate-100 text-slate-600"
 }
 
 export default function AdminJobsClient({ initial }: { initial: JobRow[] }) {
@@ -59,26 +59,26 @@ export default function AdminJobsClient({ initial }: { initial: JobRow[] }) {
   return (
     <>
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1E1E2E] border border-[#334155] text-white text-sm px-5 py-3 rounded-xl shadow-xl z-50">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-100 border border-[#334155] text-slate-900 text-sm px-5 py-3 rounded-xl shadow-xl z-50">
           {toast}
         </div>
       )}
 
       {target && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl p-6 w-full max-w-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 w-full max-w-sm">
             <div className="flex items-start justify-between mb-4">
-              <h3 className="text-white font-black">Delete job permanently?</h3>
-              <button onClick={() => setTarget(null)} className="text-[#6B7280] hover:text-white"><X className="h-5 w-5" /></button>
+              <h3 className="text-slate-900 font-black">Delete job permanently?</h3>
+              <button onClick={() => setTarget(null)} className="text-slate-600 hover:text-white"><X className="h-5 w-5" /></button>
             </div>
             <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-5 text-sm">
               <p className="font-bold text-red-400 truncate">{target.title}</p>
-              <p className="text-red-300/70 text-xs mt-1">{target.company_name || "No company"}</p>
-              <p className="text-red-300 text-xs mt-2">This will permanently delete the job listing. Cannot be undone.</p>
+              <p className="text-red-700/70 text-xs mt-1">{target.company_name || "No company"}</p>
+              <p className="text-red-700 text-xs mt-2">This will permanently delete the job listing. Cannot be undone.</p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setTarget(null)}
-                className="flex-1 py-2.5 border border-[#334155] text-[#6B7280] rounded-xl text-sm hover:text-white hover:border-[#475569] transition-colors">
+                className="flex-1 py-2.5 border border-[#334155] text-slate-600 rounded-xl text-sm hover:text-white hover:border-[#475569] transition-colors">
                 Cancel
               </button>
               <button onClick={confirmDelete} disabled={deleting}
@@ -90,47 +90,47 @@ export default function AdminJobsClient({ initial }: { initial: JobRow[] }) {
         </div>
       )}
 
-      <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {jobs.length === 0 ? (
           <div className="flex flex-col items-center py-16 gap-3">
-            <Briefcase className="h-8 w-8 text-[#475569]" />
-            <p className="text-[#475569] text-sm">No jobs posted yet</p>
+            <Briefcase className="h-8 w-8 text-slate-600" />
+            <p className="text-slate-600 text-sm">No jobs posted yet</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#1E1E2E]">
-                  <th className="text-left text-[#6B7280] font-semibold px-5 py-3 text-xs uppercase tracking-wide">Title</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden sm:table-cell">Company</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide">Type</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden md:table-cell">Location</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden lg:table-cell">Date</th>
-                  <th className="text-right text-[#6B7280] font-semibold px-5 py-3 text-xs uppercase tracking-wide">Actions</th>
+                <tr className="border-b border-slate-200">
+                  <th className="text-left text-slate-600 font-semibold px-5 py-3 text-xs uppercase tracking-wide">Title</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden sm:table-cell">Company</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide">Type</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden md:table-cell">Location</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden lg:table-cell">Date</th>
+                  <th className="text-right text-slate-600 font-semibold px-5 py-3 text-xs uppercase tracking-wide">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E1E2E]">
+              <tbody className="divide-y divide-slate-200">
                 {jobs.map(j => (
-                  <tr key={j.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={j.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-5 py-3">
-                      <p className="text-white font-medium truncate max-w-[160px]">{j.title}</p>
+                      <p className="text-slate-900 font-medium truncate max-w-[160px]">{j.title}</p>
                     </td>
                     <td className="px-3 py-3 hidden sm:table-cell">
-                      <p className="text-[#94A3B8] text-xs truncate max-w-[140px]">{j.company_name || "—"}</p>
+                      <p className="text-slate-700 text-xs truncate max-w-[140px]">{j.company_name || "—"}</p>
                     </td>
                     <td className="px-3 py-3">
                       <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${typeBadge(j.job_type)}`}>
                         {j.job_type?.replace("_", "-") || "—"}
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-[#94A3B8] text-xs hidden md:table-cell truncate max-w-[120px]">
+                    <td className="px-3 py-3 text-slate-700 text-xs hidden md:table-cell truncate max-w-[120px]">
                       {j.location || "—"}
                     </td>
-                    <td className="px-3 py-3 text-[#6B7280] text-xs hidden lg:table-cell">{fmt(j.created_at)}</td>
+                    <td className="px-3 py-3 text-slate-600 text-xs hidden lg:table-cell">{fmt(j.created_at)}</td>
                     <td className="px-5 py-3">
                       <div className="flex items-center justify-end gap-2">
                         <a href={`/jobs/${j.id}`} target="_blank" rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-3 py-1.5 bg-[#1E1E2E] hover:bg-[#334155] text-[#94A3B8] hover:text-white text-xs rounded-lg transition-colors">
+                          className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-white text-xs rounded-lg transition-colors">
                           <ExternalLink className="h-3 w-3" />
                           <span className="hidden sm:inline">View</span>
                         </a>

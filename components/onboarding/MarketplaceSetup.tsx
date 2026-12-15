@@ -1,14 +1,15 @@
 "use client"
 import { useState } from "react"
 import Link from "next/link"
+import { BriefcaseBusiness, Search, Store, UsersRound } from "lucide-react"
 import { categories, channels, jobCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import CandidateTerms from "@/components/marketplace/CandidateTerms"
 
-const field = "block w-full min-w-0 rounded-xl border border-brand-borderLight bg-white px-3 py-3 text-brand-midnight"
-const button = "rounded-xl bg-brand-indigo px-5 py-3 font-bold text-white disabled:opacity-60"
+const field = "block min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-indigo-500"
+const button = "min-h-11 w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60 sm:w-auto"
 
 export function SetupForm({ children, operation, role }: { children: React.ReactNode; operation: string; role?: Role }) {
   const [error, setError] = useState("")
@@ -91,16 +92,18 @@ export function RoleFields({ role, location }: { role: Role; location?: IndiaLoc
 
 export function RoleCards({ next }: { next?: string }) {
   const [partner, setPartner] = useState(false)
-  const card = "block min-h-32 rounded-2xl border border-brand-borderLight bg-white p-5 text-left shadow-soft hover:border-brand-indigo focus-visible:outline-brand-indigo"
+  const card = "block rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-indigo-400 focus-visible:outline-indigo-600"
   const entries = [
-    ["employer", "Hire Talent / Post Work", "For companies and individuals"],
-    ["freelancer", "Offer Freelance Services", "For online skill workers"],
-    ["job_seeker", "Find a Job or Internship", "Local jobs, remote roles and student internships"],
-  ]
+    ["employer", "Hire Talent / Post Work", "For companies and individuals", BriefcaseBusiness, "bg-indigo-100 text-indigo-700"],
+    ["freelancer", "Offer Freelance Services", "For online skill workers", Store, "bg-violet-100 text-violet-700"],
+    ["job_seeker", "Find a Job or Internship", "Local jobs, remote roles and student internships", Search, "bg-amber-100 text-amber-800"],
+  ] as const
   return <>
-    <div className="grid gap-4 sm:grid-cols-2">
-      {entries.map(([role, title, detail]) => <Link className={card} key={role} href={withOpportunity("/onboarding/setup/" + role, next)}><b>{title}</b><p className="mt-2 text-sm text-brand-slate">{detail}</p></Link>)}
-      <button type="button" className={card} aria-expanded={partner} aria-controls="partner-roles" onClick={() => setPartner(!partner)}><b>Earn via Network</b><p className="mt-2 text-sm text-brand-slate">Resell services or help businesses hire</p></button>
+    <div className="grid grid-cols-2 gap-2.5">
+      {entries.map(([role, title, detail, Icon, color]) => <Link className={card} key={role} href={withOpportunity("/onboarding/setup/" + role, next)}>
+        <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></Link>)}
+      <button type="button" className={card} aria-expanded={partner} aria-controls="partner-roles" onClick={() => setPartner(!partner)}>
+        <span className="mb-2 grid size-9 place-items-center rounded-xl bg-emerald-100 text-emerald-800"><UsersRound className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">Earn via Network</b><p className="mt-1 text-xs text-slate-600">Resell services or help businesses hire</p></button>
     </div>
     {partner && <div id="partner-roles" className="mt-4 grid gap-4 sm:grid-cols-2">
       {(["gig_partner", "consultant"] as const).map(role => <Link key={role} className={card} href={withOpportunity("/onboarding/setup/" + role, next)}>{roles[role].title}{role === "gig_partner" ? " (Reseller)" : " (Recruiter)"}</Link>)}

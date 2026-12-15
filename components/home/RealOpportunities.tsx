@@ -19,36 +19,36 @@ const tabs = [
 ] as const
 
 const money = (value: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(value)
-const card = "flex min-w-0 flex-col gap-2 rounded-2xl border border-white/15 bg-white/5 p-5 text-white hover:border-indigo-300"
+const card = "flex min-w-0 flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm hover:border-indigo-300"
 
 export default function RealOpportunities({ jobs, internships, gigs, query }: { jobs: Job[]; internships: Job[]; gigs: Gig[]; query: string }) {
   const [selected, choose] = useState<(typeof tabs)[number]["key"]>("gigs")
   const current = tabs.find(tab => tab.key === selected)!
   const available = { gigs: gigs.length, jobs: jobs.length, internships: internships.length }
 
-  return <section id="live-opportunities" className="bg-brand-midnight px-4 py-12 sm:py-16">
+  return <section id="live-opportunities" className="scroll-mt-32 bg-slate-50 px-4 py-8 sm:py-12">
     <div className="mx-auto max-w-7xl space-y-5">
-      <h2 className="text-h2 font-extrabold text-white">Live on GigWay right now</h2>
-      <div role="group" aria-label="Opportunity previews" className="flex flex-wrap gap-2">
+      <h2 className="text-xl font-bold sm:text-2xl text-slate-900">Live on GigWay right now</h2>
+      <div role="group" aria-label="Opportunity previews" className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 [scrollbar-width:thin]">
         {tabs.map(tab => <button key={tab.key} type="button" aria-pressed={selected === tab.key} onClick={() => choose(tab.key)}
-          className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${selected === tab.key ? "bg-indigo-300 text-brand-midnight" : "bg-white/10 text-white"}`}>{tab.label}</button>)}
+          className={`min-h-10 shrink-0 rounded-lg px-3 text-sm font-semibold ${selected === tab.key ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-indigo-50"}`}>{tab.label}</button>)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {selected === "gigs" ? gigs.map(gig => {
           const provider = Array.isArray(gig.profiles) ? gig.profiles[0] : gig.profiles
           return <Link key={gig.id} href={"/gigs/" + gig.id} className={card}>
             <h3 className="break-words font-bold">{gig.title}</h3>
-            <p className="text-sm text-slate-300">{provider?.full_name || gig.category || "Freelance service"}</p>
-            <p className="mt-auto font-bold text-indigo-300">{money(gig.price)}{gig.delivery_days ? " · " + gig.delivery_days + " days" : ""}</p>
+            <p className="text-sm text-slate-600">{provider?.full_name || gig.category || "Freelance service"}</p>
+            <p className="mt-auto font-bold text-indigo-700">{money(gig.price)}{gig.delivery_days ? " · " + gig.delivery_days + " days" : ""}</p>
           </Link>
         }) : (selected === "jobs" ? jobs : internships).map(item => <Link key={item.id} href={"/jobs/" + item.id} className={card}>
           <h3 className="break-words font-bold">{item.title}</h3>
-          <p className="text-sm text-slate-300">{[item.company_name, item.location].filter(Boolean).join(" · ") || "GigWay employer"}</p>
-          <p className="mt-auto font-bold text-indigo-300">{selected === "internships" ? internshipTerms(item) : item.salary_min ? "From " + money(item.salary_min) : item.salary_max ? "Up to " + money(item.salary_max) : ""}</p>
+          <p className="text-sm text-slate-600">{[item.company_name, item.location].filter(Boolean).join(" · ") || "GigWay employer"}</p>
+          <p className="mt-auto font-bold text-indigo-700">{selected === "internships" ? internshipTerms(item) : item.salary_min ? "From " + money(item.salary_min) : item.salary_max ? "Up to " + money(item.salary_max) : ""}</p>
         </Link>)}
-        {!available[selected] && <p className="text-slate-300">No matching {selected === "gigs" ? "services" : selected} right now.</p>}
+        {!available[selected] && <p className="text-slate-600">No matching {selected === "gigs" ? "services" : selected} right now.</p>}
       </div>
-      <Link href={current.href + query} className="inline-block rounded-lg border border-indigo-300 px-4 py-2 font-bold text-indigo-200">Browse {selected === "gigs" ? "services" : selected}</Link>
+      <Link href={current.href + query} className="inline-block rounded-lg border border-indigo-200 bg-white px-4 py-2 text-sm font-bold text-indigo-700">Browse {selected === "gigs" ? "services" : selected}</Link>
     </div>
   </section>
 }

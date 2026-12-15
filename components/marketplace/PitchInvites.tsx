@@ -18,7 +18,7 @@ export default async function PitchInvites({ id, employer }: { id: string; emplo
         <h3 className="font-bold">{job?.title || "Opportunity"}</h3>
         <p className="text-sm capitalize">{item.status === "pending" && expired ? "Expired" : item.status} · {time(item.interview_at)}</p>
         <p className="whitespace-pre-wrap break-words text-sm">{item.instructions}</p>
-        {employer && item.status === "accepted" && <a href="#work" className="font-bold text-brand-indigo underline">Manage application and hiring fee</a>}
+        {employer && item.status === "accepted" && <a href="/dashboard/employer?tab=work#work" className="font-bold text-brand-indigo underline">Manage application and hiring fee</a>}
         {!employer && item.status === "pending" && <div className="grid gap-2 sm:grid-cols-2">
           {!expired && <WalletForm endpoint="/api/marketplace/candidate-pitches" label="Accept interview">
             <input type="hidden" name="operation" value="accept" /><input type="hidden" name="invite" value={item.id} />

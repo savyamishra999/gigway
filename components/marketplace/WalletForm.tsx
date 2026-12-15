@@ -6,7 +6,7 @@ export default function WalletForm({ endpoint, children, label }: { endpoint:str
   const router=useRouter()
   const [message,setMessage]=useState("")
   const [busy,setBusy]=useState(false)
-  return <form className="space-y-3 rounded-xl border p-4" onSubmit={async event=>{
+  return <form className="min-w-0 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm" onSubmit={async event=>{
     event.preventDefault()
     const form=new FormData(event.currentTarget)
     setBusy(true)
@@ -21,8 +21,8 @@ export default function WalletForm({ endpoint, children, label }: { endpoint:str
     } catch(error) { setMessage(error instanceof Error ? error.message : "Could not save.") }
     finally { setBusy(false) }
   }}>
-    <fieldset disabled={busy} className="space-y-3">{children}</fieldset>
-    <button disabled={busy} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">{busy?"Saving…":label}</button>
+    <fieldset disabled={busy} className="min-w-0 space-y-3">{children}</fieldset>
+    <button disabled={busy} className="min-h-11 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50">{busy?"Saving…":label}</button>
     {message && <p role="status">{message}</p>}
   </form>
 }

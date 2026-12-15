@@ -59,7 +59,7 @@ for (const route of ['/', '/login', '/signup', '/onboarding/profile', '/onboardi
 for (const route of ['/dashboard/employer', '/dashboard/wallet', '/dashboard/consultant/talent']) {
   const tree = navbar(route).tree;
   const nav = walk(tree, n => n.props?.['aria-label'] === 'Dashboard navigation')[0];
-  assert.deepEqual(walk(nav, n => n.props?.href).map(n => n.props.children), ['Home', 'Work / Gigs', 'Share & Earn', 'Wallet']);
+  assert.deepEqual(walk(nav, n => n.props?.href).map(n => n.props.children.at(-1)), ['Home', 'Work / Gigs', 'Share & Earn', 'Wallet']);
   assert.equal(walk(tree, n => n.props?.['data-mobile-navigation'] !== undefined).length, 0);
 }
 const source = fs.readFileSync('components/layout/ModernNavbar.tsx', 'utf8');

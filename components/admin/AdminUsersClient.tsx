@@ -38,11 +38,11 @@ function RoleChip({ user }: { user: UserRow }) {
 
   if (isFW) {
     if (fwType === "freelancer" || fwType === "both")
-      chips.push({ label: "Freelancer", color: "bg-[#6366F1]/20 text-[#A5B4FC] border border-[#6366F1]/30" })
+      chips.push({ label: "Freelancer", color: "bg-[#6366F1]/20 text-indigo-800 border border-[#6366F1]/30" })
     if (fwType === "job_seeker" || fwType === "both")
       chips.push({ label: "Job Seeker", color: "bg-[#378ADD]/20 text-[#93C5FD] border border-[#378ADD]/30" })
     if (!fwType)
-      chips.push({ label: "Find Work", color: "bg-[#6366F1]/10 text-[#818CF8] border border-[#6366F1]/20" })
+      chips.push({ label: "Find Work", color: "bg-[#6366F1]/10 text-indigo-700 border border-[#6366F1]/20" })
   }
   if (isHT) {
     if (htType === "company")
@@ -53,7 +53,7 @@ function RoleChip({ user }: { user: UserRow }) {
       chips.push({ label: "Hire Talent", color: "bg-[#F59E0B]/10 text-[#FCD34D] border border-[#F59E0B]/20" })
   }
 
-  if (chips.length === 0) return <span className="text-[#475569] text-[10px]">—</span>
+  if (chips.length === 0) return <span className="text-slate-600 text-[10px]">—</span>
 
   return (
     <div className="flex flex-wrap gap-1">
@@ -124,30 +124,30 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
   return (
     <>
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#1E1E2E] border border-[#334155] text-white text-sm px-5 py-3 rounded-xl shadow-xl z-50">
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-100 border border-[#334155] text-slate-900 text-sm px-5 py-3 rounded-xl shadow-xl z-50">
           {toast}
         </div>
       )}
 
       {target && (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl p-6 w-full max-w-sm">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 w-full max-w-sm">
             <div className="flex items-start justify-between mb-4">
-              <h3 className="text-white font-black">Delete user permanently?</h3>
-              <button onClick={() => setTarget(null)} className="text-[#6B7280] hover:text-white">
+              <h3 className="text-slate-900 font-black">Delete user permanently?</h3>
+              <button onClick={() => setTarget(null)} className="text-slate-600 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-5 text-sm text-red-300 space-y-1">
+            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-5 text-sm text-red-700 space-y-1">
               <p className="font-bold text-red-400">{target.full_name || "Unnamed User"}</p>
-              <p className="text-xs text-red-300/70">{target.email}</p>
-              <p className="text-xs mt-2 text-red-300">
+              <p className="text-xs text-red-700/70">{target.email}</p>
+              <p className="text-xs mt-2 text-red-700">
                 Removes all their gigs, jobs, projects, and account. Cannot be undone.
               </p>
             </div>
             <div className="flex gap-3">
               <button onClick={() => setTarget(null)}
-                className="flex-1 py-2.5 border border-[#334155] text-[#6B7280] rounded-xl text-sm hover:text-white hover:border-[#475569] transition-colors">
+                className="flex-1 py-2.5 border border-[#334155] text-slate-600 rounded-xl text-sm hover:text-white hover:border-[#475569] transition-colors">
                 Cancel
               </button>
               <button onClick={confirmDelete} disabled={!!deleting}
@@ -159,45 +159,45 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
         </div>
       )}
 
-      <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {users.length === 0 ? (
           <div className="flex flex-col items-center py-16 gap-3">
-            <p className="text-[#475569] text-sm">No users found</p>
+            <p className="text-slate-600 text-sm">No users found</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-[#1E1E2E]">
-                  <th className="text-left text-[#6B7280] font-semibold px-5 py-3 text-xs uppercase tracking-wide">User</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden sm:table-cell">Email / Phone</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide">Role</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide">Status</th>
-                  <th className="text-left text-[#6B7280] font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden md:table-cell">Joined</th>
-                  <th className="text-right text-[#6B7280] font-semibold px-5 py-3 text-xs uppercase tracking-wide">Actions</th>
+                <tr className="border-b border-slate-200">
+                  <th className="text-left text-slate-600 font-semibold px-5 py-3 text-xs uppercase tracking-wide">User</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden sm:table-cell">Email / Phone</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide">Role</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide">Status</th>
+                  <th className="text-left text-slate-600 font-semibold px-3 py-3 text-xs uppercase tracking-wide hidden md:table-cell">Joined</th>
+                  <th className="text-right text-slate-600 font-semibold px-5 py-3 text-xs uppercase tracking-wide">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E1E2E]">
+              <tbody className="divide-y divide-slate-200">
                 {users.map(u => (
-                  <tr key={u.id} className="hover:bg-white/[0.02] transition-colors">
+                  <tr key={u.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#4F46E5]/20 flex items-center justify-center text-[#818CF8] font-bold text-sm flex-shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-[#4F46E5]/20 flex items-center justify-center text-indigo-700 font-bold text-sm flex-shrink-0">
                           {u.full_name?.[0]?.toUpperCase() || "?"}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-white font-medium truncate max-w-[120px]">{u.full_name || "—"}</p>
-                          <p className="text-[#475569] text-xs sm:hidden truncate">{u.email}</p>
-                          {u.city && <p className="text-xs text-slate-400">{u.city}</p>}
+                          <p className="text-slate-900 font-medium truncate max-w-[120px]">{u.full_name || "—"}</p>
+                          <p className="text-slate-600 text-xs sm:hidden truncate">{u.email}</p>
+                          {u.city && <p className="text-xs text-slate-600">{u.city}</p>}
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-[#94A3B8] hidden sm:table-cell">
+                    <td className="px-3 py-3 text-slate-700 hidden sm:table-cell">
                       <span className="truncate max-w-[180px] block text-xs">{u.email}</span>
-                      {(u.mobile_number || u.phone) && <span className="text-slate-400 text-xs block">{u.mobile_number || u.phone}</span>}
+                      {(u.mobile_number || u.phone) && <span className="text-slate-600 text-xs block">{u.mobile_number || u.phone}</span>}
                     </td>
                     <td className="px-3 py-3">
-                      {isRole(u.active_role) ? <span className="text-xs text-indigo-200">{roles[u.active_role].title}</span> : <RoleChip user={u} />}
+                      {isRole(u.active_role) ? <span className="text-xs text-indigo-700">{roles[u.active_role].title}</span> : <RoleChip user={u} />}
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1 flex-wrap">
@@ -207,7 +207,7 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
                           </span>
                         )}
                         {u.is_verified && (
-                          <span className="flex items-center gap-1 text-[10px] bg-[#4ADE80]/10 text-[#4ADE80] px-2 py-0.5 rounded-full font-semibold">
+                          <span className="flex items-center gap-1 text-[10px] bg-[#4ADE80]/10 text-emerald-800 px-2 py-0.5 rounded-full font-semibold">
                             <Shield className="h-3 w-3" /> Verified
                           </span>
                         )}
@@ -215,21 +215,21 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
                           <span className="text-[10px] bg-[#FBBF24]/10 text-[#FBBF24] px-2 py-0.5 rounded-full font-semibold">Pending</span>
                         )}
                         {!u.is_boosted && !u.is_verified && u.verification_status !== "pending" && (
-                          <span className="text-[10px] text-[#475569]">Free</span>
+                          <span className="text-[10px] text-slate-600">Free</span>
                         )}
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-[#6B7280] text-xs hidden md:table-cell">
+                    <td className="px-3 py-3 text-slate-600 text-xs hidden md:table-cell">
                       {fmt(u.created_at)}
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex flex-wrap items-center justify-end gap-2">
                         <button type="button" disabled={badgeBusy !== null} onClick={() => changeBadge(u)}
-                          className="rounded-lg border border-indigo-400/40 px-3 py-2 text-xs font-semibold text-indigo-200 disabled:opacity-50">
+                          className="rounded-lg border border-indigo-400/40 px-3 py-2 text-xs font-semibold text-indigo-700 disabled:opacity-50">
                           {badgeBusy === u.id ? "Saving…" : u.is_verified ? "Revoke Verified Badge" : "Grant Verified Badge"}
                         </button>
                         <a href={`/freelancers/${u.id}`} target="_blank" rel="noopener noreferrer"
-                          className="flex items-center gap-1 px-3 py-1.5 bg-[#1E1E2E] hover:bg-[#334155] text-[#94A3B8] hover:text-white text-xs rounded-lg transition-colors">
+                          className="flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-white text-xs rounded-lg transition-colors">
                           <ExternalLink className="h-3 w-3" />
                           <span className="hidden sm:inline">View</span>
                         </a>

@@ -32,27 +32,27 @@ export default function AdminSidebar() {
   const moreActive = tools.some(([href]) => pathname === href)
   const sublinks = active && sectionLinks[active.href]
 
-  return <aside className="self-start border-b border-slate-800 bg-slate-950 px-3 py-3 text-white md:sticky md:top-0 md:max-h-dvh md:overflow-y-auto md:border-b-0 md:border-r md:px-4 md:py-5">
+  return <aside className="self-start border-b border-slate-200 bg-white px-3 py-3 text-slate-900 md:sticky md:top-0 md:max-h-dvh md:overflow-y-auto md:border-b-0 md:border-r md:px-4 md:py-5">
     <div className="mb-4 flex items-center justify-between gap-2 md:flex-wrap">
-      <Link href="/admin" className="font-extrabold">GigWay <span className="text-indigo-300">Admin</span></Link>
-      <Link href="/" className="rounded-md px-2 py-1 text-xs font-semibold text-slate-300 hover:bg-slate-800">Back to site</Link>
+      <Link href="/admin" className="font-extrabold">GigWay <span className="text-indigo-700">Admin</span></Link>
+      <Link href="/" className="rounded-md px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">Back to site</Link>
     </div>
-    <nav aria-label="Admin navigation" className="grid grid-cols-2 gap-1 sm:grid-cols-3 md:grid-cols-1">
+    <nav aria-label="Admin navigation" className="grid grid-cols-3 gap-1 md:grid-cols-1">
       {core.map(({ href, label, icon: Icon }) => <Link key={href} href={href}
         aria-current={active?.href === href ? "location" : undefined}
-        className={`flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold sm:text-sm ${active?.href === href ? "bg-indigo-500/20 text-white" : "text-slate-300 hover:bg-slate-800"}`}>
-        <Icon className="h-4 w-4 shrink-0 text-indigo-300" aria-hidden="true" />{label}
+        className={`flex min-h-11 items-center gap-2 rounded-xl px-2 py-2 text-xs font-semibold sm:text-sm ${active?.href === href ? "bg-indigo-50 text-indigo-800" : "text-slate-700 hover:bg-slate-100"}`}>
+        <Icon className="h-4 w-4 shrink-0 text-indigo-700" aria-hidden="true" />{label}
       </Link>)}
     </nav>
-    {sublinks && <nav aria-label={active.label} className="mt-3 flex flex-wrap gap-1 border-t border-slate-800 pt-3 md:flex-col">
+    {sublinks && <nav aria-label={active.label} className="mt-3 flex flex-wrap gap-1 border-t border-slate-200 pt-3 md:flex-col">
       {sublinks.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
-        className={`rounded-lg px-2 py-2 text-xs font-medium ${pathname === href ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800"}`}>{label}</Link>)}
+        className={`rounded-lg px-2 py-2 text-xs font-medium ${pathname === href ? "bg-slate-100 text-slate-900" : "text-slate-700 hover:bg-slate-100"}`}>{label}</Link>)}
     </nav>}
-    <details key={pathname} open={moreActive || undefined} className="mt-3 border-t border-slate-800 pt-2">
-      <summary className="cursor-pointer rounded-lg px-2 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800">More Tools</summary>
+    <details key={pathname} open={moreActive || undefined} className="mt-3 border-t border-slate-200 pt-2">
+      <summary className="cursor-pointer rounded-lg px-2 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100">More Tools</summary>
       <div className="grid grid-cols-2 gap-1 md:grid-cols-1">
         {tools.map(([href, label]) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
-          className={`rounded-lg px-2 py-2 text-xs font-medium ${pathname === href ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800"}`}>{label}</Link>)}
+          className={`rounded-lg px-2 py-2 text-xs font-medium ${pathname === href ? "bg-slate-100 text-slate-900" : "text-slate-700 hover:bg-slate-100"}`}>{label}</Link>)}
       </div>
     </details>
   </aside>

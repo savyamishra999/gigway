@@ -86,30 +86,30 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] py-10 px-4">
+    <div className="min-h-screen bg-slate-50 py-10 px-4">
       <div className="max-w-6xl mx-auto space-y-6">
 
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-[#4F46E5]/10 flex items-center justify-center">
-            <Briefcase className="h-5 w-5 text-[#818CF8]" />
+            <Briefcase className="h-5 w-5 text-indigo-700" />
           </div>
           <div>
-            <h1 className="text-2xl font-black text-white">Jobs</h1>
-            <p className="text-[#6B7280] text-xs mt-0.5">{(count ?? 0).toLocaleString()} total</p>
+            <h1 className="text-xl font-bold text-slate-900">Jobs</h1>
+            <p className="text-slate-600 text-xs mt-0.5">{(count ?? 0).toLocaleString()} total</p>
           </div>
         </div>
 
         <form method="GET" action="/admin/jobs" className="flex gap-3">
           {type !== "all" && <input type="hidden" name="type" value={type} />}
           <input name="q" defaultValue={q} placeholder="Search by title or company..."
-            className="flex-1 bg-[#12121A] border border-[#1E1E2E] text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#4F46E5] placeholder:text-[#475569]" />
+            className="flex-1 bg-white border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#4F46E5] placeholder:text-slate-600" />
           <button type="submit"
             className="px-5 py-2.5 bg-[#4F46E5] text-white text-sm font-semibold rounded-xl hover:bg-[#4338CA] transition-colors">
             Search
           </button>
           {q && (
             <Link href={tabUrl(type)}
-              className="px-4 py-2.5 border border-[#1E1E2E] text-[#6B7280] text-sm rounded-xl hover:text-white hover:border-[#334155] transition-colors">
+              className="px-4 py-2.5 border border-slate-200 text-slate-600 text-sm rounded-xl hover:text-white hover:border-[#334155] transition-colors">
               Clear
             </Link>
           )}
@@ -121,7 +121,7 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
               className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                 type === t.key
                   ? "bg-[#4F46E5] text-white"
-                  : "bg-[#12121A] border border-[#1E1E2E] text-[#6B7280] hover:text-white hover:border-[#334155]"
+                  : "bg-white border border-slate-200 text-slate-600 hover:text-white hover:border-[#334155]"
               }`}>
               {t.label}
             </Link>
@@ -132,11 +132,11 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
-            <p className="text-[#6B7280] text-xs">Page {page} of {totalPages}</p>
+            <p className="text-slate-600 text-xs">Page {page} of {totalPages}</p>
             <div className="flex gap-2">
               {page > 1 && (
                 <Link href={pageUrl(page - 1)}
-                  className="px-4 py-2 border border-[#1E1E2E] text-[#6B7280] text-sm rounded-xl hover:text-white hover:border-[#334155] transition-colors">
+                  className="px-4 py-2 border border-slate-200 text-slate-600 text-sm rounded-xl hover:text-white hover:border-[#334155] transition-colors">
                   Previous
                 </Link>
               )}
