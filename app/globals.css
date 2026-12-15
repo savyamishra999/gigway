@@ -71,6 +71,10 @@
   * {
     @apply border-border;
   }
+  :where(input[type="checkbox"]) {
+    color-scheme: light;
+    accent-color: #4f46e5;
+  }
   body {
     @apply bg-[#0A0A0F] text-[#F1F1F3];
     background-image: radial-gradient(circle at 50% -30%, rgba(99, 91, 240, .15), transparent 38%);

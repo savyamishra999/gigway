@@ -17,7 +17,7 @@ export default async function CandidateProfileEditor({ id }: { id: string }) {
       </label>
       <label className="flex items-start gap-2 text-sm">
         <input className="mt-1" name="share" type="checkbox" value="yes" defaultChecked={Boolean(data?.candidate_pitch_consent_at)} />
-        Let GigPartners share my masked profile with signed-in employers. If I accept an interview and join, the employer can unlock my contact details and r?sum? after paying the hiring fee.
+        Let GigPartners share my masked profile with signed-in employers. If I accept an interview and join, the employer can unlock my contact details and résumé after paying the hiring fee.
       </label>
       {seeker?.audioPath && <label className="flex items-start gap-2 text-sm">
         <input className="mt-1" name="voice" type="checkbox" value="yes" defaultChecked={data?.candidate_pitch_voice} />
