@@ -116,10 +116,28 @@ export default async function RoleDashboard({ params, searchParams }: {
     ],
   }[role] as [string, string, string, typeof Plus][]
   const hold = balance.error || balance.data?.hold == null ? null : Number(balance.data.hold)
+  const profileSteps = [
+    { label: "Basic details", complete: Boolean(profile.full_name && profile.username && profile.mobile_number && profile.city) },
+    { label: "Role setup", complete: profile.onboarding_completed === true },
+    { label: "Profile photo", complete: Boolean(profile.avatar_url) },
+    { label: "Headline and bio", complete: Boolean(profile.tagline?.trim() && profile.bio?.trim()) },
+  ]
+  const profilePercent = Math.round(100 * profileSteps.filter(step => step.complete).length / profileSteps.length)
+  const nextProfileStep = profileSteps.find(step => !step.complete)
 
   return <section className="min-h-screen bg-slate-50 px-3 pb-24 pt-4 text-slate-900 sm:px-6 lg:pb-12">
     <div className="mx-auto max-w-5xl space-y-4">
       <h1 className="text-xl font-bold">{roles[role].title} Dashboard</h1>
+      <section aria-label="Profile completion" className={surface}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-bold text-slate-900">Profile {profilePercent}% complete</h2>
+          <Link href="/profile/edit" className="text-sm font-bold text-indigo-700">
+            {nextProfileStep ? "Complete profile" : "Edit profile"}
+          </Link>
+        </div>
+        <progress aria-label="Profile completion percentage" value={profilePercent} max={100} className="mt-2 block h-2 w-full accent-indigo-600" />
+        {nextProfileStep && <p className="mt-2 text-sm text-slate-600">Next to complete · {nextProfileStep.label}</p>}
+      </section>
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} showTrigger={false} />}
       <section aria-label="Workspace summary" className="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
         <dl className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">

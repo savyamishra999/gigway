@@ -7,15 +7,21 @@ import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import CandidateTerms from "@/components/marketplace/CandidateTerms"
+import { ImageUploader } from "@/components/ui/image-uploader"
 
 const field = "block min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-indigo-500"
 const button = "min-h-11 w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60 sm:w-auto"
 
-export function SetupForm({ children, operation, role }: { children: React.ReactNode; operation: string; role?: Role }) {
+export function SetupForm({ children, operation, role, initialAvatar }: {
+  children: React.ReactNode; operation: string; role?: Role; initialAvatar?: string | null
+}) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [avatar, setAvatar] = useState<string>()
+  const [uploading, setUploading] = useState(false)
   return <form className="space-y-4" onSubmit={async event => {
     event.preventDefault()
+    if (busy || uploading) return
     const form = new FormData(event.currentTarget)
     setBusy(true)
     setError("")
@@ -31,9 +37,16 @@ export function SetupForm({ children, operation, role }: { children: React.React
   }}>
     <input type="hidden" name="operation" value={operation} />
     {role && <input type="hidden" name="role" value={role} />}
-    <fieldset disabled={busy} className="min-w-0 space-y-4">{children}</fieldset>
+    <fieldset disabled={busy} className="min-w-0 space-y-4">
+      {operation === "profile" && <>
+        <ImageUploader label="Add profile photo (optional)" value={avatar ?? initialAvatar ?? undefined}
+          onChange={setAvatar} onBusyChange={setUploading} guidance="You can add a photo later from your dashboard." />
+        {avatar !== undefined && <input type="hidden" name="avatar_url" value={avatar} />}
+      </>}
+      {children}
+    </fieldset>
     {error && <p role="alert" className="text-red-700">{error}</p>}
-    <button className={button} disabled={busy}>{busy ? "Saving…" : "Continue"}</button>
+    <button className={button} disabled={busy || uploading}>{busy ? "Saving…" : "Continue"}</button>
   </form>
 }
 

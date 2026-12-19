@@ -8,7 +8,7 @@ export default async function ProfileStep({ searchParams }: { searchParams: Prom
   const { user, profile } = await setupViewer()
   return <>
     <h1 className="mb-4 text-xl font-bold">Set up your profile</h1>
-    <SetupForm operation="profile">
+    <SetupForm operation="profile" initialAvatar={profile?.avatar_url}>
       <input type="hidden" name="next" value={opportunityReturn((await searchParams).next)} />
       <Input label="Full name" name="full_name" autoComplete="name" defaultValue={profile?.full_name || user.user_metadata?.full_name || ""} />
       <Input label="Mobile number (10 digits)" name="mobile_number" type="tel" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} autoComplete="tel-national" defaultValue={profile?.mobile_number || ""} />

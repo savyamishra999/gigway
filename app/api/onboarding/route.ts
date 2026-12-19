@@ -38,6 +38,14 @@ export async function POST(request: Request) {
     const location = indiaLocation(value("state"), value("district"))
     if (!name || name.length > 100 || !/^[0-9]{10}$/.test(mobile) || !location ||
       email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter your name, 10-digit mobile number, email, state and district." }, 400)
+    const avatar = value("avatar_url")
+    if (avatar) {
+      const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "")
+      const prefix = base && `${base}/storage/v1/object/public/avatars/${user.id}/avatars/`
+      if (!prefix || !avatar.startsWith(prefix) || !/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(avatar.slice(prefix.length))) {
+        return json({ error: "Choose a profile photo using the uploader and try again." }, 400)
+      }
+    }
     let username = profile.username
     if (!username) {
       const generatedUsername = "member" + randomBytes(10).toString("hex")
@@ -45,7 +53,11 @@ export async function POST(request: Request) {
       if (claim.error) return json({ error: "Could not set up your profile username. Please try again." }, claim.status)
       username = claim.username
     }
-    let update = db.from("profiles").update({ full_name: name, mobile_number: mobile, city: location.district, home_state: location.state, home_district: location.district, contact_email: email, username })
+    let update = db.from("profiles").update({
+      full_name: name, mobile_number: mobile, city: location.district, home_state: location.state,
+      home_district: location.district, contact_email: email, username,
+      ...(form.has("avatar_url") ? { avatar_url: avatar || null } : {}),
+    })
       .eq("id", user.id).eq("is_banned", false)
     if (!profile.username) update = update.is("username", null)
     const { data, error } = await update.select("id").maybeSingle()
