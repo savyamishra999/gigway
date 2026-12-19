@@ -102,7 +102,7 @@ export default function MessagesClient({ viewerId, otherId }: { viewerId: string
     conversations.set(id, { message, unread: !!conversations.get(id)?.unread || (message.receiver_id === viewerId && !message.is_read) })
   }
   const visible = [...conversations].reverse().filter(([id, c]) => `${people[id]?.full_name || ""} ${people[id]?.username || ""} ${c.message.content}`.toLowerCase().includes(search.toLowerCase()))
-  return <main className="mx-auto max-w-3xl px-3 py-5 text-brand-midnight sm:px-5">
+  return <main className="min-h-screen bg-slate-50 text-slate-900"><div className="mx-auto max-w-3xl px-3 py-5 sm:px-5">
     <header className="mb-4 flex items-center gap-3">
       {otherId && <Link href="/messages" aria-label="Back to messages" className="rounded-xl border p-3"><ArrowLeft className="h-5 w-5" /></Link>}
       <div className="min-w-0 flex-1"><h1 className="truncate text-2xl font-extrabold">{otherId ? other?.full_name || "Conversation" : "Messages"}</h1><p className="text-sm text-brand-slate">{otherId ? other?.tagline || "A place for professional conversations." : "Keep your professional conversations moving."}</p></div>
@@ -122,9 +122,9 @@ export default function MessagesClient({ viewerId, otherId }: { viewerId: string
       {!otherId && cursor && <button onClick={() => void load(cursor, true)} className="w-full p-4 text-sm font-bold text-brand-indigo">Load older conversation history</button>}
       {otherId && <form onSubmit={e => { e.preventDefault(); void send() }} className="border-t p-3">
         {sendError && <p role="alert" className="mb-3 text-sm text-red-700">{sendError}</p>}
-        <label htmlFor="message" className="sr-only">Your message</label><textarea id="message" value={text} disabled={sending || uncertain || !other || viewerId === otherId} onChange={e => setText(e.target.value)} maxLength={MESSAGE_LIMIT} rows={3} placeholder="Introduce yourself or continue the conversation…" className="w-full resize-y rounded-xl border bg-brand-ivory p-3 text-base disabled:opacity-60"/>
+        <label htmlFor="message" className="sr-only">Your message</label><textarea id="message" value={text} disabled={sending || uncertain || !other || viewerId === otherId} onChange={e => setText(e.target.value)} maxLength={MESSAGE_LIMIT} rows={3} placeholder="Introduce yourself or continue the conversation…" className="w-full resize-y rounded-xl border border-slate-300 bg-white p-3 text-base text-slate-900 disabled:bg-slate-100"/>
         <div className="mt-2 flex items-center justify-between gap-3"><span className="text-xs text-brand-slate">{text.length}/{MESSAGE_LIMIT} · Be thoughtful and professional.</span><button disabled={sending || !text.trim() || !other || viewerId === otherId} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-indigo px-4 py-2 font-bold text-white disabled:opacity-50"><Send className="h-4 w-4"/>{sending ? "Sending…" : uncertain ? "Check & retry" : "Send"}</button></div>
       </form>}
     </section>
-  </main>
+  </div></main>
 }
