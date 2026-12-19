@@ -2,7 +2,7 @@ import { getViewer } from "@/lib/auth/server"
 import { checkUsernameClaim } from "@/lib/identity/username-server"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { categories, channels, dashboard, isRole, jobSeekerCategories, workModes } from "@/lib/onboarding/roles"
-import { randomUUID } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { indiaLocation } from "@/lib/marketplace/india-location"
 import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
 import { isCandidateType, qualifications } from "@/lib/marketplace/candidate-terms"
@@ -40,8 +40,9 @@ export async function POST(request: Request) {
       email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Enter your name, 10-digit mobile number, email, state and district." }, 400)
     let username = profile.username
     if (!username) {
-      const claim = await checkUsernameClaim("member" + randomUUID().slice(0, 12), { table: "profiles", id: user.id })
-      if (claim.error) return json({ error: claim.error }, claim.status)
+      const generatedUsername = "member" + randomBytes(10).toString("hex")
+      const claim = await checkUsernameClaim(generatedUsername, { table: "profiles", id: user.id })
+      if (claim.error) return json({ error: "Could not set up your profile username. Please try again." }, claim.status)
       username = claim.username
     }
     let update = db.from("profiles").update({ full_name: name, mobile_number: mobile, city: location.district, home_state: location.state, home_district: location.district, contact_email: email, username })
