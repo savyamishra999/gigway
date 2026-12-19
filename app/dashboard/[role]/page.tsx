@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation"
 import PostWork from "@/components/onboarding/PostWork"
 import { dashboard, isRole, roles } from "@/lib/onboarding/roles"
 import { workspaceTabs } from "@/lib/onboarding/workspace-tabs"
+import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import { setupDestination, setupViewer } from "@/lib/onboarding/server"
 import RoleWorkspace from "@/components/marketplace/RoleWorkspace"
 import ServiceOrders from "@/components/marketplace/ServiceOrders"
@@ -60,7 +61,7 @@ async function activeDeals(db: ReturnType<typeof onboardingDb>, role: keyof type
 }
 
 export default async function RoleDashboard({ params, searchParams }: {
-  params: Promise<{ role: string }>; searchParams: Promise<LocationParams & CandidateFilters & { post?: string; type?: string; tab?: string }>
+  params: Promise<{ role: string }>; searchParams: Promise<LocationParams & CandidateFilters & { post?: string; type?: string; tab?: string; next?: string }>
 }) {
   const slug = (await params).role
   const role = Object.keys(roles).find(key => isRole(key) && roles[key].slug === slug)
@@ -116,9 +117,10 @@ export default async function RoleDashboard({ params, searchParams }: {
     ],
   }[role] as [string, string, string, typeof Plus][]
   const hold = balance.error || balance.data?.hold == null ? null : Number(balance.data.hold)
+  const roleSetupPending = profile.role_metadata?.[role]?.setup_pending === true
   const profileSteps = [
     { label: "Basic details", complete: Boolean(profile.full_name && profile.username && profile.mobile_number && profile.city) },
-    { label: "Role setup", complete: profile.onboarding_completed === true },
+    { label: "Role setup", complete: profile.onboarding_completed === true && !roleSetupPending },
     { label: "Profile photo", complete: Boolean(profile.avatar_url) },
     { label: "Headline and bio", complete: Boolean(profile.tagline?.trim() && profile.bio?.trim()) },
   ]
@@ -131,8 +133,8 @@ export default async function RoleDashboard({ params, searchParams }: {
       <section aria-label="Profile completion" className={surface}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-bold text-slate-900">Profile {profilePercent}% complete</h2>
-          <Link href="/profile/edit" className="text-sm font-bold text-indigo-700">
-            {nextProfileStep ? "Complete profile" : "Edit profile"}
+          <Link href={roleSetupPending ? withOpportunity("/onboarding/setup/" + role, query.next) : "/profile/edit"} className="text-sm font-bold text-indigo-700">
+            {roleSetupPending ? "Finish role setup" : nextProfileStep ? "Complete profile" : "Edit profile"}
           </Link>
         </div>
         <progress aria-label="Profile completion percentage" value={profilePercent} max={100} className="mt-2 block h-2 w-full accent-indigo-600" />

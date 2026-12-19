@@ -1,11 +1,9 @@
 "use client"
 import { useRef, useState } from "react"
-import Link from "next/link"
 import { BriefcaseBusiness, Search, Store, UsersRound, X } from "lucide-react"
 import { categories, channels, jobSeekerCategories, roles, workModes, type Role } from "@/lib/onboarding/roles"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
-import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import CandidateTerms from "@/components/marketplace/CandidateTerms"
 import { ImageUploader } from "@/components/ui/image-uploader"
 
@@ -130,6 +128,26 @@ export function RoleFields({ role, location }: { role: Role; location?: IndiaLoc
 
 export function RoleCards({ next }: { next?: string }) {
   const [partner, setPartner] = useState(false)
+  const [starting, setStarting] = useState(false)
+  const [error, setError] = useState("")
+  async function startRole(role: Role) {
+    if (starting) return
+    setStarting(true)
+    setError("")
+    try {
+      const form = new FormData()
+      form.set("operation", "start")
+      form.set("role", role)
+      if (next) form.set("next", next)
+      const response = await fetch("/api/onboarding", { method: "POST", body: form, signal: AbortSignal.timeout(15000) })
+      const data = await response.json()
+      if (!response.ok || !data.next) throw new Error(data.error || "Could not open this dashboard.")
+      window.location.assign(data.next)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not open this dashboard.")
+      setStarting(false)
+    }
+  }
   const card = "block rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-indigo-400 focus-visible:outline-indigo-600"
   const entries = [
     ["employer", "Hire Talent / Post Work", "For companies and individuals", BriefcaseBusiness, "bg-indigo-100 text-indigo-700"],
@@ -138,13 +156,15 @@ export function RoleCards({ next }: { next?: string }) {
   ] as const
   return <>
     <div className="grid grid-cols-2 gap-2.5">
-      {entries.map(([role, title, detail, Icon, color]) => <Link className={card} key={role} href={withOpportunity("/onboarding/setup/" + role, next)}>
-        <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></Link>)}
+      {entries.map(([role, title, detail, Icon, color]) => <button type="button" className={card} key={role} disabled={starting} onClick={() => void startRole(role)}>
+        <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></button>)}
       <button type="button" className={card} aria-expanded={partner} aria-controls="partner-roles" onClick={() => setPartner(!partner)}>
         <span className="mb-2 grid size-9 place-items-center rounded-xl bg-emerald-100 text-emerald-800"><UsersRound className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">Earn via Network</b><p className="mt-1 text-xs text-slate-600">Resell services or help businesses hire</p></button>
     </div>
     {partner && <div id="partner-roles" className="mt-4 grid gap-4 sm:grid-cols-2">
-      {(["gig_partner", "consultant"] as const).map(role => <Link key={role} className={card} href={withOpportunity("/onboarding/setup/" + role, next)}>{roles[role].title}{role === "gig_partner" ? " (Reseller)" : " (Recruiter)"}</Link>)}
+      {(["gig_partner", "consultant"] as const).map(role => <button type="button" key={role} className={card} disabled={starting} onClick={() => void startRole(role)}>{roles[role].title}{role === "gig_partner" ? " (Reseller)" : " (Recruiter)"}</button>)}
     </div>}
+    {starting && <p role="status" className="mt-3 text-sm text-slate-600">Opening dashboard?</p>}
+    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </>
 }

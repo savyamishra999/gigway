@@ -11,7 +11,7 @@ export default async function SetupRolePage({ params, searchParams }: { params: 
   const { profile } = await setupViewer()
   const next = opportunityReturn((await searchParams).next)
   if (!profile?.mobile_number || !profile.city) redirect(withOpportunity("/onboarding/profile", next))
-  const unlocked = profile.unlocked_roles.includes(role)
+  const unlocked = profile.unlocked_roles.includes(role) && profile.role_metadata?.[role]?.setup_pending !== true
   return <>
     <h1 className="mb-4 text-xl font-bold">{roles[role].title} setup</h1>
     <SetupForm role={role} operation={unlocked ? "switch" : "setup"}>

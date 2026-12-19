@@ -66,17 +66,26 @@ export async function POST(request: Request) {
   }
 
   const role = value("role")
-  if (!isRole(role) || !["setup", "switch"].includes(operation)) return json({ error: "Choose a valid role." }, 400)
+  if (!isRole(role) || !["start", "setup", "switch"].includes(operation)) return json({ error: "Choose a valid role." }, 400)
   if (!profile.mobile_number || !profile.city) return json({ error: "Complete your contact profile first." }, 409)
   const complete = async (metadata: Record<string, unknown> | null) => {
     const { data, error } = await db.rpc("marketplace_set_role", { p_owner: user.id, p_role: role, p_data: metadata })
     return !error && data === true
   }
+  const unlocked = profile.unlocked_roles.includes(role)
+  const pending = profile.role_metadata?.[role]?.setup_pending === true
+  const roleDashboard = dashboard(role)
+  const opportunity = next && (role === "job_seeker" && next.startsWith("/jobs/") ||
+    role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : ""
+  if (operation === "start") {
+    if (!await complete(unlocked ? null : { setup_pending: true })) return json({ error: "Could not open this dashboard. Please try again." }, 409)
+    return json({ next: unlocked && !pending && opportunity ? opportunity : withOpportunity(roleDashboard, opportunity) })
+  }
   if (operation === "switch") {
     if (!profile.unlocked_roles.includes(role) || !await complete(null)) return json({ error: "This role is unavailable." }, 409)
     return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : dashboard(role) })
   }
-  if (profile.unlocked_roles.includes(role)) return json({ error: "This role is already set up. Use Switch Role." }, 409)
+  if (unlocked && !pending) return json({ error: "This role is already set up. Use Switch Role." }, 409)
 
   let metadata: Record<string, unknown>
   const validText = (s: string) => s.length > 0 && s.length <= 100
@@ -134,11 +143,21 @@ export async function POST(request: Request) {
       return json({ error: "Upload failed. Please try again." }, 503)
     }
   }
-  if (!await complete(metadata)) {
+  const savePending = async () => {
+    // Compare the snapshot so simultaneous onboarding or profile edits cannot be overwritten.
+    const snapshot = profile.role_metadata
+    const { setup_pending: _pending, ...existingDetails } = snapshot[role]
+    const { data, error } = await db.from("profiles").update({
+      role_metadata: { ...snapshot, [role]: { ...existingDetails, ...metadata } },
+    }).eq("id", user.id).eq("is_banned", false).contains("unlocked_roles", [role])
+      .eq("role_metadata", JSON.stringify(snapshot)).select("id").maybeSingle()
+    return !error && Boolean(data)
+  }
+  if (!(pending ? await savePending() : await complete(metadata))) {
     // A network failure can hide a committed write. Retain private files in that case.
     return json({ error: "Role save could not be confirmed. Reload before retrying." }, 503)
   }
-  return json({ next: next && (role === "job_seeker" && next.startsWith("/jobs/") || role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : dashboard(role) + (role === "employer" ? "?post=1" : "") })
+  return json({ next: opportunity || roleDashboard + (role === "employer" ? "?post=1" : "") })
 }
 
 function validWav(file: Buffer) {
