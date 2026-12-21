@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import VijoxPlayer from "@/components/social/VijoxPlayer"
 
 async function voiceWav(recording: Blob) {
   const decoder = new AudioContext()
@@ -121,7 +120,7 @@ export default function SmartVoiceEditor({ owner, saved }: {
   return <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
     <h2 className="font-bold">Smart Card voice intro</h2>
     <p className="text-sm text-slate-600">Record up to 30 seconds. Leave out phone numbers and email addresses.</p>
-    {src && <VijoxPlayer key={src} src={src} duration={preview ? undefined : saved?.duration_seconds} name="Voice intro" />}
+    {src && <audio key={src} src={src} controls preload="none" aria-label="Smart Card voice intro" className="w-full max-w-full" />}
     <div className="flex flex-wrap gap-2">
       <button type="button" disabled={working} onClick={record} className="min-h-11 rounded-lg border px-3">{recording ? "Stop recording" : "Record voice intro"}</button>
       {answer && <button type="button" disabled={working || recording} onClick={() => setAnswer(null)} className="min-h-11 rounded-lg border px-3">Discard recording</button>}

@@ -101,7 +101,8 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
               <option value="job">Job</option><option value="internship">Internship</option>
             </select>
           </label>
-          <ListingLocation job internship={internship} />
+          <p className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950">Your first two job or internship posts each month are free. Additional listings are saved as drafts and cost ₹299 to publish as a Featured Listing.</p>
+          <ListingLocation job />
           {internship && <InternshipFields />}
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">

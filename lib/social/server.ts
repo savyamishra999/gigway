@@ -45,6 +45,7 @@ export async function canPostAsOrganization(userId:string, organizationId:string
 
 export async function canViewPost(post:SocialPost, viewerId?:string|null) {
   if (post.status !== "published") return false
+  if (post.content_format && post.content_format !== "standard") return false
   if (post.visibility === "public" || post.author_user_id === viewerId) return true
   if (!viewerId) return false
   const db = socialDb()
@@ -70,6 +71,7 @@ function byPost<T extends {post_id:string}>(rows:T[]|null|undefined){const map=n
 /** Serialize a bounded, already-authorized page with a fixed set of bulk DB
  * stages. Stable media routes recheck access at delivery without signing each object. */
 export async function safePosts(posts:SocialPost[],viewerId?:string|null) {
+  posts = posts.filter(post => !post.content_format || post.content_format === "standard")
   if (!posts.length) return []
   const startedAt=performance.now(),db=socialDb(),postIds=[...new Set(posts.map(post=>post.id))]
   const profileIds=[...new Set(posts.map(post=>post.author_profile_id).filter((id):id is string=>!!id))]
@@ -171,7 +173,7 @@ export function validGlimpsMedia(media: Array<{media_type?:unknown;mime_type?:un
 /** Batch the same visibility rules as canViewPost; never serialize an
  * unauthorized candidate. At most two follow lookups per candidate page. */
 export async function visiblePosts(posts: SocialPost[], viewerId?: string | null) {
-  const published = posts.filter(post => post.status === "published")
+  const published = posts.filter(post => post.status === "published" && (!post.content_format || post.content_format === "standard"))
   if (!viewerId) return published.filter(post => post.visibility === "public")
   const restricted = published.filter(post => post.visibility !== "public" && post.author_user_id !== viewerId)
   const profileIds = [...new Set(restricted.map(post => post.author_profile_id).filter((id): id is string => !!id))]
@@ -233,9 +235,6 @@ export async function accessibleDiscoverPage(viewerId?: string | null, cursor?: 
 }
 
 /** Shared, access-aware query foundation for a later GLIMPS feed. */
-export async function accessibleGlimps(viewerId?:string|null, limit=16) { const {data,error}=await socialDb().from("posts").select(SOCIAL_POST_FIELDS).eq("content_format","glimps").eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(Math.max(1,Math.min(limit,50))); requireSocialResult("glimps_query",{error}); return visiblePosts((data || []) as SocialPost[], viewerId) }
-export async function accessibleGlimpsPage(viewerId?:string|null, cursor?:string|null, limit=10) { const size=Math.max(1,Math.min(limit,20)), fetchSize=size*4+1; let query=socialDb().from("posts").select(SOCIAL_POST_FIELDS).eq("content_format","glimps").eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(fetchSize); if(cursor){const [createdAt,id]=cursor.split("|"); if(!createdAt||!id) throw new SocialFeedStageError("glimps_cursor","invalid_cursor","Invalid cursor"); query=query.or(`created_at.lt.${createdAt},and(created_at.eq.${createdAt},id.lt.${id})`)} const {data,error}=await query; requireSocialResult("glimps_page",{error}); const rows=(data||[]) as SocialPost[], visible=await visiblePosts(rows,viewerId); const page=visible.slice(0,size), hasMore=visible.length>size||rows.length===fetchSize, marker=hasMore?(page.length===size?page.at(-1):rows.at(-1)):null; return { posts:page, nextCursor:marker?`${marker.created_at}|${marker.id}`:null } }
-export async function accessibleJoxPage(viewerId?:string|null, cursor?:string|null, limit=10) { const size=Math.max(1,Math.min(limit,20)), fetchSize=size*4+1; let query=socialDb().from("posts").select(SOCIAL_POST_FIELDS).eq("content_format","vijox").eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).limit(fetchSize); if(cursor){const [createdAt,id]=cursor.split("|"); if(!createdAt||!id) throw new SocialFeedStageError("jox_cursor","invalid_cursor","Invalid cursor"); query=query.or(`created_at.lt.${createdAt},and(created_at.eq.${createdAt},id.lt.${id})`)} const {data,error}=await query; requireSocialResult("jox_page",{error}); const rows=(data||[]) as SocialPost[], visible=await visiblePosts(rows.filter(post=>isJox(post.content_format)),viewerId); const page=visible.slice(0,size), hasMore=visible.length>size||rows.length===fetchSize, marker=hasMore?(page.length===size?page.at(-1):rows.at(-1)):null; return { posts:page, nextCursor:marker?`${marker.created_at}|${marker.id}`:null } }
 export const MEDIA_RULES = {
   "image/jpeg": { type:"image", extension:"jpg", extensions:["jpg","jpeg"], max:10*1024*1024 },
   "image/png": { type:"image", extension:"png", extensions:["png"], max:10*1024*1024 },

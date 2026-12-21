@@ -3,7 +3,6 @@ import type { ListingFilter } from "@/lib/marketplace/filter"
 import PurchaseButton from "./PurchaseButton"
 import UnlockContact from "./UnlockContact"
 import { surface } from "./WorkspaceUI"
-import VijoxPlayer from "@/components/social/VijoxPlayer"
 
 export default async function DirectTalent({ owner, filter }: { owner: string; filter: ListingFilter }) {
   const db = onboardingDb()
@@ -44,8 +43,8 @@ export default async function DirectTalent({ owner, filter }: { owner: string; f
           <p className="text-sm text-slate-600">{[profile.home_district, profile.home_state].filter(Boolean).join(", ")}</p>
           <p className="text-sm">{card.qualification} · {card.experience}</p>
           {Array.isArray(card.skills) && <p className="my-2 text-sm">{card.skills.join(", ")}</p>}
-          {durations.has(profile.id) && <VijoxPlayer src={"/api/marketplace/smart-voice?owner=" + profile.id}
-            duration={durations.get(profile.id)} name="Voice intro" />}
+          {durations.has(profile.id) && <audio controls preload="none" aria-label="Candidate voice intro"
+            src={"/api/marketplace/smart-voice?owner=" + profile.id} className="w-full max-w-full" />}
           <UnlockContact candidate={profile.id} />
         </article>)}
       </div>}

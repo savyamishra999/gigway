@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { accessibleDiscoverPage, enrichPostsWithVijoxTimedReactions, MAX_VIJOX_TRANSCRIPT_LENGTH, plainText, requireSocialUser, resolveProfile, safePost, safePosts, socialContentFormat, socialPerf, SOCIAL_POST_FIELDS, socialDb, visiblePosts, withReplyPreviews } from "@/lib/social/server";
-import { parseContentDomain, toContentDomain, toPersistedContentFormat } from "@/lib/social/content-domain";
-import { MAX_GLIMPS_CAPTION_LENGTH, MAX_JOX_CAPTION_LENGTH } from "@/lib/social/content-domain";
+import { accessibleDiscoverPage, enrichPostsWithVijoxTimedReactions, plainText, requireSocialUser, resolveProfile, safePost, safePosts, socialContentFormat, socialPerf, SOCIAL_POST_FIELDS, socialDb, visiblePosts, withReplyPreviews } from "@/lib/social/server";
+import { parseContentDomain, toContentDomain } from "@/lib/social/content-domain";
 import { specialMoments } from "@/lib/moments";
 import { validPostHighlights } from "@/lib/social/gigthought";
 
@@ -56,20 +55,18 @@ export async function POST(req: NextRequest) {
   const rawBody = typeof b.body === "string" ? b.body : null;
   const visibility = b.visibility === "followers" ? "followers" : b.visibility === "public" ? "public" : null;
   const draft = b.draft === true;
-  const transcript = typeof b.vijoxTranscriptText === "string" ? plainText(b.vijoxTranscriptText, MAX_VIJOX_TRANSCRIPT_LENGTH, 0) : null;
   const suppliedDomain = typeof b.contentDomain === "undefined" ? null : parseContentDomain(b.contentDomain);
   const legacyDomain = typeof b.contentFormat === "undefined" ? null : toContentDomain(socialContentFormat(b.contentFormat));
   if ((typeof b.contentDomain !== "undefined" && !suppliedDomain) || (typeof b.contentFormat !== "undefined" && !legacyDomain) || (suppliedDomain && legacyDomain && suppliedDomain !== legacyDomain)) return NextResponse.json({ error: "Invalid content format." }, { status: 400 });
-  const contentDomain = suppliedDomain || legacyDomain || (typeof b.vijoxTranscriptText !== "undefined" ? "jox" : "post");
-  const contentFormat = toPersistedContentFormat(contentDomain);
-  if (contentDomain === "jox" && rawBody !== null && rawBody.length > MAX_JOX_CAPTION_LENGTH) return NextResponse.json({ error: `A Jox caption can be up to ${MAX_JOX_CAPTION_LENGTH} characters.` }, { status: 400 });
-  if (contentDomain === "glimps" && rawBody !== null && rawBody.length > MAX_GLIMPS_CAPTION_LENGTH) return NextResponse.json({ error: `A GLIMPS caption can be up to ${MAX_GLIMPS_CAPTION_LENGTH} characters.` }, { status: 400 });
-  if (contentDomain === "post" && rawBody !== null && rawBody.length > 280) return NextResponse.json({ error: "A post can be up to 280 characters." }, { status: 400 });
-  const body = rawBody === null ? null : plainText(rawBody, contentDomain === "jox" ? MAX_JOX_CAPTION_LENGTH : contentDomain === "glimps" ? MAX_GLIMPS_CAPTION_LENGTH : 280, 0);
-  const highlights = contentDomain === "post" && body ? validPostHighlights(b.highlights, body) : [];
-  if (contentDomain === "post" && typeof b.highlights !== "undefined" && (!Array.isArray(b.highlights) || highlights.length !== b.highlights.length)) return NextResponse.json({ error: "Invalid post highlights." }, { status: 400 });
-  if (contentDomain !== "post" && !draft) return NextResponse.json({ error: "A media format must be created as a draft before publishing." }, { status: 400 });
-  if (typeof b.vijoxTranscriptText !== "undefined" && (contentDomain !== "jox" || !draft || transcript === null)) return NextResponse.json({ error: `A Jox transcript must be plain text of up to ${MAX_VIJOX_TRANSCRIPT_LENGTH} characters and attached while creating a Jox draft.` }, { status: 400 });
+  if ((suppliedDomain ?? legacyDomain ?? "post") !== "post" || b.vijoxTranscriptText !== undefined) {
+    return NextResponse.json({ error: "This post format has been retired." }, { status: 410 });
+  }
+  if (rawBody !== null && rawBody.length > 280) return NextResponse.json({ error: "A post can be up to 280 characters." }, { status: 400 });
+  const body = rawBody === null ? null : plainText(rawBody, 280, 0);
+  const highlights = body ? validPostHighlights(b.highlights, body) : [];
+  if (b.highlights !== undefined && (!Array.isArray(b.highlights) || highlights.length !== b.highlights.length)) {
+    return NextResponse.json({ error: "Invalid post highlights." }, { status: 400 });
+  }
   const momentSlug = typeof b.momentSlug === "string" && specialMoments.some((moment) => moment.slug === b.momentSlug) ? b.momentSlug : null;
   if (body === null || !visibility || (!body && !draft)) return NextResponse.json({ error: "Enter a plain-text post of up to 280 characters." }, { status: 400 });
 
@@ -88,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (!readiness?.profile_completed) return NextResponse.json({ error: "Complete your minimum GigWay identity before posting." }, { status: 403 });
     author_profile_id = profile.id;
   }
-  const { data, error } = await db.from("posts").insert({ author_user_id: user.id, author_profile_id, author_organization_id, post_type: "text", content_format: contentFormat, body: body || null, visibility, status: draft ? "hidden" : "published", moment_slug: momentSlug, vijox_transcript_text: transcript || null, vijox_transcript_segments: null, post_highlights: highlights }).select(POST_FIELDS).single();
+  const { data, error } = await db.from("posts").insert({ author_user_id: user.id, author_profile_id, author_organization_id, post_type: "text", content_format: "standard", body: body || null, visibility, status: draft ? "hidden" : "published", moment_slug: momentSlug, post_highlights: highlights }).select(POST_FIELDS).single();
   if (error || !data) return NextResponse.json({ error: "We could not publish your post." }, { status: 503 });
   const mentions = [...new Set((body || "").match(/(^|\s)@([a-zA-Z0-9_]{1,32})/g)?.map((x) => x.trim().slice(1).toLowerCase()) || [])].slice(0, 5);
   if (mentions.length) {

@@ -179,7 +179,7 @@ export default function EditJobPage({ params }: { params: Promise<{ id: string }
                 className="bg-[#0A0A0F] border-[#1E1E2E] text-white placeholder:text-[#4B5563] focus:border-[#4F46E5]" />
             </div>
 
-            <ListingLocation job internship={internship} initialMode={terms.mode} initialArea={terms.area} initialCommission={terms.fee}
+            <ListingLocation job initialMode={terms.mode} initialArea={terms.area} initialCommission={terms.fee}
               initialLocation={indiaLocation(terms.state, terms.district) ?? legacyIndiaLocation(terms.city)} />
             {internship && <InternshipFields initialType={terms.stipend} amount={terms.amount} duration={terms.duration} />}
             <div className={internship ? "hidden" : "grid grid-cols-1 gap-4 sm:grid-cols-2"}>
