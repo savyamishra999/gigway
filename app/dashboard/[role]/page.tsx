@@ -66,6 +66,7 @@ export default async function RoleDashboard({ params, searchParams }: {
   params: Promise<{ role: string }>; searchParams: Promise<LocationParams & CandidateFilters & { post?: string; type?: string; tab?: string; next?: string }>
 }) {
   const slug = (await params).role
+  if (slug === "gig-partner" || slug === "consultant") redirect("/auth/post-login")
   const role = Object.keys(roles).find(key => isRole(key) && roles[key].slug === slug)
   if (!isRole(role)) notFound()
   const { profile, user } = await setupViewer()
