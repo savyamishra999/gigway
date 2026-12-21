@@ -1,3 +1,5 @@
+import PurchaseButton from "@/components/marketplace/PurchaseButton"
+import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { createClient } from "@/lib/supabase/server"
@@ -107,6 +109,12 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
 
   const isOwner = user?.id === project.client_id
   const isOpen = project.status === "open"
+  const setup = user && !isOwner ? await readSetup(user.id) : null
+  const freelancer = Boolean(setup?.unlocked_roles?.includes("freelancer"))
+  const lead = freelancer && user ? await onboardingDb().rpc("marketplace_read_project_lead", {
+    p_owner: user.id, p_project: id,
+  }) : null
+
   const isCompleted = project.status === "completed"
   const isAcceptedFreelancer = user?.id === acceptedProposalFreelancerId
 
@@ -122,6 +130,14 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-5">
+            {freelancer && (lead?.data || isOpen) && <section className="rounded-2xl border border-slate-200 bg-white p-4 text-slate-900">
+              <h2 className="font-bold">Client contact</h2>
+              {lead?.data ? <div className="mt-2 flex flex-wrap gap-3 font-semibold text-indigo-700">
+                <a href={"tel:+91" + lead.data}>{lead.data}</a>
+                <a href={"https://wa.me/91" + lead.data} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              </div> : <PurchaseButton enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")}
+                product="project_lead" target={id} label={Number(project.budget) < 10000 ? "Unlock project lead (INR 49)" : "Unlock project lead (INR 99)"} />}
+            </section>}
             {/* Title Card */}
             <div className="bg-white border border-brand-borderLight rounded-card p-6 shadow-soft">
               <div className="flex flex-wrap items-start justify-between gap-3 mb-4">

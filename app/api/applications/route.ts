@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { onboardingDb } from "@/lib/onboarding/server"
+import { hasMarketplaceBasics, onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { returningJobRef } from "@/lib/marketplace/returning-referral"
 export async function POST(request: Request) {
   try {
     const db = await createClient()
     const { data: { user }, error: authError } = await db.auth.getUser()
     if (authError || !user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    const body = await request.json().catch(() => null)
+    if (!hasMarketplaceBasics(await readSetup(user.id))) return NextResponse.json({ error: "Complete Quick Setup before applying.", next: "/onboarding/profile" }, { status: 403 })
+  const body = await request.json().catch(() => null)
     if (!body || typeof body.job_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.job_id) || body.cover_letter !== undefined && (typeof body.cover_letter !== "string" || body.cover_letter.length > 5000)) return NextResponse.json({ error: "Provide a valid job. An optional cover letter must be under 5,000 characters." }, { status: 400 })
     const { data: job, error: jobError } = await db.from("jobs").select("id,client_id,poster_id,status,listing_type").eq("id", body.job_id).maybeSingle()
     if (jobError) return NextResponse.json({ error: "The job could not be checked. Please try again." }, { status: 503 })

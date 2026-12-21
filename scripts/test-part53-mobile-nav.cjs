@@ -9,6 +9,8 @@ function navbar(pathname, { signedIn = true, scope = 'site', open = false } = {}
     react: hooks, 'next/image': def('img'), 'next/link': def('a'),
     '@/components/ui/media-image': { MediaImage: 'img' },
     '@/components/onboarding/SwitchRole': def('role-switcher'),
+    '@/components/marketplace/MarketplaceMode': def('mode-filter'),
+    'lucide-react': { BriefcaseBusiness: 'work-icon', Home: 'home-icon', Package: 'order-icon', UserRound: 'profile-icon' },
     'next/navigation': { usePathname: () => pathname },
     '@/lib/auth/return-to': moduleAt('lib/auth/return-to.ts', {}, { URL, URLSearchParams }),
     '@/lib/auth/isolated-screen': moduleAt('lib/auth/isolated-screen.ts', {}),
@@ -21,18 +23,17 @@ function navbar(pathname, { signedIn = true, scope = 'site', open = false } = {}
 for (const [route, scope] of [['/work', 'site'], ['/network', 'site'], ['/dashboard/job-seeker', 'workspace'], ['/tools/pitch', 'tools']]) {
   const tree = navbar(route, { scope, open: true });
   const nav = walk(tree, n => n.props?.['aria-label'] === 'Main navigation')[0];
-  assert.deepEqual(walk(nav, n => n.props?.href).map(n => n.props.href), ['/dashboard/job-seeker', '/work', '/network']);
+  assert.deepEqual(walk(nav, n => n.props?.href).map(n => n.props.href), ['/dashboard/job-seeker', '/work', '/orders']);
   assert.equal(walk(tree, n => n.type === 'role-switcher').length, 1);
   assert.equal(walk(tree, n => n.props?.href === '/dashboard/wallet').length, 1);
   const menu = walk(tree, n => n.props?.id === 'account-menu')[0];
   assert.deepEqual(walk(menu, n => n.props?.href).map(n => n.props.href), [
-    '/profile', '/workplaces', '/profile/gigcard', '/tools/resume-analyzer', '/tools/pitch',
-    '/tools/verification', '/dashboard/preferences',
+    '/profile', '/workplaces', '/profile/gigcard', '/tools/verification', '/saved', '/settings',
   ]);
   assert.equal(walk(menu, n => n.type === 'button' && n.props.children === 'Log out').length, 1);
 }
 const guest = navbar('/', { signedIn: false, scope: 'landing' });
-assert.deepEqual(walk(guest, n => n.props?.href).map(n => n.props.href), ['/', '/work', '/partners', '/login', '/login?mode=join']);
+assert.deepEqual(walk(guest, n => n.props?.href).map(n => n.props.href), ['/', '/work', '/login', '/login?mode=join']);
 for (const route of ['/', '/login', '/signup', '/onboarding/profile', '/dashboard', '/dashboard/wallet', '/tools/pitch', '/admin']) {
   assert.equal(navbar(route), null, route);
 }

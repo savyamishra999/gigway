@@ -8,7 +8,7 @@ const core = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, paths: ["/admin"] },
   { href: "/admin/payouts", label: "Payouts & Holds", icon: Wallet, paths: ["/admin/payouts"] },
   { href: "/admin/deals", label: "Deals & Disputes", icon: ClipboardList, paths: ["/admin/deals"] },
-  { href: "/admin/users", label: "Users & Badges", icon: Users, paths: ["/admin/users", "/admin/utility-verifications", "/admin/verifications", "/admin/freelancers", "/admin/employers"] },
+  { href: "/admin/users", label: "Users & Verification", icon: Users, paths: ["/admin/users", "/admin/utility-verifications", "/admin/company-verifications", "/admin/verifications", "/admin/freelancers", "/admin/employers"] },
   { href: "/admin/jobs", label: "Jobs & Services", icon: Briefcase, paths: ["/admin/jobs", "/admin/gigs", "/admin/projects", "/admin/applications"] },
   { href: "/admin/categories", label: "Category Tagger", icon: Tags, paths: ["/admin/categories"] },
 ]
@@ -22,7 +22,7 @@ const tools = [
 ]
 
 const sectionLinks: Record<string, [string, string][]> = {
-  "/admin/users": [["/admin/users", "Users"], ["/admin/utility-verifications", "Badge Approvals"], ["/admin/verifications", "Legacy Reviews"], ["/admin/freelancers", "Freelancers"], ["/admin/employers", "Employers"]],
+  "/admin/users": [["/admin/users", "Users"], ["/admin/utility-verifications", "Badge Approvals"], ["/admin/company-verifications", "Company Verification"], ["/admin/verifications", "Legacy Reviews"], ["/admin/freelancers", "Freelancers"], ["/admin/employers", "Employers"]],
   "/admin/jobs": [["/admin/jobs", "Jobs"], ["/admin/gigs", "Services"], ["/admin/projects", "Projects"], ["/admin/applications", "Applications"]],
 }
 

@@ -1,7 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { isRole, roles, type Role } from "@/lib/onboarding/roles"
+import { isDirectRole, roles, type Role } from "@/lib/onboarding/roles"
 
 export default function SwitchRole({ userId }: { userId: string }) {
   const [opened, setOpened] = useState(false)
@@ -18,7 +18,7 @@ export default function SwitchRole({ userId }: { userId: string }) {
   return <div className="relative shrink-0">
     <button type="button" aria-expanded={opened} onClick={() => setOpened(!opened)} className="min-h-11 whitespace-nowrap rounded-lg px-2 text-xs font-bold text-brand-indigo">Switch Role <span aria-hidden="true">▾</span></button>
     {opened && <div className="fixed inset-x-3 top-14 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-52 rounded-xl border border-brand-borderLight bg-white p-2 shadow-elevated">
-      {state.roles?.filter(isRole).map(role => <button key={role} type="button" disabled={busy} aria-current={state.active === role ? "true" : undefined}
+      {state.roles?.filter(isDirectRole).map(role => <button key={role} type="button" disabled={busy} aria-current={state.active === role ? "true" : undefined}
         className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-brand-midnight hover:bg-brand-ivory"
         onClick={async () => {
           setBusy(true)

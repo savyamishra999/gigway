@@ -1,4 +1,6 @@
-import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
+import FreelancerLeads from "@/components/marketplace/FreelancerLeads"
+import DirectTalent from "@/components/marketplace/DirectTalent"
+import PurchaseButton from "@/components/marketplace/PurchaseButton"
 import Link from "next/link"
 import { ClipboardList, Link2, Plus, Search, Sparkles, Users } from "lucide-react"
 import { QuickAction, rupees, surface } from "@/components/marketplace/WorkspaceUI"
@@ -17,7 +19,6 @@ import { listingQueryParams, type LocationParams } from "@/lib/marketplace/filte
 import FreelancerSharePreference from "@/components/marketplace/FreelancerSharePreference"
 import FreelancerCatalog from "@/components/marketplace/FreelancerCatalog"
 import CandidateCatalog, { type CandidateFilters } from "@/components/marketplace/CandidateCatalog"
-import CandidateProfileEditor from "@/components/marketplace/CandidateProfileEditor"
 import PitchInvites from "@/components/marketplace/PitchInvites"
 
 async function releasedEarnings(db: ReturnType<typeof onboardingDb>, owner: string) {
@@ -38,9 +39,9 @@ async function releasedEarnings(db: ReturnType<typeof onboardingDb>, owner: stri
 
 async function activeDeals(db: ReturnType<typeof onboardingDb>, role: keyof typeof roles, owner: string) {
   const active = ["applied", "viewed", "shortlisted", "interview"]
-  if (role === "job_seeker" || role === "consultant") {
+  if (role === "job_seeker" || role === "intern" || role === "consultant") {
     const result = await db.from("job_applications").select("id", { count: "exact", head: true })
-      .eq(role === "job_seeker" ? "applicant_id" : "consultant_id", owner).in("status", active)
+      .eq(role === "consultant" ? "consultant_id" : "applicant_id", owner).in("status", active)
     return result.error ? null : result.count
   }
   if (role === "employer") {
@@ -82,9 +83,7 @@ export default async function RoleDashboard({ params, searchParams }: {
     params.set("tab", key)
     return dashboard(role) + "?" + params + "#work"
   }
-  const showListingFilter = (role === "job_seeker" && (panel === "work" || panel === "internships")) ||
-    (role === "gig_partner" && (panel === "services" || panel === "jobs" || panel === "internships")) ||
-    (role === "consultant" && panel === "referrals")
+  const candidateRole = role === "job_seeker" || role === "intern"
   const db = onboardingDb()
   const [balance, earnings, deals] = await Promise.all([
     db.rpc("marketplace_wallet_balance", { p_owner: user.id }),
@@ -103,10 +102,8 @@ export default async function RoleDashboard({ params, searchParams }: {
       ["Offer a service", "Publish a freelance listing", "/gigs/new", Plus],
       ["Find projects", "Explore client projects", "/projects", Search],
     ],
-    job_seeker: [
-      ["Resume score", "Review your resume", "/tools/resume-analyzer", ClipboardList],
-      ["Create a pitch", "Prepare an application", "/tools/pitch", Sparkles],
-    ],
+    job_seeker: [["Smart Card", "Add your qualifications and skills", "/onboarding/setup/job_seeker", ClipboardList]],
+    intern: [["Student Smart Card", "Add your college and skills", "/onboarding/setup/intern", ClipboardList]],
     gig_partner: [
       ["My Links", "Track the offers you shared", tabUrl("links"), Link2],
     ],
@@ -146,7 +143,7 @@ export default async function RoleDashboard({ params, searchParams }: {
           {[
             ["Total earnings", money(earnings)],
             ["On hold", money(hold)],
-            [role === "job_seeker" || role === "employer" ? "Active applications" : "Active deals", deals === null ? "Unavailable" : String(deals)],
+            [candidateRole || role === "employer" ? "Active applications" : "Active deals", deals === null ? "Unavailable" : String(deals)],
           ].map(([label, value]) => <div className="min-w-0" key={label}>
             <dt className="text-xs font-medium leading-tight text-indigo-100">{label}</dt>
             <dd className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-2xl">{value}</dd>
@@ -156,17 +153,22 @@ export default async function RoleDashboard({ params, searchParams }: {
       <section aria-label="Quick actions" className="grid grid-cols-2 gap-2.5">
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
       </section>
-      <div id="work" className="scroll-mt-40 sm:scroll-mt-28">{showListingFilter && <MarketplaceModeSwitch />}</div>
+      <div id="work" className="scroll-mt-52 sm:scroll-mt-40" />
 
       {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
         <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :
         role === "gig_partner" && panel === "freelancers" ? <FreelancerCatalog owner={user.id} after={query.after} partnerName={profile.full_name || "GigPartner"} /> :
-        panel !== "wallet" && panel !== "orders" && panel !== "interviews" && panel !== "profile" && panel !== "recruiting" &&
-        <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} listingType={panel === "internships" ? "internship" : "job"} panel={panel} />}
+        panel !== "talent" && panel !== "leads" && panel !== "wallet" && panel !== "orders" && panel !== "interviews" && panel !== "profile" && panel !== "recruiting" &&
+        <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} includeLocal={query.mode === undefined} skills={profile.role_metadata?.[role]?.smart_card?.skills ?? []} listingType={role === "intern" || panel === "internships" ? "internship" : "job"} panel={panel} />}
+      {role === "freelancer" && panel === "leads" && <FreelancerLeads owner={user.id} filter={filter}
+        skills={profile.role_metadata?.freelancer?.smart_card?.skills ?? []} />}
+      {role === "employer" && panel === "talent" && <DirectTalent owner={user.id} filter={filter} />}
+      {role === "employer" && <Link href="/dashboard/company-verification" className="text-sm font-semibold text-indigo-700 underline">Company verification</Link>}
+      {["freelancer", "intern", "job_seeker"].includes(role) && <PurchaseButton product="talent_boost" enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
       {panel === "interviews" && <PitchInvites id={user.id} employer={role === "employer"} />}
       {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}
       {role === "freelancer" && panel === "work" && <FreelancerSharePreference owner={user.id} />}
-      {panel === "profile" && <><CandidateProfileEditor id={user.id} /><RecruiterWorkspace id={user.id} consultant={false} /></>}
+      {panel === "profile" && candidateRole && <Link className="font-bold text-indigo-700 underline" href={"/onboarding/setup/" + role}>Edit Smart Card</Link>}
       {panel === "recruiting" && <RecruiterWorkspace id={user.id} consultant />}
       {panel === "wallet" && <section className={`${surface} space-y-3`}>
         <h2 className="font-bold">Wallet activity</h2>

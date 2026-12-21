@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const amount = Number(form.get("amount"))
     const smoke = marketplaceSmokeService()
     const isSmoke = !!smoke && amount >= 5 && amount <= 9
-    if (!Number.isSafeInteger(amount) || (!isSmoke && amount < 200) || amount > 10000000) return Response.json({ error:"Enter a whole rupee amount of at least ₹200, or ₹5–₹9 from the approved smoke test order." },{status:400})
+    if (!Number.isSafeInteger(amount) || amount < 1 || amount > 10000000) return Response.json({ error:"Enter a valid whole rupee amount." },{status:400})
     const result = isSmoke
       ? await db.rpc("marketplace_withdraw_smoke",{p_owner:user.id,p_service:smoke,p_amount:amount*100})
       : await db.rpc("marketplace_withdraw",{p_owner:user.id,p_amount:amount*100})

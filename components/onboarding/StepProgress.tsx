@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation"
 import Image from "next/image"
+import Link from "next/link"
 import { Check } from "lucide-react"
 
 const steps = ["Profile", "Choose Role", "Role Setup"]
@@ -11,7 +12,11 @@ export default function StepProgress() {
   const active = pathname.startsWith("/onboarding/setup/") ? 2 : pathname === "/onboarding/select-role" ? 1 : 0
   return <header className="border-b border-slate-200 bg-white px-4 py-3 text-slate-900">
     <div className="mx-auto max-w-2xl">
-      <Image src="/logo.png" alt="GigWay" width={108} height={36} />
+      <div className="flex items-center justify-between gap-3">
+        <Image src="/logo.png" alt="GigWay" width={108} height={36} />
+        <Link href={active === 2 ? "/onboarding/select-role" : active === 1 ? "/onboarding/profile" : "/work"}
+          className="text-sm font-bold text-indigo-700">&#8592; Back</Link>
+      </div>
       <ol aria-label="Onboarding steps" className="mt-3 grid grid-cols-3 gap-2 text-xs font-semibold sm:text-sm">
         {steps.map((step, index) => <li key={step} aria-current={index === active ? "step" : undefined}
           className={`flex min-w-0 items-center gap-1.5 rounded-xl px-1.5 py-2 sm:gap-2 sm:px-3 ${index === active ? "bg-indigo-50 text-indigo-800" : "text-slate-600"}`}>

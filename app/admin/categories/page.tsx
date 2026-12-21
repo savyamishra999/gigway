@@ -8,6 +8,7 @@ import WalletForm from "@/components/marketplace/WalletForm"
 export default async function AdminCategories() {
   if (!await adminViewer()) notFound()
   const db = onboardingDb()
+  const { data: pricing } = await db.from("marketplace_pricing").select("*").eq("singleton", true).maybeSingle()
   const groups = await Promise.all((["jobs", "gigs"] as const).map(async table => {
     const { data, error } = await db.from(table).select("id,title,category").eq("status", "active").order("title").limit(200)
     const suggestions = (data ?? []).flatMap(row => {
@@ -19,6 +20,19 @@ export default async function AdminCategories() {
   return <section className="mx-auto max-w-5xl space-y-5 p-4 text-slate-900 sm:p-6">
     <h1 className="text-xl font-bold">Category keyword tagger</h1>
     <p className="text-sm text-slate-600">Review keyword matches such as Proofreader → Writing and Full Stack → Tech before changing a listing.</p>
+    {pricing && <WalletForm endpoint="/api/admin/marketplace-pricing" label="Save pricing for new transactions">
+      <h2 className="font-bold">Platform Pricing</h2>
+      {([
+        ["commission_bps", "Service commission (%)", 0, 50],
+        ["withdrawal_min_paise", "Minimum withdrawal (INR)", 200, 100000],
+        ["credits_10_paise", "10 credits (INR)", 1, 10000],
+        ["credits_35_paise", "35 credits (INR)", 1, 10000],
+        ["credits_100_paise", "100 credits (INR)", 1, 10000],
+      ] as const).map(([key, label, min, max]) => <label key={key} className="block text-sm font-semibold">
+        {label}<input name={key} type="number" min={min} max={max} step="0.01" required defaultValue={Number(pricing[key]) / 100}
+          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2" />
+      </label>)}
+    </WalletForm>}
     <div className="grid gap-5 lg:grid-cols-2">
       {groups.map(({ table, error, suggestions }) => <section key={table} className="min-w-0 space-y-3">
         <h2 className="text-lg font-bold">{table === "jobs" ? "Jobs" : "Services"}</h2>

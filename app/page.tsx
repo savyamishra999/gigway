@@ -38,13 +38,15 @@ async function LandingData({ kind, filter }: { kind: "stats" | "opportunities"; 
     const jobPreview = (type: "job" | "internship") => filterListings(db.from("jobs")
       .select("id,title,company_name,location,salary_min,salary_max,stipend_type,stipend_amount,duration_months")
       .eq("status", "active").eq("listing_type", type), scope).order("created_at", { ascending: false }).limit(6)
-    const [jobs, internships, gigs] = await withDeadline(Promise.all([
+    const [jobs, internships, gigs, projects] = await withDeadline(Promise.all([
       jobPreview("job"),
       jobPreview("internship"),
       filterListings(db.from("gigs").select("id,title,price,delivery_days,image_url,category,profiles:freelancer_id(full_name,avg_rating,is_verified)").eq("status", "active"), scope).order("orders_count", { ascending: false }).limit(6),
+      scope.mode === "online" ? db.from("projects").select("id,title,category,budget")
+        .eq("status", "open").order("created_at", { ascending: false }).limit(6) : { data: [], error: null },
     ]))
-    if (jobs.error || internships.error || gigs.error) throw Error()
-    return <RealOpportunities jobs={jobs.data ?? []} internships={internships.data ?? []} gigs={gigs.data ?? []} query={listingQueryParams(scope).toString()} />
+    if (jobs.error || internships.error || gigs.error || projects.error) throw Error()
+    return <RealOpportunities jobs={jobs.data ?? []} internships={internships.data ?? []} gigs={gigs.data ?? []} projects={projects.data ?? []} query={listingQueryParams(scope).toString()} />
   } catch { return <SectionUnavailable href="/" /> }
 }
 

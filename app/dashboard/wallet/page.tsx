@@ -12,11 +12,13 @@ export default async function WalletPage() {
     .eq("service_id",smoke).eq("freelancer_id",user.id).eq("mode","live").eq("payment_status","paid").eq("work_status","approved")
     .limit(1).maybeSingle() : null
   const smokeEligible = !!smokeOrder?.data
-  const [balance, profile, payouts] = await Promise.all([
+  const [balance, profile, pricing, payouts] = await Promise.all([
     db.rpc("marketplace_wallet_balance",{p_owner:user.id}),
     db.from("profiles").select("upi_id,qr_code_url").eq("id",user.id).single(),
+    db.from("marketplace_pricing").select("withdrawal_min_paise").eq("singleton", true).maybeSingle(),
     db.from("payout_requests").select("id,amount_paise,status,utr_number").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30),
   ])
+  const minimum = Number(pricing.data?.withdrawal_min_paise ?? 20000) / 100
   const money = (value: number) => rupees(Number(value) / 100)
   return <section className="min-h-screen bg-slate-50 px-3 pb-24 pt-4 text-slate-900 sm:px-6"><div className="mx-auto max-w-4xl space-y-4">
     <h1 className="text-xl font-bold">Wallet</h1>
@@ -35,7 +37,7 @@ export default async function WalletPage() {
     <WalletForm endpoint="/api/marketplace/wallet" label="Request withdrawal">
       <h2 className="flex items-center gap-2 font-bold"><IconTile icon={Wallet} tone={1} /> Withdraw funds</h2>
       <input type="hidden" name="operation" value="withdraw" />
-      <label className="block">Amount (₹, {smokeEligible ? "₹5–₹9 for the smoke test" : "minimum ₹200"})<input name="amount" type="number" min={smokeEligible ? 5 : 200} step="1" required className="block w-full rounded-lg border p-2 sm:max-w-64"/></label>
+      <label className="block">Amount (₹, {smokeEligible ? "₹5–₹9 for the smoke test" : "minimum INR " + minimum})<input name="amount" type="number" min={smokeEligible ? 5 : minimum} step="1" required className="block w-full rounded-lg border p-2 sm:max-w-64"/></label>
     </WalletForm>
     </div>
     <section className={`${surface} space-y-2`}><h2 className="font-bold">Withdrawal history</h2>

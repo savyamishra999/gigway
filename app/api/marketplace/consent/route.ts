@@ -9,8 +9,13 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(()=>null)
   const operation=form?.get("operation")
   let updates:Record<string,unknown>
-  if (operation==="stop-sharing") {
-    updates={allow_recruiter_unlock:false,recruiter_consent_at:null,cv_blast_active:false,cv_blast_expires_at:null,candidate_pitch_consent_at:null,candidate_pitch_voice:false}
+  if (operation === "direct-contact-sharing" && form?.get("enabled") === "yes") {
+    const result = await viewer.db.from("profiles").update({ allow_recruiter_unlock: true, direct_contact_consent_at: new Date().toISOString() })
+      .eq("id", viewer.user.id).eq("is_banned", false).is("direct_contact_consent_at", null)
+    return result.error ? Response.json({ error: "Could not save your preference." }, { status: 503 }) : Response.json({ success: true })
+  }
+  if (operation==="stop-sharing" || operation === "direct-contact-sharing") {
+    updates={allow_recruiter_unlock:false,direct_contact_consent_at:null,recruiter_consent_at:null,cv_blast_active:false,cv_blast_expires_at:null,candidate_pitch_consent_at:null,candidate_pitch_voice:false}
   } else if (operation==="share-freelancer" && viewer.profile.unlocked_roles.includes("freelancer")) {
     if (form?.get("consent") !== "yes") return Response.json({error:"Confirm consent to share your portfolio."},{status:400})
     const result = await viewer.db.from("profiles").update({allow_recruiter_unlock:true,recruiter_consent_at:new Date().toISOString()})

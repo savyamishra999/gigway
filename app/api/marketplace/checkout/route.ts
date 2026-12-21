@@ -8,8 +8,6 @@ import { validSignature } from "@/lib/utility/server"
 import { cookieName, marketplaceGateway, marketplaceSmokeService, settleMarketplace, tokenHash } from "@/lib/marketplace/payment"
 import { uuid } from "@/lib/marketplace/applications"
 
-import { currentPartnerRef, eligibleTalentPartner, returningServiceOffer } from "@/lib/marketplace/returning-referral"
-import { freelancerDirectory } from "@/lib/marketplace/freelancer-talent"
 
 export async function POST(request: Request) {
   try {
@@ -54,29 +52,14 @@ export async function POST(request: Request) {
     // Only the explicitly allowlisted smoke service can use a guest buyer
     // in the seller's browser. The per-order cookie authorizes approval.
     const buyerUserId = selfPurchase ? null : user?.id ?? null
-    let base = Math.round(Number(gig.price) * 100), margin = 0, partner: string | null = null
-    if (smokeService && base !== 1000) return NextResponse.json({ error: "Test service must be priced at ₹10." }, { status: 409 })
-    const serviceOffer = form.slug || (!smokeService && await returningServiceOffer(gig.id))
-    if (serviceOffer) {
-      if (typeof serviceOffer !== "string" || !/^[a-f0-9]{24}$/.test(serviceOffer)) return NextResponse.json({ error: "Invalid offer." }, { status: 400 })
-      const { data: link } = await db.from("gig_partner_links").select("base_price,custom_margin,partner_id")
-        .eq("slug",serviceOffer).eq("item_id",gig.id).eq("item_type","service").maybeSingle()
-      if (!link) return NextResponse.json({ error: "Offer unavailable." }, { status: 404 })
-      base = Math.round(Number(link.base_price) * 100)
-      margin = Math.round(Number(link.custom_margin) * 100)
-      partner = link.partner_id
-    } else if (!smokeService) {
-      const stored = await currentPartnerRef()
-      if (stored?.path === "/talent/freelancer/" + gig.freelancer_id && stored.ref !== user?.id) {
-        const candidate = await freelancerDirectory().eq("id", gig.freelancer_id).maybeSingle()
-        if (candidate.data) partner = await eligibleTalentPartner(stored.ref, gig.freelancer_id)
-      }
-    }
-    if (!Number.isSafeInteger(base + margin) || base <= 0 || margin < 0 || base + margin > 10_000_000) return NextResponse.json({ error: "Invalid quoted amount." }, { status: 400 })
+    if (form.slug) return NextResponse.json({ error: "This offer is archived. Book directly from the service page." }, { status: 410 })
+    const base = Math.round(Number(gig.price) * 100)
+    if (smokeService && base !== 1000) return NextResponse.json({ error: "Test service must be priced at INR 10." }, { status: 409 })
+    if (!Number.isSafeInteger(base) || base <= 0 || base > 10_000_000) return NextResponse.json({ error: "Invalid quoted amount." }, { status: 400 })
     const token = randomBytes(32).toString("hex")
     const { data: local, error } = await db.from("orders").insert({
       buyer_name:name,buyer_phone:phone,buyer_email:email,buyer_user_id:buyerUserId,guest_token_hash:tokenHash(token),
-      service_id:gig.id,freelancer_id:gig.freelancer_id,partner_id:partner,base_paise:base,margin_paise:margin,mode:gateway.mode,
+      service_id:gig.id,freelancer_id:gig.freelancer_id,partner_id:null,base_paise:base,margin_paise:0,mode:gateway.mode,
     }).select("id,total_paise").single()
     if (error) throw new Error("Order could not be reserved.")
     const provider = await gateway.sdk.orders.create({ amount: local.total_paise, currency: "INR", receipt: "mw_" + local.id.replace(/-/g,"") })

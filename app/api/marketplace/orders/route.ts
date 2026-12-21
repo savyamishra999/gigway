@@ -10,18 +10,9 @@ export async function POST(request: Request) {
     if (!uuid(body.service)) return Response.json({ error: "Invalid service." }, { status: 400 })
     const { data: gig } = await db.from("gigs").select("id,price,freelancer_id").eq("id", body.service).eq("status", "active").maybeSingle()
     if (!gig?.freelancer_id || gig.freelancer_id === user.id) return Response.json({ error: "Service unavailable." }, { status: 404 })
-    let quote = gig.price
-    let partnerLink: string | null = null
-    if (body.slug) {
-      if (typeof body.slug !== "string" || !/^[a-f0-9]{24}$/.test(body.slug)) return Response.json({ error: "Invalid offer." }, { status: 400 })
-      const { data: offer } = await db.from("gig_partner_links").select("id,final_price")
-        .eq("slug", body.slug).eq("item_type", "service").eq("item_id", gig.id).maybeSingle()
-      if (!offer) return Response.json({ error: "Offer unavailable." }, { status: 404 })
-      quote = offer.final_price
-      partnerLink = offer.id
-    }
+    if (body.slug) return Response.json({ error: "Partner offers are archived. Book the service directly." }, { status: 410 })
     const { error } = await db.from("marketplace_service_orders").insert({
-      service_id: gig.id, buyer_id: user.id, seller_id: gig.freelancer_id, partner_link_id: partnerLink, quoted_price: quote,
+      service_id: gig.id, buyer_id: user.id, seller_id: gig.freelancer_id, partner_link_id: null, quoted_price: gig.price,
     })
     if (error) return Response.json({ error: error.code === "23505" ? "An open request already exists for this service." : "Could not save the request." }, { status: 409 })
     return Response.json({ success: true }, { status: 201 })

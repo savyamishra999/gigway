@@ -11,7 +11,7 @@ export default async function AdminDeals() {
   if (!await adminViewer()) notFound()
   const db = onboardingDb()
   const [orders, hires] = await Promise.all([
-    db.from("orders").select("id,service_id,total_paise,platform_fee_paise,margin_paise,payment_status,work_status,mode")
+    db.from("orders").select("id,service_id,total_paise,platform_fee_paise,margin_paise,payment_status,work_status,mode,delivery_notes,auto_approve_at,dispute_reason,refund_requested_at,marketplace_order_messages(side,body,created_at)")
       .eq("mode", "live").order("created_at", { ascending: false }).limit(50),
     db.from("marketplace_hiring_orders").select("id,application_id,amount_paise,platform_fee_paise,status,job_applications(job_id,joined_at)")
       .eq("mode", "live").order("created_at", { ascending: false }).limit(50),
@@ -29,10 +29,21 @@ export default async function AdminDeals() {
           <Link href={"/gigs/" + order.service_id} className="font-semibold text-indigo-700 underline">Service listing</Link>
           <p>{money(order.total_paise)} · {order.payment_status} · {order.work_status?.replaceAll("_", " ") || "Awaiting payment"}</p>
           <p className="text-sm text-slate-600">Platform {money(order.platform_fee_paise)} · Partner margin {money(order.margin_paise)}</p>
-          {order.payment_status === "paid" && ["delivered", "disputed"].includes(order.work_status) && <WalletForm endpoint="/api/admin/payouts" label={order.work_status === "disputed" ? "Resolve dispute" : "Open dispute"}>
-            <input type="hidden" name="id" value={order.id} />
-            <input type="hidden" name="action" value={order.work_status === "disputed" ? "resolve-service-dispute" : "open-service-dispute"} />
-          </WalletForm>}
+          {order.auto_approve_at && <p className="text-sm">Automatic approval due {new Date(order.auto_approve_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>}
+          {order.delivery_notes && <p className="whitespace-pre-wrap text-sm">{order.delivery_notes}</p>}
+          {order.dispute_reason && <p className="text-sm text-red-800">{order.dispute_reason}</p>}
+          {!!order.marketplace_order_messages?.length && <details className="rounded-xl bg-slate-50 p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Order chat</summary>
+            {order.marketplace_order_messages.map((message, index) => <p key={index} className="mt-2 break-words"><strong>{message.side}</strong> {message.body}</p>)}
+          </details>}
+          {order.payment_status === "paid" && ["delivered", "disputed"].includes(order.work_status) &&
+            (order.refund_requested_at ? (["refund"] as const) : (["approve", "refund"] as const)).map(action =>
+              <WalletForm key={action} endpoint="/api/admin/resolve-order" label={action === "approve" ? "Force approve delivery" : "Refund client"}>
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="action" value={action} />
+                <label className="flex gap-2 text-sm"><input type="checkbox" name="confirm" value="yes" required /> Confirm this {action === "approve" ? "release" : "refund"}</label>
+              </WalletForm>
+            )}
           <p className="text-xs text-slate-600">{order.id}</p>
         </article>)}
       </section>

@@ -3,9 +3,15 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { loadCheckout } from "@/components/utility/UtilityCheckout"
 
-const labels = { boost:"Boost service · ₹149 / 30 days", cv_blast:"CV & Internship Blast · ₹99", contact:"Unlock contact and CV · ₹20", unlimited:"Unlimited unlocks · ₹499 / 30 days" }
+const labels = {
+  project_lead: "Unlock project lead",
+  credits_10: "10 unlocks (INR 199)",
+  credits_35: "35 unlocks (INR 499)",
+  credits_100: "100 unlocks (INR 999)",
+  featured_job: "Feature listing (INR 299 / 15 days)",
+  talent_boost: "Talent Boost (INR 99 / 30 days)", boost:"Boost service · ₹149 / 30 days", cv_blast:"CV & Internship Blast · ₹99", contact:"Unlock contact and CV · ₹20", unlimited:"Unlimited unlocks · ₹499 / 30 days" }
 type Product = keyof typeof labels
-export default function PurchaseButton({product,target,enabled}:{product:Product;target?:string;enabled:boolean}){
+export default function PurchaseButton({product,target,enabled,label}:{product:Product;target?:string;enabled:boolean;label?:string}){
   const router=useRouter()
   const [consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState("")
   if(!enabled)return null
@@ -27,7 +33,7 @@ export default function PurchaseButton({product,target,enabled}:{product:Product
         await loadCheckout()
         const order=await send({operation:"create",product,target,consent})
         const checkout=new window.Razorpay({
-          key:order.key,amount:order.amount,currency:"INR",order_id:order.order,name:"GigWay",description:labels[product],
+          key:order.key,amount:order.amount,currency:"INR",order_id:order.order,name:"GigWay",description:label ?? labels[product],
           handler:async(payment:Record<string,string>)=>{
             try{
               const result=await send({operation:"verify",id:order.id,...payment})
@@ -40,7 +46,7 @@ export default function PurchaseButton({product,target,enabled}:{product:Product
         })
         checkout.open()
       }catch(error){setMessage(error instanceof Error?error.message:"Checkout unavailable.");setBusy(false)}
-    }}>{labels[product]}</button>
+    }}>{label ?? labels[product]}</button>
     {message&&<p role="status">{message}</p>}
   </div>
 }

@@ -57,6 +57,13 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
     return { ...j, poster_name: p?.full_name ?? null, poster_email: p?.email ?? null }
   })
 
+  const flagged = await adminDb.from("marketplace_flagged_jobs").select("job_id,reports")
+    .order("latest_report", { ascending: false }).limit(25)
+  const flaggedIds = (flagged.data ?? []).map(row => row.job_id)
+  const flaggedJobs = flaggedIds.length
+    ? await adminDb.from("jobs").select("id,title,status").in("id", flaggedIds)
+    : { data: [] }
+
   const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE)
 
   const TYPE_TABS: { key: TypeFilter; label: string }[] = [
@@ -95,6 +102,12 @@ export default async function AdminJobsPage({ searchParams }: { searchParams: Pr
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-900">Jobs</h1>
+            {Boolean(flaggedJobs.data?.length) && <section aria-label="Spam reports" className="mt-4 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+              <h2 className="font-bold">Reported listings</h2>
+              {flaggedJobs.data?.map(job => <div key={job.id} className="flex flex-wrap gap-2">
+                <strong>{job.title}</strong><span>{flagged.data?.find(row => row.job_id === job.id)?.reports} reports</span><span>{job.status}</span>
+              </div>)}
+            </section>}
             <p className="text-slate-600 text-xs mt-0.5">{(count ?? 0).toLocaleString()} total</p>
           </div>
         </div>

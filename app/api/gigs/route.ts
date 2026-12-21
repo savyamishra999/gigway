@@ -1,3 +1,4 @@
+import { hasMarketplaceBasics, readSetup } from "@/lib/onboarding/server"
 import { filterListings, listingLocation, parseListingFilter } from "@/lib/marketplace/filter"
 import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
+  if (!hasMarketplaceBasics(await readSetup(user.id))) return NextResponse.json({ error: "Complete Quick Setup before posting.", next: "/onboarding/profile" }, { status: 403 })
   const body = await request.json().catch(() => null)
   const geography = body && listingLocation(body)
   if (!geography) return NextResponse.json({ error: "Choose a work mode and select a state and district for local listings." }, { status: 400 })

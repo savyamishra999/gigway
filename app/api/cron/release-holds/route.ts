@@ -11,7 +11,14 @@ export async function GET(request: Request) {
   if (expected.length !== received.length || !timingSafeEqual(expected, received)) {
     return Response.json({ error: "Unauthorized." }, { status: 401 })
   }
-  const { data, error } = await onboardingDb().rpc("marketplace_release_hiring_holds")
-  return error ? Response.json({ error: "Hold release failed." }, { status: 503 }) :
-    Response.json({ released: data }, { headers: { "Cache-Control": "no-store" } })
+  const db = onboardingDb()
+  const [legacy, direct, unusedLeads] = await Promise.all([
+    db.rpc("marketplace_release_hiring_holds"),
+    db.rpc("marketplace_auto_approve_orders"),
+    db.rpc("marketplace_release_unopened_leads"),
+  ])
+  return Response.json(
+    { released: legacy.data ?? 0, autoApproved: direct.data ?? 0, unopenedLeadsReleased: unusedLeads.data ?? 0 },
+    { status: legacy.error || direct.error || unusedLeads.error ? 503 : 200, headers: { "Cache-Control": "no-store" } },
+  )
 }

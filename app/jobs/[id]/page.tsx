@@ -1,3 +1,4 @@
+import WalletForm from "@/components/marketplace/WalletForm"
 
 import { MediaImage } from "@/components/ui/media-image";
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
@@ -10,7 +11,7 @@ import { internshipTerms } from "@/lib/marketplace/internships"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import JobApplyButton from "@/components/jobs/JobApplyButton"
 import ApplicationActions from "@/components/marketplace/ApplicationActions"
-import { readSetup, onboardingDb } from "@/lib/onboarding/server"
+import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { loginHref } from "@/lib/auth/return-to"
 import DeleteButton from "@/components/ui/DeleteButton"
 import type { Metadata } from "next"
@@ -84,10 +85,17 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
     .eq("job_id", id)
 
   const isOwner = !!user && await canManageJob(user.id, job)
+  if (!isOwner && job.status === "draft") notFound()
+  if (!isOwner && job.status === "closed") {
+    const { data: report } = await onboardingDb().from("marketplace_flagged_jobs")
+      .select("job_id").eq("job_id", id).gte("reports", 3).maybeSingle()
+    if (report) notFound()
+  }
   const applicantSetup = user && !hasApplied && !isOwner && job.status === "active" ? await readSetup(user.id) : null
-  const resumeProfile = applicantSetup?.unlocked_roles.includes("job_seeker") && user
-    ? await onboardingDb().from("profiles").select("role_metadata").eq("id", user.id).maybeSingle() : null
-  const canApplyWithResume = typeof resumeProfile?.data?.role_metadata?.job_seeker?.resumePath === "string"
+  const metadata = applicantSetup?.role_metadata
+  const canApplyWithCard = Boolean(metadata?.job_seeker?.smart_card ||
+    (job.listing_type === "internship" && metadata?.intern?.smart_card))
+  const canApplyWithResume = typeof metadata?.job_seeker?.resumePath === "string"
   const poster = job.profiles as { id?: string; full_name?: string | null; company?: string | null; avatar_url?: string | null; is_verified?: boolean | null } | null
   const companyDisplay = organization?.name || job.company_name || poster?.company || poster?.full_name || "Company"
   const employerHref = organization?.username ? `/u/${organization.username}` : null
@@ -101,6 +109,14 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
   return (
     <div className="min-h-screen bg-brand-ivory py-8 sm:py-12">
+      <p className="mx-auto mb-4 max-w-5xl rounded-xl border border-red-200 bg-red-50 p-3 font-semibold text-red-800">
+        GigWay never charges candidates for jobs. Report immediately if anyone asks for money.
+      </p>
+      {job.status === "active" && !isOwner && <div className="mx-auto mb-4 max-w-5xl px-4">
+        {user ? <WalletForm endpoint="/api/marketplace/report-job" label="Report Spam">
+          <input type="hidden" name="job" value={id} />
+        </WalletForm> : <Link href={loginHref("/jobs/" + id)} className="font-semibold text-red-800 underline">Sign in to report spam</Link>}
+      </div>}
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
@@ -196,9 +212,9 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
               {user && !hasApplied && !isOwner && job.status === "active" && (
                   <div className="space-y-4">
-                    {canApplyWithResume && <ApplicationActions job={id} referral={referral} />}
-                    {job.listing_type === "internship" && !canApplyWithResume
-                      ? <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={withOpportunity("/onboarding/setup/job_seeker", "/jobs/" + id + (referral ? "?referral=" + referral : ""))}>Set up a student profile to apply</Link>
+                    {(canApplyWithCard || canApplyWithResume) && <ApplicationActions job={id} referral={referral} smart={canApplyWithCard} />}
+                    {job.listing_type === "internship" && !canApplyWithCard && !canApplyWithResume
+                      ? <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={withOpportunity("/onboarding/setup/intern", "/jobs/" + id + (referral ? "?referral=" + referral : ""))}>Set up your Student Smart Card to apply</Link>
                       : job.listing_type !== "internship" && <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />}
                   </div>
               )}

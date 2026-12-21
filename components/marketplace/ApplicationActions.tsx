@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
-export default function ApplicationActions(props: { job: string; referral?: string } | { id: string; status: string }) {
+export default function ApplicationActions(props: { job: string; referral?: string; smart?: boolean } | { id: string; status: string }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [recording, setRecording] = useState(false)
@@ -29,7 +29,7 @@ export default function ApplicationActions(props: { job: string; referral?: stri
     setError("")
     setRecording(true)
     try {
-      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) throw new Error("This browser cannot record WebM audio. You can still apply with your resume.")
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) throw new Error("This browser cannot record WebM audio. You can still apply without a voice intro.")
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: true })
       const next = new MediaRecorder(stream.current, { mimeType: "audio/webm;codecs=opus", audioBitsPerSecond: 64000 })
       const chunks: Blob[] = []
@@ -72,7 +72,7 @@ export default function ApplicationActions(props: { job: string; referral?: stri
     {apply ? <div className="space-y-2">
       <button type="button" disabled={busy} onClick={record} className="block rounded-lg border px-3 py-2">{recording ? "Stop recording" : "Record voice intro (optional, 30 seconds)"}</button>
       {audio && preview && <div className="flex flex-wrap gap-2"><audio controls preload="metadata" src={preview} className="max-w-full" /><button type="button" onClick={() => setAudio(null)}>Remove recording</button></div>}
-      <button disabled={busy || recording} onClick={() => submit()} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">Apply with saved resume</button>
+      <button disabled={busy || recording} onClick={() => submit()} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">{props.smart ? "Apply with Smart Card" : "Apply with saved resume"}</button>
     </div>
       : <label>Application status <select value={props.status} disabled={busy} onChange={event => submit(event.target.value)} className="rounded-lg border p-2">
         {!["applied","viewed","shortlisted","interview","joined","rejected"].includes(props.status) && <option>{props.status}</option>}

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { getViewer } from "@/lib/auth/server"
 import { boundedFetch } from "@/lib/async"
 import { loginHref } from "@/lib/auth/return-to"
-import { dashboard, isRole } from "./roles"
+import { dashboard, isDirectRole } from "./roles"
 
 export const onboardingDb = cache(() => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!,
@@ -20,9 +20,13 @@ export const readSetup = cache(async (id: string) => {
   return data
 })
 
+export function hasMarketplaceBasics(profile: Awaited<ReturnType<typeof readSetup>>) {
+  return Boolean(profile && !profile.is_banned && profile.username && profile.mobile_number && profile.home_state && profile.home_district)
+}
+
 export function setupDestination(profile: Awaited<ReturnType<typeof readSetup>>) {
-  if (!profile?.mobile_number || !profile.city) return "/onboarding/profile"
-  if (!profile.onboarding_completed || !isRole(profile.active_role) || !profile.unlocked_roles?.includes(profile.active_role)) return "/onboarding/select-role"
+  if (!profile || !hasMarketplaceBasics(profile)) return "/onboarding/profile"
+  if (!profile.onboarding_completed || !isDirectRole(profile.active_role) || !profile.unlocked_roles?.includes(profile.active_role)) return "/onboarding/select-role"
   return dashboard(profile.active_role)
 }
 

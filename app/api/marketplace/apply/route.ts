@@ -1,3 +1,4 @@
+import { hasMarketplaceBasics } from "@/lib/onboarding/server"
 import { applicationViewer, uuid } from "@/lib/marketplace/applications"
 import { returningJobRef } from "@/lib/marketplace/returning-referral"
 import { randomUUID } from "node:crypto"
@@ -5,12 +6,15 @@ import { randomUUID } from "node:crypto"
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Invalid origin." }, { status: 403 })
   const viewer = await applicationViewer()
-  if (!viewer?.profile.unlocked_roles.includes("job_seeker")) return Response.json({ error: "Set up your job seeker role first." }, { status: 403 })
+  if (!viewer || !viewer.profile.unlocked_roles.some((role: string) => role === "job_seeker" || role === "intern")) return Response.json({ error: "Set up your job seeker role first." }, { status: 403 })
+  if (!hasMarketplaceBasics(viewer.profile)) return Response.json({ error: "Complete Quick Setup before applying." }, { status: 403 })
   if (Number(request.headers.get("content-length")) > 2_100_000) return Response.json({ error: "Audio intro is too large." }, { status: 413 })
   const form = await request.formData().catch(() => null)
   const job = form?.get("job"), audio = form?.get("audio")
   if (!uuid(job)) return Response.json({ error: "Invalid job." }, { status: 400 })
-  const referral = form?.get("referral") || await returningJobRef(job) || null
+  const metadata = viewer.profile.role_metadata
+  const smart = Boolean(metadata?.job_seeker?.smart_card || metadata?.intern?.smart_card)
+  const referral = smart ? null : form?.get("referral") || await returningJobRef(job) || null
   if (referral !== null && (typeof referral !== "string" || !/^[a-f0-9]{24}$/.test(referral))) return Response.json({ error: "Invalid referral link." }, { status: 400 })
   let path: string | null = null
   const storage = viewer.db.storage.from("marketplace-application-audio")
@@ -23,9 +27,12 @@ export async function POST(request: Request) {
     const upload = await storage.upload(path, audio, { contentType: "audio/webm" })
     if (upload.error) return Response.json({ error: "Audio upload failed. Try again." }, { status: 503 })
   }
-  const { data, error } = await viewer.db.rpc("marketplace_apply_with_referral", { p_owner: viewer.user.id, p_job: job, p_audio: path, p_slug: referral })
+  const args = { p_owner: viewer.user.id, p_job: job, p_audio: path }
+  const { data, error } = smart
+    ? await viewer.db.rpc("marketplace_apply_with_smart_card", args)
+    : await viewer.db.rpc("marketplace_apply_with_referral", { ...args, p_slug: referral })
   if (path && ((!error && !data) || error?.code === "23505")) await storage.remove([path])
   if (error?.code === "23505") return Response.json({ error: "You already applied." }, { status: 409 })
-  if (error || !data) return Response.json({ error: "This job is unavailable or your saved resume could not be used." }, { status: 409 })
+  if (error || !data) return Response.json({ error: "This listing is unavailable or your application profile is incomplete." }, { status: 409 })
   return Response.json({ success: true }, { status: 201 })
 }

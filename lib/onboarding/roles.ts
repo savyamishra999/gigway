@@ -1,7 +1,8 @@
 export const roles = {
   employer: { title: "Employer", slug: "employer", actions: [["Post a job", "/jobs/new"], ["Post a project", "/projects/new"], ["Find talent", "/freelancers"]] },
   freelancer: { title: "Freelancer", slug: "freelancer", actions: [["Offer a service", "/gigs/new"], ["Find projects", "/projects"]] },
-  job_seeker: { title: "Job seeker", slug: "job-seeker", actions: [["Find jobs", "/jobs"], ["Check resume score", "/tools/resume-analyzer"], ["Create a pitch", "/tools/pitch"]] },
+  job_seeker: { title: "Job seeker", slug: "job-seeker", actions: [["Find jobs", "/jobs"], ["Edit Smart Card", "/onboarding/setup/job_seeker"]] },
+  intern: { title: "Intern / Student", slug: "intern", actions: [["Find internships", "/jobs?type=internship"]] },
   gig_partner: { title: "GigPartner", slug: "gig-partner", actions: [["Browse services to share", "/gigs"], ["Partner program", "/partners"]] },
   consultant: { title: "Job consultant", slug: "consultant", actions: [["Browse jobs", "/jobs"], ["Find talent", "/freelancers"], ["Partner program", "/partners"]] },
 } as const
@@ -9,6 +10,10 @@ export const roles = {
 export type Role = keyof typeof roles
 export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && Object.prototype.hasOwnProperty.call(roles, value)
+export const isDirectRole = (value: unknown): value is Exclude<Role, "gig_partner" | "consultant"> =>
+  value === "employer" || value === "freelancer" || value === "job_seeker" || value === "intern"
+export const smartQualifications = ["10th/12th Pass", "Diploma / ITI", "Graduate", "Post Graduate"]
+export const smartExperience = ["Fresher", "1\u20132 Years", "3\u20135 Years", "5+ Years"]
 export const dashboard = (role: Role) => "/dashboard/" + roles[role].slug
 export const workModes = ["Online/Remote", "Local City Jobs"]
 export const categories = [

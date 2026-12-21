@@ -23,17 +23,28 @@ const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" 
 
 export default async function AdminPage() {
   if (!await adminViewer()) redirect("/")
-  const { data, error } = await onboardingDb().rpc("marketplace_admin_overview")
+  const db = onboardingDb()
+  const entities = [["profiles", "Profiles"], ["gigs", "Services"], ["jobs", "Jobs & internships"], ["projects", "Projects"]] as const
+  const [{ data, error }, ...counts] = await Promise.all([
+    db.rpc("marketplace_admin_overview"),
+    ...entities.map(([table]) => db.from(table).select("id", { count: "exact", head: true })),
+  ])
   return <section className="mx-auto max-w-6xl space-y-6 px-4 py-6 text-slate-900 sm:px-6">
     <h1 className="text-xl font-bold">Overview</h1>
     {error && <p role="alert" className="text-sm text-amber-800">Marketplace totals could not be loaded.</p>}
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {metrics.map(metric => <Link href={metric.href} key={metric.key} className="min-w-0 space-y-2 rounded-xl border border-slate-200 bg-white p-4 hover:border-indigo-400">
-        <h2 className="text-sm font-semibold text-slate-200">{metric.label}</h2>
+        <h2 className="text-sm font-semibold text-slate-700">{metric.label}</h2>
         <p className="break-words text-xl font-extrabold text-slate-900">{error || data?.[metric.key] == null ? "Unavailable" : inr.format(Number(data[metric.key]) / 100)}</p>
         <p className="text-xs leading-5 text-slate-600">{metric.description}</p>
       </Link>)}
     </div>
+    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {entities.map(([table, label], index) => <div key={table} className="rounded-xl border border-slate-200 bg-white p-4">
+        <dt className="text-sm text-slate-600">{label}</dt>
+        <dd className="font-bold">{counts[index].count?.toLocaleString("en-IN") ?? "Unavailable"}</dd>
+      </div>)}
+    </dl>
     <section className="space-y-3">
       <h2 className="text-lg font-bold">Manage marketplace</h2>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

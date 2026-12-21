@@ -27,7 +27,7 @@ export default function PaidBooking({ service, slug, enabled, returnTo }: { serv
           try {
             const result=await post({operation:"verify",id:order.id,...payment})
             if (result.state!=="paid") throw new Error("Payment was refunded.")
-            window.location.assign(returnTo ?? "/checkout/order/"+order.id)
+            window.location.assign(returnTo ?? "/orders/"+order.id)
           } catch {
             setPendingOrder(order.id)
             setMessage("Payment confirmation is pending. Do not pay again.")
@@ -49,6 +49,6 @@ export default function PaidBooking({ service, slug, enabled, returnTo }: { serv
     <label className="block">Email<input name="email" required type="email" maxLength={254} autoComplete="email" className="block w-full rounded-lg border p-2"/></label>
     <button disabled={busy || !!pendingOrder} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">Continue to Razorpay</button>
     {message && <p role="status">{message}</p>}
-    {pendingOrder && <a className="underline" href={"/checkout/order/"+pendingOrder}>Check order</a>}
+    {pendingOrder && <a className="underline" href={"/orders/"+pendingOrder}>Check order</a>}
   </form>
 }

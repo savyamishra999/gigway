@@ -74,11 +74,12 @@ interface Props {
   listingType: ListingType
   initialHasMore?: boolean
   initialJobs: Job[]
+  pinnedJobs?: Job[]
   canPostJob?: boolean
   isJobSeeker?: boolean
 }
 
-export default function JobsClient({ filter, listingType, initialJobs, initialHasMore = false, canPostJob = false, isJobSeeker = false }: Props) {
+export default function JobsClient({ filter, listingType, initialJobs, pinnedJobs = [], initialHasMore = false, canPostJob = false, isJobSeeker = false }: Props) {
   const [search, setSearch]       = useState("")
   const [jobType, setJobType]     = useState("")
   const [skillFilter, setSkillFilter] = useState("")
@@ -128,7 +129,10 @@ export default function JobsClient({ filter, listingType, initialJobs, initialHa
     }
     return results.length > 0
   }, 50)
-  const jobs = listing.items, loading = listing.loading, error = listing.error
+  const showPinned = !search.trim() && !jobType && !skillFilter && !minSalary
+  const pinnedIds = new Set(showPinned ? pinnedJobs.map(job => job.id) : [])
+  const jobs = showPinned ? [...pinnedJobs, ...listing.items.filter(job => !pinnedIds.has(job.id))] : listing.items
+  const { loading, error } = listing
 
   const featuredJobs = jobs.filter(isFeaturedActive)
   const regularJobs  = jobs.filter(j => !isFeaturedActive(j))

@@ -15,6 +15,8 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null)
   const rawCity = form?.get("city"), role = form?.get("role")
   const city = typeof rawCity === "string" ? rawCity.trim().slice(0, 100) : ""
+  const state = String(form?.get("state") ?? "").slice(0, 100)
+  const district = String(form?.get("district") ?? "").slice(0, 100)
   const db = onboardingDb()
   const rows = ["Name,Mobile,Email,City,Consent"]
   const pageSize = 500
@@ -24,6 +26,8 @@ export async function POST(request: Request) {
       .order("id").limit(pageSize)
     if (lastId) query = query.gt("id", lastId)
     if (city) query = query.eq("city", city)
+    if (state) query = query.eq("home_state", state)
+    if (state && district) query = query.eq("home_district", district)
     if (isRole(role)) query = query.eq("active_role", role)
     const { data, error } = await query
     if (error) return Response.json({ error: "Export unavailable." }, { status: 503 })

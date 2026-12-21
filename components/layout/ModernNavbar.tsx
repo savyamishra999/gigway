@@ -5,17 +5,17 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { MediaImage } from "@/components/ui/media-image"
+import { BriefcaseBusiness, Home, Package, UserRound } from "lucide-react"
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import SwitchRole from "@/components/onboarding/SwitchRole"
 import { useAuthUi } from "@/components/layout/AuthUiProvider"
 import { isIsolatedAuthScreen } from "@/lib/auth/isolated-screen"
 import { withDeadline } from "@/lib/async"
 import { createClient } from "@/lib/supabase/client"
 
-const publicLinks = [{ href: "/work", label: "Work" }, { href: "/partners", label: "Partners" }]
+const publicLinks = [{ href: "/work", label: "Work" }]
 const careerTools = [
   { href: "/profile/gigcard", label: "GigCard" },
-  { href: "/tools/resume-analyzer", label: "Resume Report" },
-  { href: "/tools/pitch", label: "GigWay Pro" },
   { href: "/tools/verification", label: "Verified Badge" },
 ]
 const menuLink = "block min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
@@ -66,7 +66,7 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
 
   const dashboardHref = workspaceHref || balance?.dashboard || "/auth/post-login"
   const links = user
-    ? [{ href: dashboardHref, label: "Dashboard" }, { href: "/work", label: "Work" }, { href: "/network", label: "Network" }]
+    ? [{ href: dashboardHref, label: "Dashboard" }, { href: "/work", label: "Work" }, { href: "/orders", label: "Orders / Chats" }]
     : publicLinks
   const close = () => setOpen(false)
   async function logout() {
@@ -81,7 +81,8 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
     }
   }
 
-  return <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 text-slate-900 backdrop-blur-xl">
+  return <>
+  <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 text-slate-900 backdrop-blur-xl">
     <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 px-3 sm:gap-x-5 sm:px-4">
       <Link href={user ? dashboardHref : "/"} aria-label="GigWay" className="my-2 shrink-0" prefetch={false}>
         <Image src="/logo.png" alt="GigWay" width={108} height={36} className="h-auto w-[70px] sm:w-28" />
@@ -106,23 +107,37 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
               : profile?.full_name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || "G"}
           </button>
           {open && <div id="account-menu" className="absolute right-0 top-full z-50 max-h-[75dvh] w-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-            <Link href="/profile" onClick={close} className={menuLink}>My Profile</Link>
-            <Link href="/workplaces" onClick={close} className={menuLink}>My Workplaces</Link>
+            <Link href="/profile" onClick={close} className={menuLink}>My Smart Card</Link>
+            <Link href="/workplaces" onClick={close} className={menuLink}>My Company Page</Link>
             <details>
               <summary className={menuLink + " cursor-pointer"}>GigCard &amp; Career Tools</summary>
               <div className="ml-3 border-l border-slate-200 pl-2">
                 {careerTools.map(tool => <Link key={tool.href} href={tool.href} onClick={close} className={menuLink}>{tool.label}</Link>)}
               </div>
             </details>
-            <Link href="/dashboard/preferences" onClick={close} className={menuLink}>Settings</Link>
+            <Link href="/saved" onClick={close} className={menuLink}>Saved</Link>
+            <Link href="/settings" onClick={close} className={menuLink}>Settings</Link>
             <button type="button" onClick={logout} disabled={signingOut} className={menuLink + " w-full text-left text-red-700"}>Log out</button>
           </div>}
         </> : <>
           <Link href="/login" className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-slate-700">Log in</Link>
-          <Link href="/login?mode=join" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-700 px-3 text-sm font-bold text-white">Join GigWay</Link>
+          <Link href="/login?mode=join" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-700 px-3 text-sm font-bold text-white">Join Free</Link>
         </>}
       </div>
     </div>
+    {user && /^\/dashboard\/(employer|freelancer|job-seeker|intern)(\/|$)/.test(pathname) &&
+      <div className="mx-auto max-w-7xl px-3 pb-1 sm:px-4"><MarketplaceModeSwitch /></div>}
     {workspaceNavigation}
   </header>
+  {user && <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-800 md:hidden">
+    {[
+      { href: dashboardHref, label: "Dashboard", icon: Home },
+      { href: "/work", label: "Work", icon: BriefcaseBusiness },
+      { href: "/orders", label: "Orders", icon: Package },
+      { href: "/profile", label: "Profile", icon: UserRound },
+    ].map(({ href, label, icon: Icon }) => <Link key={label} href={href} className="flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-bold">
+      <Icon aria-hidden="true" className="size-4" />{label}
+    </Link>)}
+  </nav>}
+  </>
 }

@@ -1,8 +1,8 @@
+import { hasMarketplaceBasics, readSetup } from "@/lib/onboarding/server"
 import { filterListings, listingLocation, parseListingFilter } from "@/lib/marketplace/filter"
 import { opportunityFields } from "@/lib/marketplace/internships"
 import { createClient } from "@/lib/supabase/server"
 import { NextResponse } from "next/server"
-import { getUsageLimit, limitResponse } from "@/lib/billing/limits"
 import { canPostAsOrganization } from "@/lib/social/server"
 
 export async function GET(request: Request) {
@@ -52,6 +52,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
+  const profile = await readSetup(user.id)
+  if (!hasMarketplaceBasics(profile)) return NextResponse.json({ error: "Complete Quick Setup before posting.", next: "/onboarding/profile" }, { status: 403 })
+  if (!profile?.unlocked_roles.includes("employer")) return NextResponse.json({ error: "Choose the Employer role before posting." }, { status: 403 })
   const body = await request.json().catch(() => null)
   const geography = body && listingLocation(body)
   if (!geography) return NextResponse.json({ error: "Choose a work mode and select a state and district for local listings." }, { status: 400 })
@@ -62,12 +65,9 @@ export async function POST(request: Request) {
   if (!title || !description || !category) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
   }
-  const usage = await getUsageLimit(supabase, user.id, "jobs")
-  if (!usage.allowed) return NextResponse.json(limitResponse(usage), { status: 403 })
 
-  const commission = Number(body.hiring_commission || 0)
   const area = typeof body.target_area === "string" ? body.target_area.trim() : ""
-  if (!Number.isFinite(commission) || (commission !== 0 && commission < 1) || commission > 10_000_000 || area.length > 100) return NextResponse.json({ error: "Enter zero or at least ₹1 for a hiring commission, and keep the area under 101 characters." }, { status: 400 })
+  if (area.length > 100) return NextResponse.json({ error: "Keep the area under 101 characters." }, { status: 400 })
 
   let organizationId: string | null = null
   if (typeof body.organizationId === "string" && body.organizationId) {
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
       ...opportunity,
       ...geography,
       target_area: geography.work_mode === "local" ? area || null : null,
-      hiring_commission: commission,
+      hiring_commission: 0,
       company_name: company_name || null,
       location: geography.target_district ? geography.target_district + ", " + geography.target_state : location || null,
       salary_min: opportunity.listing_type === "job" && salary_min != null && Number.isFinite(Number(salary_min)) ? Number(salary_min) : null,
@@ -98,12 +98,12 @@ export async function POST(request: Request) {
       deadline: deadline || null,
       status: "active",
     })
-    .select("id")
+    .select("id,status")
     .single()
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  return NextResponse.json({ success: true, job_id: job.id }, { status: 201 })
+  return NextResponse.json({ success: true, job_id: job.id, payment_required: job.status === "draft" }, { status: 201 })
 }

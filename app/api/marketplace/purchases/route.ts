@@ -1,3 +1,4 @@
+import { hasMarketplaceBasics } from "@/lib/onboarding/server"
 import { applicationViewer, uuid } from "@/lib/marketplace/applications"
 import { marketplaceGateway, marketplaceSmokeService, settlePurchase } from "@/lib/marketplace/payment"
 import { validSignature } from "@/lib/utility/server"
@@ -20,11 +21,36 @@ export async function POST(request:Request) {
         !validSignature(purchase.checkout_order+"|"+body.razorpay_payment_id,body.razorpay_signature,gateway.secret)) return Response.json({error:"Invalid payment."},{status:400})
       return Response.json({state:await settlePurchase(purchase,body.razorpay_payment_id)})
     }
+    if (!hasMarketplaceBasics(viewer.profile)) return Response.json({ error: "Complete Quick Setup before making a purchase." }, { status: 403 })
     const product=body.product
     if (marketplaceSmokeService()) return Response.json({error:"Utility purchases are unavailable during the booking smoke test."},{status:403})
-    if (body.operation!=="create" || typeof product!=="string" || !["boost","cv_blast","contact","unlimited"].includes(product)) return Response.json({error:"Invalid product."},{status:400})
-    const target=product==="boost"||product==="contact" ? body.target : null
-    if ((product==="boost"||product==="contact")&&!uuid(target)) return Response.json({error:"Choose a listing or candidate."},{status:400})
+    if (body.operation!=="create" || typeof product!=="string" || !["boost","cv_blast","contact","unlimited","credits_10","credits_35","credits_100","featured_job","talent_boost","project_lead"].includes(product)) return Response.json({error:"Invalid product."},{status:400})
+    const requiresTarget = ["boost", "contact", "featured_job", "project_lead"].includes(product)
+    const target = requiresTarget ? body.target : null
+    if (requiresTarget && !uuid(target)) return Response.json({error:"Choose a listing or candidate."},{status:400})
+    const roles: string[] = viewer.profile.unlocked_roles
+    if ((product.startsWith("credits_") || product === "featured_job") && !roles.includes("employer")) {
+      return Response.json({ error: "Switch to Employer to purchase this product." }, { status: 403 })
+    }
+    if (product === "talent_boost" && !roles.some(role => ["freelancer", "job_seeker", "intern"].includes(role))) {
+      return Response.json({ error: "Set up a talent role before buying a boost." }, { status: 403 })
+    }
+    if (product === "featured_job") {
+      const listing = await db.from("jobs").select("id").eq("id", target).in("status", ["active","draft"])
+        .or("client_id.eq." + user.id + ",poster_id.eq." + user.id).maybeSingle()
+      if (!listing.data) return Response.json({ error: "Select one of your job or internship listings." }, { status: 404 })
+    }
+    if (product === "project_lead" && !roles.includes("freelancer")) {
+      return Response.json({ error: "Switch to Freelancer to unlock project leads." }, { status: 403 })
+    }
+    const existing = product === "project_lead" ? await db.from("marketplace_purchases")
+      .select("id,amount_paise,checkout_order,status").eq("owner_id", user.id).eq("target_id", target)
+      .eq("product", product).eq("mode", gateway.mode).in("status", ["paid", "pending"]).maybeSingle() : null
+    if (existing?.error) throw new Error("Could not check the existing reservation.")
+    if (existing?.data?.status === "paid") return Response.json({ error: "This lead was already unlocked. Refresh the project page." }, { status: 409 })
+    if (existing?.data?.checkout_order) {
+      return Response.json({ id: existing.data.id, order: existing.data.checkout_order, amount: existing.data.amount_paise, key: gateway.key, mode: gateway.mode })
+    }
     let consent:string|null=null
     if (product==="boost") {
       const result=await db.from("gigs").select("id").eq("id",target).eq("freelancer_id",user.id).eq("status","active").maybeSingle()
@@ -58,12 +84,13 @@ export async function POST(request:Request) {
         if(saved.error) throw new Error("Could not record consent.")
       } else consent=new Date().toISOString()
     }
-    const row=await db.from("marketplace_purchases").insert({owner_id:user.id,product,target_id:target,consent_at:consent,mode:gateway.mode})
+    const row=existing?.data ? { data: existing.data, error: null } : await db.from("marketplace_purchases").insert({owner_id:user.id,product,target_id:target,consent_at:consent,mode:gateway.mode})
       .select("id,amount_paise").single()
+    if (row.error?.code === "22023") return Response.json({ error: row.error.message }, { status: 409 })
     if(row.error) throw new Error("Could not reserve purchase.")
     const order=await gateway.sdk.orders.create({amount:row.data.amount_paise,currency:"INR",receipt:"mp_"+row.data.id.replace(/-/g,"")})
     if(Number(order.amount)!==Number(row.data.amount_paise)||order.currency!=="INR")throw new Error("Order mismatch.")
-    const saved=await db.from("marketplace_purchases").update({checkout_order:order.id}).eq("id",row.data.id).select("id").single()
+    const saved=await db.from("marketplace_purchases").update({checkout_order:order.id}).eq("id",row.data.id).eq("status","pending").is("checkout_order",null).select("id").single()
     if(saved.error)throw new Error("Could not attach order.")
     return Response.json({id:row.data.id,order:order.id,amount:row.data.amount_paise,key:gateway.key,mode:gateway.mode})
   } catch {

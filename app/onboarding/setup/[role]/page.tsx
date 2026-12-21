@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { RoleFields, SetupForm } from "@/components/onboarding/MarketplaceSetup"
-import { isRole, roles } from "@/lib/onboarding/roles"
+import { isDirectRole, isRole, roles } from "@/lib/onboarding/roles"
 import { setupViewer } from "@/lib/onboarding/server"
 import { indiaLocation, legacyIndiaLocation } from "@/lib/marketplace/india-location"
 import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
@@ -10,13 +10,16 @@ export default async function SetupRolePage({ params, searchParams }: { params: 
   if (!isRole(role)) notFound()
   const { profile } = await setupViewer()
   const next = opportunityReturn((await searchParams).next)
-  if (!profile?.mobile_number || !profile.city) redirect(withOpportunity("/onboarding/profile", next))
-  const unlocked = profile.unlocked_roles.includes(role) && profile.role_metadata?.[role]?.setup_pending !== true
+  if (!profile?.mobile_number || !profile.home_state || !profile.home_district) redirect(withOpportunity("/onboarding/profile", next))
+  if (!isDirectRole(role)) redirect("/onboarding/select-role")
+  const completed = profile.unlocked_roles.includes(role) && profile.role_metadata?.[role]?.setup_pending !== true
+  const smartRole = role === "job_seeker" || role === "intern" || role === "freelancer"
+  const unlocked = completed && !smartRole
   return <>
     <h1 className="mb-4 text-xl font-bold">{roles[role].title} setup</h1>
     <SetupForm role={role} operation={unlocked ? "switch" : "setup"}>
       <input type="hidden" name="next" value={next} />
-      {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}
+      {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} details={profile.role_metadata?.[role]} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}
     </SetupForm>
   </>
 }

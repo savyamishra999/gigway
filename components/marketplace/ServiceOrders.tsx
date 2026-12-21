@@ -13,7 +13,7 @@ export default async function ServiceOrders({ owner, seller }: { owner: string; 
   ])
   return <section className="space-y-3"><h2 className="text-xl font-bold">{seller ? "Service orders" : "Booked services"}</h2>
     {paid.data?.map(order => <article className={`${surface} space-y-2`} key={order.id}>
-      <Link className="font-bold underline" href={"/checkout/order/"+order.id}>View paid order</Link>
+      <Link className="font-bold underline" href={"/orders/"+order.id}>View paid order</Link>
       <div className="flex flex-wrap items-center gap-2"><p className="font-bold">₹{(Number(order.total_paise)/100).toLocaleString("en-IN")}</p><StatusBadge value={order.payment_status} />{order.work_status && <StatusBadge value={order.work_status} />}</div>
     </article>)}
     {error ? <p role="alert">Orders couldn’t be loaded.</p> : !data.length && !paid.data?.length ? <p>No service orders yet.</p> : data.map(order => {

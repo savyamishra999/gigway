@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { Users } from "lucide-react"
 import AdminUsersClient from "@/components/admin/AdminUsersClient"
+import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import UserCsvExport from "@/components/admin/UserCsvExport"
 import { isRole, roles } from "@/lib/onboarding/roles"
 
@@ -17,7 +18,7 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com").split(
 const PAGE_SIZE = 20
 
 type Filter = "all" | "boosted" | "verified" | "new" | "freelancer" | "job_seeker" | "individual" | "company"
-interface SearchParams { filter?: string; page?: string; q?: string; city?: string; role?: string }
+interface SearchParams { filter?: string; page?: string; q?: string; city?: string; state?: string; district?: string; role?: string }
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const supabase = await createClient()
@@ -33,6 +34,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   const page   = Math.max(1, parseInt(params.page ?? "1", 10) || 1)
   const q      = typeof params.q === "string" ? params.q.trim().replace(/[,()"\\*%]/g, " ").slice(0, 100) : ""
   const city   = typeof params.city === "string" ? params.city.trim().slice(0, 100) : ""
+  const state = typeof params.state === "string" ? params.state.slice(0, 100) : ""
+  const district = state && typeof params.district === "string" ? params.district.slice(0, 100) : ""
   const role   = isRole(params.role) ? params.role : ""
   const offset = (page - 1) * PAGE_SIZE
 
@@ -45,6 +48,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
 
   if (q) query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%,mobile_number.ilike.%${q}%`)
   if (city) query = query.eq("city", city)
+  if (state) query = query.eq("home_state", state)
+  if (district) query = query.eq("home_district", district)
   if (role) query = query.eq("active_role", role)
 
   if (filter === "boosted")      query = query.eq("is_boosted", true).gt("boost_expires_at", new Date().toISOString())
@@ -81,6 +86,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     if (filter !== "all") sp.set("filter", filter)
     if (q) sp.set("q", q)
     if (city) sp.set("city", city)
+    if (state) sp.set("state", state)
+    if (district) sp.set("district", district)
     if (role) sp.set("role", role)
     if (p > 1) sp.set("page", String(p))
     const s = sp.toString()
@@ -92,6 +99,8 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     if (f !== "all") sp.set("filter", f)
     if (q) sp.set("q", q)
     if (city) sp.set("city", city)
+    if (state) sp.set("state", state)
+    if (district) sp.set("district", district)
     if (role) sp.set("role", role)
     const s = sp.toString()
     return `/admin/users${s ? `?${s}` : ""}`
@@ -114,7 +123,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           </div>
         </div>
 
-        <UserCsvExport city={city} role={role} />
+        <UserCsvExport city={city} role={role} state={state} district={district} />
         <form method="GET" action="/admin/users" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto_auto]">
           {filter !== "all" && <input type="hidden" name="filter" value={filter} />}
           <input
@@ -124,8 +133,9 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             placeholder="Search by name, email or phone…"
             className="flex-1 bg-white border border-slate-200 text-slate-900 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-[#4F46E5] placeholder:text-slate-600"
           />
-          <input name="city" defaultValue={city} maxLength={100} placeholder="City" aria-label="City" className="min-w-0 rounded-xl border border-slate-200 bg-slate-950 px-4 py-2.5 text-sm text-slate-900" />
-          <select name="role" defaultValue={role} aria-label="Active role" className="min-w-0 rounded-xl border border-slate-200 bg-slate-950 px-4 py-2.5 text-sm text-slate-900">
+          <IndiaLocationSelect initial={{ state, district }} required={false} className="sm:col-span-2" />
+          <input name="city" defaultValue={city} maxLength={100} placeholder="City" aria-label="City" className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900" />
+          <select name="role" defaultValue={role} aria-label="Active role" className="min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900">
             <option value="">All active roles</option>
             {Object.entries(roles).map(([key, item]) => <option key={key} value={key}>{item.title}</option>)}
           </select>
@@ -133,7 +143,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
             className="px-5 py-2.5 bg-[#4F46E5] text-white text-sm font-semibold rounded-xl hover:bg-[#4338CA] transition-colors">
             Search
           </button>
-          {(q || city || role) && (
+          {(q || city || role || state || district) && (
             <Link href={filter === "all" ? "/admin/users" : "/admin/users?filter=" + filter}
               className="px-4 py-2.5 border border-slate-200 text-slate-600 text-sm rounded-xl hover:text-white hover:border-[#334155] transition-colors">
               Clear

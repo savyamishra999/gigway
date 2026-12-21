@@ -1,4 +1,6 @@
 "use client"
+
+import PurchaseButton from "@/components/marketplace/PurchaseButton"
 import InternshipFields from "./InternshipFields"
 import ListingLocation from "@/components/marketplace/ListingLocation"
 
@@ -46,6 +48,7 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [organizationId, setOrganizationId] = useState(initialOrganizationId)
+  const [paymentRequired,setPaymentRequired] = useState(false)
   const [createdId, setCreatedId] = useState<string | null>(null)
   const supabase = createClient()
   const router = useRouter()
@@ -72,9 +75,18 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
       setError(result.error || "Error posting job")
       return
     }
+    setPaymentRequired(result.payment_required === true)
     setCreatedId(result.job_id)
   }
 
+  if (createdId && paymentRequired) return <Card className="bg-white text-slate-900">
+    <CardContent className="space-y-3 p-6">
+      <h1 className="text-xl font-bold">Listing saved as a draft</h1>
+      <p className="text-sm">You have used this month's two free listings. Feature this draft to publish it.</p>
+      <PurchaseButton product="featured_job" target={createdId} enabled />
+      <Link href={`/jobs/${createdId}`} className="block text-sm font-semibold text-indigo-700">Open listing</Link>
+    </CardContent>
+  </Card>
   if (createdId) return <Card className="bg-white/5 border-white/10"><CardContent className="p-6 sm:p-8"><h1 className="text-2xl font-bold text-white">{internship ? "Internship" : "Job"} posted successfully.</h1><p className="mt-2 text-sm text-gray-300">Share it with your professional network when you&apos;re ready.</p><div className="mt-6 flex flex-wrap gap-3"><Link href={`/jobs/${createdId}`} className="rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white">View listing</Link><MarketplaceShareButton objectType="job" objectId={createdId} isOwner /></div></CardContent></Card>
 
   return (

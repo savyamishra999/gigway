@@ -1,3 +1,4 @@
+import { onboardingDb } from "@/lib/onboarding/server"
 import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import { filterListings, listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
 import { listingFilter } from "@/lib/marketplace/filter-server"
@@ -30,6 +31,12 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const filter = profile ? await listingFilter(params, profile) : requestedFilter
   const listingType = params.type === "internship" ? "internship" : "job"
   const query = listingQueryParams(filter).toString()
+  const boosts = await onboardingDb().from("marketplace_active_boosts").select("target_id").eq("product", "featured_job").limit(100)
+  const featuredIds = (boosts.data ?? []).flatMap(row => row.target_id ? [row.target_id] : [])
+  const pinned = featuredIds.length ? await filterListings(supabase.from("jobs")
+    .select("id,title,company_name,location,job_type,listing_type,stipend_type,stipend_amount,duration_months,salary_min,salary_max,skills_required,experience_required,created_at,is_featured,featured_until,client_id,profiles:client_id(is_verified)")
+    .eq("status", "active").eq("listing_type", listingType).in("id", featuredIds), filter)
+    .order("created_at", { ascending: false }).limit(15) : { data: [] }
   const { data: initialJobs, error: jobsError } = await filterListings(supabase.from("jobs")
       .select("id, title, company_name, location, job_type, listing_type, stipend_type, stipend_amount, duration_months, salary_min, salary_max, skills_required, experience_required, created_at, is_featured, featured_until, client_id, profiles:client_id(is_verified)")
       .eq("status", "active").eq("listing_type", listingType), filter)
@@ -109,10 +116,14 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <Link href={"/jobs?" + query} aria-current={listingType === "job" ? "page" : undefined} className="rounded-lg border bg-white px-4 py-2 font-bold text-brand-indigo">Jobs</Link>
           <Link href={"/jobs?type=internship&" + query} aria-current={listingType === "internship" ? "page" : undefined} className="rounded-lg border bg-white px-4 py-2 font-bold text-brand-indigo">Internships</Link>
         </nav>
+        <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 font-semibold text-red-800">
+          GigWay never charges candidates for jobs. Report immediately if anyone asks for money.
+        </p>
         <div className="mb-6"><MarketplaceModeSwitch /></div>
         {ad && <BannerAd ad={ad} className="mb-6" />}
         <JobsClient key={listingType + query} filter={filter} listingType={listingType}
           initialJobs={(initialJobs ?? []).slice(0, 50)} initialHasMore={(initialJobs ?? []).length > 50}
+          pinnedJobs={(pinned.data ?? []).map(row => ({ ...row, is_featured: true, featured_until: null }))}
           canPostJob={canPostJob}
           isJobSeeker={isJobSeeker}
         />
