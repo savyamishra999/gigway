@@ -1,5 +1,6 @@
 import FreelancerLeads from "@/components/marketplace/FreelancerLeads"
 import DirectTalent from "@/components/marketplace/DirectTalent"
+import SmartVoiceEditor from "@/components/marketplace/SmartVoiceEditor"
 import PurchaseButton from "@/components/marketplace/PurchaseButton"
 import Link from "next/link"
 import { ClipboardList, Link2, Plus, Search, Sparkles, Users } from "lucide-react"
@@ -169,6 +170,7 @@ export default async function RoleDashboard({ params, searchParams }: {
       {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}
       {role === "freelancer" && panel === "work" && <FreelancerSharePreference owner={user.id} />}
       {panel === "profile" && candidateRole && <Link className="font-bold text-indigo-700 underline" href={"/onboarding/setup/" + role}>Edit Smart Card</Link>}
+      {(panel === "profile" && candidateRole || role === "freelancer" && panel === "work") && <SmartVoiceSection owner={user.id} />}
       {panel === "recruiting" && <RecruiterWorkspace id={user.id} consultant />}
       {panel === "wallet" && <section className={`${surface} space-y-3`}>
         <h2 className="font-bold">Wallet activity</h2>
@@ -180,4 +182,10 @@ export default async function RoleDashboard({ params, searchParams }: {
       </section>}
     </div>
   </section>
+}
+
+async function SmartVoiceSection({ owner }: { owner: string }) {
+  const { data, error } = await onboardingDb().from("marketplace_smart_card_voice")
+    .select("duration_seconds,share_with_employers").eq("owner_id", owner).maybeSingle()
+  return error ? <p role="alert">Voice intro settings could not be loaded.</p> : <SmartVoiceEditor owner={owner} saved={data} />
 }

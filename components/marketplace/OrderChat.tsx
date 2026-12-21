@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client"
 
 type Message = { id: string; side: "buyer" | "freelancer"; body: string; created_at: string }
 
-export default function OrderChat({ orderId, realtime }: { orderId: string; realtime: boolean }) {
+export default function OrderChat({ orderId, realtime, guestTopic }: { orderId: string; realtime: boolean; guestTopic?: string }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [text, setText] = useState("")
   const [error, setError] = useState("")
@@ -14,13 +14,16 @@ export default function OrderChat({ orderId, realtime }: { orderId: string; real
   const endpoint = "/api/marketplace/order-chat/" + orderId
 
   useEffect(() => {
-    if (!realtime) return
+    if (!realtime && !guestTopic) return
     const db = createClient()
-    const channel = db.channel("order-chat-" + orderId).on("postgres_changes", {
+    const refreshMessages = () => setRefresh(value => value + 1)
+    const channel = guestTopic ? db.channel(guestTopic).on("broadcast", { event: "refresh" }, refreshMessages)
+      : db.channel("order-chat-" + orderId).on("postgres_changes", {
       event: "INSERT", schema: "public", table: "marketplace_order_messages", filter: "order_id=eq." + orderId,
-    }, () => setRefresh(value => value + 1)).subscribe()
+    }, refreshMessages)
+    channel.subscribe()
     return () => { void db.removeChannel(channel) }
-  }, [orderId, realtime])
+  }, [orderId, realtime, guestTopic])
 
   useEffect(() => {
     const controller = new AbortController()

@@ -2,7 +2,7 @@
 import { getViewer } from "@/lib/auth/server"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { uuid } from "@/lib/marketplace/applications"
-import { cookieName, tokenHash } from "@/lib/marketplace/payment"
+import { cookieName, guestChatTopic, tokenHash } from "@/lib/marketplace/payment"
 
 type Context = { params: Promise<{ id: string }> }
 const privateHeaders = { "Cache-Control": "private, no-store" }
@@ -44,10 +44,18 @@ export async function POST(request: Request, { params }: Context) {
     return Response.json({ error: "Enter a message of up to 2,000 characters." }, { status: 400, headers: privateHeaders })
   }
   const { userId, guestHash } = await caller(id)
-  const { data, error } = await onboardingDb().rpc("marketplace_send_order_message", {
+  const db = onboardingDb()
+  const { data, error } = await db.rpc("marketplace_send_order_message", {
     p_id: id, p_user: userId, p_guest_hash: guestHash, p_body: body,
   })
   if (error?.code === "22023") return Response.json({ error: error.message }, { status: 400, headers: privateHeaders })
   if (error || !data?.id) return Response.json({ error: "Message could not be sent." }, { status: error ? 503 : 404, headers: privateHeaders })
+  const order = await db.from("orders").select("guest_token_hash").eq("id", id).maybeSingle()
+  if (order.data?.guest_token_hash) {
+    const channel = db.channel(guestChatTopic(order.data.guest_token_hash))
+    try { await channel.httpSend("refresh", {}, { timeout: 1500 }) }
+    catch { /* The saved message remains available through the authorized refresh endpoint. */ }
+    finally { await db.removeChannel(channel) }
+  }
   return Response.json({ success: true }, { status: 201, headers: privateHeaders })
 }

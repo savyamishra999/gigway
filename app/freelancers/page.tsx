@@ -52,15 +52,23 @@ export default async function FreelancersPage() {
   // Private plan fields are used only for server-side ranking; never selected or
   // passed to the client. Explicit visibility filters are required with this client.
   const directoryDb = socialDb()
-  const { data: boosted } = await directoryDb
+  const { data: activeBoosts } = await directoryDb.from("marketplace_active_boosts")
+    .select("owner_id,expires_at").eq("product", "talent_boost").order("expires_at", { ascending: false }).limit(100)
+  const directBoosts = Object.fromEntries((activeBoosts ?? []).map(boost => [boost.owner_id, boost.expires_at]))
+  const boostIds = Object.keys(directBoosts)
+  const featuredQuery = () => directoryDb
     .from("profiles")
     .select("id, full_name, avatar_url, tagline, bio, hourly_rate, skills, is_verified, is_boosted, boost_expires_at, avg_rating, availability")
     .not("is_private", "is", true).not("is_banned", "is", true)
     .eq("profile_completed", true)
-    .eq("is_boosted", true)
-    .gt("boost_expires_at", now)
-    .order("boost_expires_at", { ascending: false })
-    .limit(6)
+  const [newBoosted, legacyBoosted] = await Promise.all([
+    boostIds.length ? featuredQuery().in("id", boostIds) : { data: [] },
+    featuredQuery().eq("is_boosted", true).gt("boost_expires_at", now)
+      .order("boost_expires_at", { ascending: false }).limit(6),
+  ])
+  const boosted = [...new Map([...(newBoosted.data ?? []), ...(legacyBoosted.data ?? [])].map(profile => [profile.id, profile])).values()]
+    .sort((left, right) => (directBoosts[right.id] ?? right.boost_expires_at ?? "").localeCompare(directBoosts[left.id] ?? left.boost_expires_at ?? ""))
+    .slice(0, 6)
 
   const boostedIds = boosted && boosted.length > 0
     ? `(${boosted.map(b => `"${b.id}"`).join(",")})`
@@ -102,7 +110,7 @@ export default async function FreelancersPage() {
         <p className="text-brand-slate text-sm mb-6">Find people for freelance, project or professional work — explore services and hiring opportunities</p>
 
         {ad && <BannerAd ad={ad} className="mb-8" />}
-        <FreelancersClient initialFreelancers={initialFreelancers} isProUser={isProUser} />
+        <FreelancersClient initialFreelancers={initialFreelancers} isProUser={isProUser} directBoosts={directBoosts} />
       </div>
     </div>
   )

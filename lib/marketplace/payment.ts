@@ -4,6 +4,7 @@ import Razorpay from "razorpay"
 import { onboardingDb } from "@/lib/onboarding/server"
 
 export const tokenHash = (value: string) => createHash("sha256").update(value).digest("hex")
+export const guestChatTopic = (guestHash: string) => "order-chat-refresh-" + tokenHash("guest-chat:" + guestHash)
 export const cookieName = (id: string) => "gw-order-" + id
 
 export function marketplaceWebhookSecret() {

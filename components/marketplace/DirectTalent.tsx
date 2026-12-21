@@ -3,6 +3,7 @@ import type { ListingFilter } from "@/lib/marketplace/filter"
 import PurchaseButton from "./PurchaseButton"
 import UnlockContact from "./UnlockContact"
 import { surface } from "./WorkspaceUI"
+import VijoxPlayer from "@/components/social/VijoxPlayer"
 
 export default async function DirectTalent({ owner, filter }: { owner: string; filter: ListingFilter }) {
   const db = onboardingDb()
@@ -24,6 +25,9 @@ export default async function DirectTalent({ owner, filter }: { owner: string; f
     const card = profile.role_metadata?.job_seeker?.smart_card ?? profile.role_metadata?.intern?.smart_card ?? profile.role_metadata?.freelancer?.smart_card
     return card ? [{ profile, card }] : []
   }).sort((left, right) => Number(boosted.has(right.profile.id)) - Number(boosted.has(left.profile.id))).slice(0, 24)
+  const voices = cards.length ? await db.from("marketplace_smart_card_voice").select("owner_id,duration_seconds")
+    .in("owner_id", cards.map(({ profile }) => profile.id)).eq("share_with_employers", true) : null
+  const durations = new Map((voices?.data ?? []).map(voice => [voice.owner_id, Number(voice.duration_seconds)]))
   return <section className="space-y-4" aria-label="Talent recommendations">
     <div className={surface}>
       <h2 className="text-xl font-bold">Available unlock credits · {balance.error ? "Unavailable" : balance.data}</h2>
@@ -40,6 +44,8 @@ export default async function DirectTalent({ owner, filter }: { owner: string; f
           <p className="text-sm text-slate-600">{[profile.home_district, profile.home_state].filter(Boolean).join(", ")}</p>
           <p className="text-sm">{card.qualification} · {card.experience}</p>
           {Array.isArray(card.skills) && <p className="my-2 text-sm">{card.skills.join(", ")}</p>}
+          {durations.has(profile.id) && <VijoxPlayer src={"/api/marketplace/smart-voice?owner=" + profile.id}
+            duration={durations.get(profile.id)} name="Voice intro" />}
           <UnlockContact candidate={profile.id} />
         </article>)}
       </div>}

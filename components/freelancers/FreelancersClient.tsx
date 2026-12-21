@@ -27,9 +27,16 @@ const PAGE_1_SIZE  = 12   // first 12 are always visible
 interface Props {
   initialFreelancers: Freelancer[]
   isProUser: boolean
+  directBoosts: Record<string, string>
 }
 
-export default function FreelancersClient({ initialFreelancers }: Props) {
+function activeBoost(freelancer: Freelancer, directBoosts: Record<string, string>) {
+  const legacy = freelancer.is_boosted ? Date.parse(freelancer.boost_expires_at ?? "") || 0 : 0
+  const direct = Date.parse(directBoosts[freelancer.id] ?? "") || 0
+  return Math.max(direct, legacy)
+}
+
+export default function FreelancersClient({ initialFreelancers, directBoosts }: Props) {
   const [freelancers, setFreelancers] = useState<Freelancer[]>(initialFreelancers)
   const [search, setSearch] = useState("")
   const [skillFilter, setSkillFilter] = useState("")
@@ -81,7 +88,7 @@ export default function FreelancersClient({ initialFreelancers }: Props) {
 
     const now = new Date()
     const boosted = results
-      .filter(f => f.is_boosted && f.boost_expires_at && new Date(f.boost_expires_at) > now)
+      .filter(f => activeBoost(f, directBoosts) > now.getTime())
       .slice(0, MAX_FEATURED)
     const boostedIds = new Set(boosted.map(f => f.id))
     const rest = results
@@ -104,7 +111,7 @@ export default function FreelancersClient({ initialFreelancers }: Props) {
 
   const now = new Date()
   const featuredFreelancers = freelancers.filter(
-    f => f.is_boosted && f.boost_expires_at && new Date(f.boost_expires_at) > now
+    f => activeBoost(f, directBoosts) > now.getTime()
   ).slice(0, MAX_FEATURED)
   const regularFreelancers = freelancers.filter(f => !featuredFreelancers.some(b => b.id === f.id))
 

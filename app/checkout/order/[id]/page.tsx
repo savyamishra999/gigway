@@ -4,7 +4,7 @@ import { cookies } from "next/headers"
 import { notFound } from "next/navigation"
 import { getViewer } from "@/lib/auth/server"
 import { onboardingDb } from "@/lib/onboarding/server"
-import { cookieName, tokenHash } from "@/lib/marketplace/payment"
+import { cookieName, guestChatTopic, tokenHash } from "@/lib/marketplace/payment"
 import { uuid } from "@/lib/marketplace/applications"
 import WalletForm from "@/components/marketplace/WalletForm"
 
@@ -28,7 +28,8 @@ export default async function CheckoutOrder({params}:{params:Promise<{id:string}
       Eligible for automatic approval after {new Date(data.auto_approve_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", timeZoneName: "short" })}.
     </p>}
     {data.work_status === "disputed" && data.dispute_reason && <p role="status" className="rounded-xl bg-red-50 p-3 text-red-800">{data.dispute_reason}</p>}
-    {data.payment_status === "paid" && <OrderChat orderId={id} realtime={seller || viewer?.id === data.buyer_user_id} />}
+    {data.payment_status === "paid" && <OrderChat orderId={id} realtime={seller || viewer?.id === data.buyer_user_id}
+      guestTopic={!viewer || viewer.id !== data.buyer_user_id && !seller ? guestChatTopic(data.guest_token_hash) : undefined} />}
     {data.payment_status === "paid" && <OrderFiles orderId={id} canUpload={seller && data.work_status === "in_progress"} />}
     {data.delivery_notes && <p className="whitespace-pre-wrap break-words">{data.delivery_notes}</p>}
     {data.payment_status==="paid" && seller && data.work_status==="in_progress" && <WalletForm endpoint="/api/marketplace/paid-work" label="Submit delivery">

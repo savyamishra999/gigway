@@ -1,6 +1,7 @@
 import { onboardingDb } from "@/lib/onboarding/server"
 import { validSignature } from "@/lib/utility/server"
 import { marketplaceGateway, marketplaceWebhookSecret, settleHiring, settleMarketplace, settlePurchase } from "@/lib/marketplace/payment"
+import { leadSelect, reconcileLeadLink } from "@/lib/marketplace/project-payments"
 
 export async function POST(request: Request) {
   const secret = marketplaceWebhookSecret()
@@ -10,6 +11,14 @@ export async function POST(request: Request) {
   if (raw.length > 256_000 || !validSignature(raw, request.headers.get("x-razorpay-signature"), secret)) return new Response(null, { status: 401 })
   try {
     const event = JSON.parse(raw)
+    if (["payment_link.paid", "payment_link.expired", "payment_link.cancelled"].includes(event.event)) {
+      const id = event.payload?.payment_link?.entity?.id
+      if (typeof id !== "string" || !/^plink_[a-zA-Z0-9]+$/.test(id)) return new Response(null, { status: 400 })
+      const lead = await onboardingDb().from("marketplace_purchases").select(leadSelect).eq("provider_link_id", id).maybeSingle()
+      if (lead.error) throw lead.error
+      if (lead.data) await reconcileLeadLink(lead.data)
+      return new Response(null, { status: 204 })
+    }
     if (!["payment.captured","refund.processed"].includes(event.event)) return new Response(null, { status: 204 })
     const pid = event.payload?.payment?.entity?.id ?? event.payload?.refund?.entity?.payment_id
     if (typeof pid !== "string") return new Response(null, { status: 400 })

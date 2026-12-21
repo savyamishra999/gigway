@@ -30,8 +30,9 @@ export default function PurchaseButton({product,target,enabled,label}:{product:P
       setBusy(true)
       setMessage("")
       try{
-        await loadCheckout()
         const order=await send({operation:"create",product,target,consent})
+        if (product === "project_lead" && order.url) { window.location.assign(order.url); return }
+        await loadCheckout()
         const checkout=new window.Razorpay({
           key:order.key,amount:order.amount,currency:"INR",order_id:order.order,name:"GigWay",description:label ?? labels[product],
           handler:async(payment:Record<string,string>)=>{

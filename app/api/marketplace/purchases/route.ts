@@ -5,6 +5,7 @@ import { validSignature } from "@/lib/utility/server"
 import { consentedCandidate, verifiedConsultant } from "@/lib/marketplace/recruiter"
 import { cardJson, requireSameOrigin } from "@/lib/gigcard/server"
 import { indiaLocation } from "@/lib/marketplace/india-location"
+import { leadReference, leadSelect, reconcileLeadLink } from "@/lib/marketplace/project-payments"
 
 export async function POST(request:Request) {
   try {
@@ -44,11 +45,18 @@ export async function POST(request:Request) {
       return Response.json({ error: "Switch to Freelancer to unlock project leads." }, { status: 403 })
     }
     const existing = product === "project_lead" ? await db.from("marketplace_purchases")
-      .select("id,amount_paise,checkout_order,status").eq("owner_id", user.id).eq("target_id", target)
+      .select(leadSelect).eq("owner_id", user.id).eq("target_id", target)
       .eq("product", product).eq("mode", gateway.mode).in("status", ["paid", "pending"]).maybeSingle() : null
     if (existing?.error) throw new Error("Could not check the existing reservation.")
     if (existing?.data?.status === "paid") return Response.json({ error: "This lead was already unlocked. Refresh the project page." }, { status: 409 })
-    if (existing?.data?.checkout_order) {
+    let expired = false
+    if (existing?.data?.provider_link_id) {
+      const state = await reconcileLeadLink(existing.data)
+      expired = state === "expired" || state === "refunded"
+      if (state === "paid") return Response.json({ error: "This lead was already unlocked. Refresh the project page." }, { status: 409 })
+      if (!expired) return Response.json({ url: existing.data.provider_link_url })
+    }
+    if (!expired && existing?.data?.checkout_order) {
       return Response.json({ id: existing.data.id, order: existing.data.checkout_order, amount: existing.data.amount_paise, key: gateway.key, mode: gateway.mode })
     }
     let consent:string|null=null
@@ -84,10 +92,32 @@ export async function POST(request:Request) {
         if(saved.error) throw new Error("Could not record consent.")
       } else consent=new Date().toISOString()
     }
-    const row=existing?.data ? { data: existing.data, error: null } : await db.from("marketplace_purchases").insert({owner_id:user.id,product,target_id:target,consent_at:consent,mode:gateway.mode})
+    const row=!expired && existing?.data ? { data: existing.data, error: null } : await db.from("marketplace_purchases").insert({owner_id:user.id,product,target_id:target,consent_at:consent,mode:gateway.mode})
       .select("id,amount_paise").single()
     if (row.error?.code === "22023") return Response.json({ error: row.error.message }, { status: 409 })
     if(row.error) throw new Error("Could not reserve purchase.")
+    if (product === "project_lead") {
+      const expires = Math.floor(Date.now() / 1000) + 3600
+      const callback = new URL("/api/marketplace/project-payment-return", request.url)
+      callback.searchParams.set("id", row.data.id)
+      const link = await gateway.sdk.paymentLink.create({
+        amount: row.data.amount_paise, currency: "INR", accept_partial: false,
+        description: "GigWay project lead", customer: {}, notify: { sms: false, email: false },
+        reminder_enable: false, reference_id: leadReference(row.data.id), expire_by: expires,
+        callback_url: callback.toString(), callback_method: "get",
+      })
+      const destination = new URL(link.short_url)
+      if (destination.protocol !== "https:" || !["rzp.io", "razorpay.com"].includes(destination.hostname) ||
+          !/^plink_[a-zA-Z0-9]+$/.test(link.id) || Number(link.expire_by) !== expires ||
+          Number(link.amount) !== Number(row.data.amount_paise) || link.currency !== "INR" || link.reference_id !== leadReference(row.data.id)) {
+        throw new Error("Lead checkout mismatch.")
+      }
+      const stored = await db.from("marketplace_purchases").update({
+        provider_link_id: link.id, provider_link_url: destination.toString(), provider_link_expires_at: new Date(expires * 1000).toISOString(),
+      }).eq("id", row.data.id).eq("status", "pending").is("provider_link_id", null).is("checkout_order", null).select("id").single()
+      if (stored.error) throw new Error("Could not attach the checkout link.")
+      return Response.json({ url: destination.toString() })
+    }
     const order=await gateway.sdk.orders.create({amount:row.data.amount_paise,currency:"INR",receipt:"mp_"+row.data.id.replace(/-/g,"")})
     if(Number(order.amount)!==Number(row.data.amount_paise)||order.currency!=="INR")throw new Error("Order mismatch.")
     const saved=await db.from("marketplace_purchases").update({checkout_order:order.id}).eq("id",row.data.id).eq("status","pending").is("checkout_order",null).select("id").single()
