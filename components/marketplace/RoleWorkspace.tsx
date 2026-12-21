@@ -2,7 +2,8 @@ import Link from "next/link"
 import { BadgeCheck, BriefcaseBusiness, GraduationCap, Link2, Package } from "lucide-react"
 import { IconTile, StatusBadge, rupees, surface } from "./WorkspaceUI"
 import { CopyShareLink } from "./ReferralShare"
-import { onboardingDb } from "@/lib/onboarding/server"
+import { applicationProfile, onboardingDb, readSetup } from "@/lib/onboarding/server"
+import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import type { Role } from "@/lib/onboarding/roles"
 import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
 import { internshipTerms, type ListingType } from "@/lib/marketplace/internships"
@@ -103,11 +104,13 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
         .eq("status", "active"), { mode: "local", location: filter.location })
         .eq("listing_type", listingType).neq("client_id", owner.id).order("created_at", { ascending: false }).limit(16)
       : { data: [], error: null }
-    const [jobs, applications, local] = await Promise.all([
+    const [jobs, applications, local, setup] = await Promise.all([
       jobQuery.eq("listing_type", listingType).neq("client_id", owner.id),
       db.from("job_applications").select("id,job_id,status,jobs(title,listing_type)").eq("applicant_id", owner.id).order("created_at", { ascending: false }).limit(50),
       localJobs,
+      readSetup(owner.id),
     ])
+    const { smart, legacy } = applicationProfile(setup, listingType === "internship")
     const skillSet = new Set(skills.map(skill => skill.trim().toLowerCase()))
     const matches = (values: string[] | null) => (values ?? []).filter(skill => skillSet.has(skill.toLowerCase())).length
     const recommended = [...(local.data ?? []), ...(jobs.data ?? [])].sort((a, b) => matches(b.skills_required) - matches(a.skills_required))
@@ -116,7 +119,10 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
       {jobs.error || local.error ? <p role="alert">Opportunities couldn’t be loaded.</p> : !recommended.length ? <p>No matching {listingType === "internship" ? "internships" : "jobs"}.</p> : recommended.map(job => <article key={job.id} className={card}>
         <Link className="font-bold underline" href={"/jobs/" + job.id}>{job.title}</Link><p className="mb-2">{job.company_name}</p>
         {job.listing_type === "internship" && <p className="mb-2 text-sm">{internshipTerms(job)}</p>}
-        {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> : <ApplicationActions job={job.id} />}
+        {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> : smart || legacy
+          ? <ApplicationActions job={job.id} smart={smart} />
+          : <Link className="inline-block rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white"
+            href={withOpportunity("/onboarding/setup/" + (listingType === "internship" ? "intern" : "job_seeker"), "/jobs/" + job.id)}>Complete Smart Card to apply</Link>}
       </article>)}
       </>}
       {panel === "applications" && <><h2 className="text-lg font-bold">Application tracker</h2>

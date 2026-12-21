@@ -14,7 +14,7 @@ export const onboardingDb = cache(() => createClient(
 
 export const readSetup = cache(async (id: string) => {
   const { data, error } = await onboardingDb().from("profiles")
-    .select("full_name,username,avatar_url,tagline,bio,mobile_number,city,home_state,home_district,contact_email,role_metadata,active_role,unlocked_roles,onboarding_completed,is_banned")
+    .select("full_name,username,avatar_url,tagline,bio,skills,mobile_number,city,home_state,home_district,contact_email,role_metadata,active_role,unlocked_roles,onboarding_completed,is_banned")
     .eq("id", id).maybeSingle()
   if (error) throw new Error("Profile setup could not be loaded. Please try again.")
   return data
@@ -22,6 +22,18 @@ export const readSetup = cache(async (id: string) => {
 
 export function hasMarketplaceBasics(profile: Awaited<ReturnType<typeof readSetup>>) {
   return Boolean(profile && !profile.is_banned && profile.username && profile.mobile_number && profile.home_state && profile.home_district)
+}
+
+export function applicationProfile(profile: Awaited<ReturnType<typeof readSetup>>, internship: boolean) {
+  const metadata = profile?.role_metadata
+  const roles = profile?.unlocked_roles ?? []
+  const seeker = roles.includes("job_seeker")
+  const ready = hasMarketplaceBasics(profile)
+  return {
+    smart: ready && Boolean((seeker && metadata?.job_seeker?.smart_card) ||
+      (internship && roles.includes("intern") && metadata?.intern?.smart_card)),
+    legacy: ready && seeker && typeof metadata?.job_seeker?.resumePath === "string" && Boolean(metadata.job_seeker.resumePath),
+  }
 }
 
 export function setupDestination(profile: Awaited<ReturnType<typeof readSetup>>) {

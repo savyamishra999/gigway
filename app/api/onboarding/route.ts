@@ -138,5 +138,10 @@ export async function POST(request: Request) {
     // A network failure can hide a committed write. Retain private files in that case.
     return json({ error: "Role save could not be confirmed. Reload before retrying." }, 503)
   }
+  if (smartRole && value("publish_skills") === "yes" && !profile.skills?.length) {
+    const { error } = await db.from("profiles").update({ skills }).eq("id", user.id).eq("is_banned", false)
+      .or("skills.is.null,skills.eq.{}")
+    if (error) return json({ error: "Your Smart Card was saved. Public skills could not be copied. Try again or use Edit Profile." }, 503)
+  }
   return json({ next: opportunity || roleDashboard + (role === "employer" ? "?post=1" : "") })
 }

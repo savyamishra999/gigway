@@ -9,9 +9,8 @@ import { Button } from "@/components/ui/button"
 import { MapPin, Clock, Calendar, Building2, IndianRupee, Pencil, Briefcase, CheckCircle2, Users } from "lucide-react"
 import { internshipTerms } from "@/lib/marketplace/internships"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
-import JobApplyButton from "@/components/jobs/JobApplyButton"
 import ApplicationActions from "@/components/marketplace/ApplicationActions"
-import { onboardingDb, readSetup } from "@/lib/onboarding/server"
+import { applicationProfile, onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { loginHref } from "@/lib/auth/return-to"
 import DeleteButton from "@/components/ui/DeleteButton"
 import type { Metadata } from "next"
@@ -92,10 +91,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
     if (report) notFound()
   }
   const applicantSetup = user && !hasApplied && !isOwner && job.status === "active" ? await readSetup(user.id) : null
-  const metadata = applicantSetup?.role_metadata
-  const canApplyWithCard = Boolean(metadata?.job_seeker?.smart_card ||
-    (job.listing_type === "internship" && metadata?.intern?.smart_card))
-  const canApplyWithResume = typeof metadata?.job_seeker?.resumePath === "string"
+  const { smart: canApplyWithCard, legacy: canApplyWithResume } = applicationProfile(applicantSetup, job.listing_type === "internship")
   const poster = job.profiles as { id?: string; full_name?: string | null; company?: string | null; avatar_url?: string | null; is_verified?: boolean | null } | null
   const companyDisplay = organization?.name || job.company_name || poster?.company || poster?.full_name || "Company"
   const employerHref = organization?.username ? `/u/${organization.username}` : null
@@ -212,10 +208,9 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
               {user && !hasApplied && !isOwner && job.status === "active" && (
                   <div className="space-y-4">
-                    {(canApplyWithCard || canApplyWithResume) && <ApplicationActions job={id} referral={referral} smart={canApplyWithCard} />}
-                    {job.listing_type === "internship" && !canApplyWithCard && !canApplyWithResume
-                      ? <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={withOpportunity("/onboarding/setup/intern", "/jobs/" + id + (referral ? "?referral=" + referral : ""))}>Set up your Student Smart Card to apply</Link>
-                      : job.listing_type !== "internship" && <JobApplyButton jobId={id} userId={user.id} jobTitle={job.title} referral={referral} />}
+                    {canApplyWithCard || canApplyWithResume ? <ApplicationActions job={id} referral={referral} smart={canApplyWithCard} />
+                      : <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white"
+                        href={withOpportunity("/onboarding/setup/" + (job.listing_type === "internship" ? "intern" : "job_seeker"), "/jobs/" + id + (referral ? "?referral=" + referral : ""))}>Complete Smart Card to apply</Link>}
                   </div>
               )}
 

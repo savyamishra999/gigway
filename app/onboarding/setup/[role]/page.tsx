@@ -20,6 +20,10 @@ export default async function SetupRolePage({ params, searchParams }: { params: 
     <SetupForm role={role} operation={unlocked ? "switch" : "setup"}>
       <input type="hidden" name="next" value={next} />
       {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} details={profile.role_metadata?.[role]} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}
+      {smartRole && !profile.skills?.length && <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="publish_skills" value="yes" />
+        <span>Show these skills on my public profile</span>
+      </label>}
     </SetupForm>
   </>
 }

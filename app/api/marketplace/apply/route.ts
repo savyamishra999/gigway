@@ -1,4 +1,4 @@
-import { hasMarketplaceBasics } from "@/lib/onboarding/server"
+import { applicationProfile, hasMarketplaceBasics } from "@/lib/onboarding/server"
 import { applicationViewer, uuid } from "@/lib/marketplace/applications"
 import { returningJobRef } from "@/lib/marketplace/returning-referral"
 import { randomUUID } from "node:crypto"
@@ -12,8 +12,11 @@ export async function POST(request: Request) {
   const form = await request.formData().catch(() => null)
   const job = form?.get("job"), audio = form?.get("audio")
   if (!uuid(job)) return Response.json({ error: "Invalid job." }, { status: 400 })
-  const metadata = viewer.profile.role_metadata
-  const smart = Boolean(metadata?.job_seeker?.smart_card || metadata?.intern?.smart_card)
+  const listing = await viewer.db.from("jobs").select("listing_type").eq("id", job).eq("status", "active").maybeSingle()
+  if (listing.error) return Response.json({ error: "This listing could not be checked. Try again." }, { status: 503 })
+  if (!listing.data) return Response.json({ error: "This listing is unavailable." }, { status: 404 })
+  const { smart, legacy } = applicationProfile(viewer.profile, listing.data.listing_type === "internship")
+  if (!smart && !legacy) return Response.json({ error: "Complete your Smart Card to apply." }, { status: 409 })
   const referral = smart ? null : form?.get("referral") || await returningJobRef(job) || null
   if (referral !== null && (typeof referral !== "string" || !/^[a-f0-9]{24}$/.test(referral))) return Response.json({ error: "Invalid referral link." }, { status: 400 })
   let path: string | null = null
