@@ -77,6 +77,12 @@ export async function POST(request: Request) {
   const role = value("role")
   if (!isRole(role) || !["start", "setup", "switch"].includes(operation)) return json({ error: "Choose a valid role." }, 400)
   if (!profile.mobile_number || !profile.home_state || !profile.home_district) return json({ error: "Complete your contact profile first." }, 409)
+  if (!isDirectRole(role)) return json({ error: "This role is archived." }, 403)
+  if (profile.city == null) {
+    const { error } = await db.from("profiles").update({ city: profile.home_district })
+      .eq("id", user.id).eq("is_banned", false).is("city", null)
+    if (error) return json({ error: "Could not update your saved location. Try again." }, 503)
+  }
   const complete = async (metadata: Record<string, unknown> | null) => {
     const { data, error } = await db.rpc("marketplace_set_role", { p_owner: user.id, p_role: role, p_data: metadata })
     return !error && data === true
@@ -86,7 +92,6 @@ export async function POST(request: Request) {
   const roleDashboard = dashboard(role)
   const opportunity = next && ((role === "job_seeker" || role === "intern") && next.startsWith("/jobs/") ||
     role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : ""
-  if (!isDirectRole(role)) return json({ error: "This role is archived." }, 403)
   if (operation === "start") {
     if (!await complete(unlocked ? null : { setup_pending: true })) return json({ error: "Could not open this dashboard. Please try again." }, 409)
     return json({ next: unlocked && !pending && opportunity ? opportunity : withOpportunity(roleDashboard, opportunity) })
@@ -143,5 +148,5 @@ export async function POST(request: Request) {
       .or("skills.is.null,skills.eq.{}")
     if (error) return json({ error: "Your Smart Card was saved. Public skills could not be copied. Try again or use Edit Profile." }, 503)
   }
-  return json({ next: opportunity || roleDashboard + (role === "employer" ? "?post=1" : "") })
+  return json({ next: opportunity || roleDashboard + (role === "employer" && metadata.entity === "Individual" ? "?post=1" : "") })
 }

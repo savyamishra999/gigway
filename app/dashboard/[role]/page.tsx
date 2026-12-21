@@ -165,7 +165,15 @@ export default async function RoleDashboard({ params, searchParams }: {
       {role === "freelancer" && panel === "leads" && <FreelancerLeads owner={user.id} filter={filter}
         skills={profile.role_metadata?.freelancer?.smart_card?.skills ?? []} />}
       {role === "employer" && panel === "talent" && <DirectTalent owner={user.id} filter={filter} />}
-      {role === "employer" && <Link href="/dashboard/company-verification" className="text-sm font-semibold text-indigo-700 underline">Company verification</Link>}
+      {role === "employer" && profile.role_metadata?.employer?.entity === "Company" && <section className={surface}>
+        <h2 className="font-bold">Company Page</h2>
+        <p className="my-2 text-sm text-slate-600">Create or manage the company page you use to publish jobs and internships.</p>
+        <div className="flex flex-wrap gap-3 text-sm font-semibold text-indigo-700">
+          <Link href="/workplaces" className="underline">Manage Company Pages</Link>
+          <Link href="/organizations/new" className="underline">Create Company Page</Link>
+          <Link href="/dashboard/company-verification" className="underline">Verify company</Link>
+        </div>
+      </section>}
       {["freelancer", "intern", "job_seeker"].includes(role) && <PurchaseButton product="talent_boost" enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
       {panel === "interviews" && <PitchInvites id={user.id} employer={role === "employer"} />}
       {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}

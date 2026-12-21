@@ -3,7 +3,7 @@ import { boundedFetch } from "@/lib/async"
 import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 
 export const WORKPLACE_FIELDS = "id,name,username,logo_url,cover_url,tagline,description,website,industry,company_size,founded_year,location,country,entity_type,is_verified"
-export const WORKPLACE_SECTIONS = ["home", "about", "people", "jobs", "projects", "content"] as const
+export const WORKPLACE_SECTIONS = ["home", "about", "people", "jobs", "projects"] as const
 export type WorkplaceSection = typeof WORKPLACE_SECTIONS[number]
 export function workplaceSection(value?: string): WorkplaceSection {
   return WORKPLACE_SECTIONS.includes(value as WorkplaceSection) ? value as WorkplaceSection : "home"

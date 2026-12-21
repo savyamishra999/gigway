@@ -21,7 +21,7 @@ export default async function ProfileWorkPreview({ profileId, username, isOwner 
     { title: "Jobs Posted", path: "jobs", create: "/jobs/new", action: "Post a Job", Icon: BriefcaseBusiness },
     { title: "Projects Posted", path: "projects", create: "/projects/new", action: "Post a Gig Project", Icon: FolderKanban },
   ]
-  if (!isOwner && results.every(result => !result.error && !result.items.length)) return <p className="rounded-xl bg-white/[.035] p-4 text-sm text-[#B8C0D0]">No public work yet.</p>
+  if (!isOwner && results.every(result => !result.error && !result.items.length)) return null
   return <div className="space-y-6">{sections.map(({ title, path, create, action, Icon }, index) => {
     const { items, error } = results[index]
     if (!isOwner && !items.length && !error) return null

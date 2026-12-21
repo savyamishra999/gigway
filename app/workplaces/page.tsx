@@ -16,9 +16,9 @@ export default async function WorkplacesPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <header className="space-y-3">
         <Link href="/profile" className="text-sm font-semibold text-brand-indigo">My profile</Link>
-        <h1 className="text-3xl font-bold text-brand-midnight">My Workplaces</h1>
-        <p className="text-sm text-brand-slate">Workplaces you belong to, managed through your profile.</p>
-        <Link href="/organizations/new" className="inline-flex rounded-xl bg-brand-indigo px-4 py-3 text-sm font-semibold text-white">Create Workplace</Link>
+        <h1 className="text-3xl font-bold text-brand-midnight">Companies &amp; Teams</h1>
+        <p className="text-sm text-brand-slate">Company pages and teams linked to your profile.</p>
+        <Link href="/organizations/new" className="inline-flex rounded-xl bg-brand-indigo px-4 py-3 text-sm font-semibold text-white">Create Company Page</Link>
       </header>
       {workplaces.length ? <div className="space-y-3">{workplaces.map(workplace => <article key={workplace.id} className="min-w-0 rounded-2xl border border-brand-borderLight bg-white p-4 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
@@ -26,12 +26,12 @@ export default async function WorkplacesPage() {
           <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-bold text-brand-midnight">{workplace.name}</h2><p className="text-sm capitalize text-brand-slate">{workplace.role}</p><p className="break-all text-sm text-brand-slate">@{workplace.username}</p></div>
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Link href={`/u/${workplace.username}`} className="rounded-xl border border-brand-borderLight px-4 py-2 text-sm font-semibold text-brand-indigo">View Workplace</Link>
+          <Link href={`/u/${workplace.username}`} className="rounded-xl border border-brand-borderLight px-4 py-2 text-sm font-semibold text-brand-indigo">View Page</Link>
           {workplace.canManage && <Link href={`/organizations/${workplace.username}/edit`} className="rounded-xl bg-brand-indigo px-4 py-2 text-sm font-semibold text-white">Manage</Link>}
         </div>
       </article>)}</div> : <section className="rounded-2xl border border-brand-borderLight bg-white p-5">
-        <h2 className="font-semibold text-brand-midnight">You don&apos;t manage any Workplaces yet.</h2>
-        <p className="mt-2 text-sm leading-6 text-brand-slate">Create a Workplace for your company, organization, brand, institute or team.</p>
+        <h2 className="font-semibold text-brand-midnight">No company pages or teams linked yet.</h2>
+        <p className="mt-2 text-sm leading-6 text-brand-slate">Create a public page for your business or team.</p>
       </section>}
     </div>
   </main>

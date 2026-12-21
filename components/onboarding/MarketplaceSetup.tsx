@@ -85,6 +85,8 @@ export function RoleFields({ role, location, details }: { role: Role; location?:
   switch (role) {
     case "employer": return <>
       <Choice name="entity" label="Entity type" options={["Company", "Individual"]} onChange={setEntity} />
+      {entity === "Company" && <p className="text-sm text-slate-600">After saving, you can create a Company Page and publish jobs under your company name.</p>}
+      {entity === "Individual" && <p className="text-sm text-slate-600">Use your personal profile to post work and hire directly.</p>}
       <Input name="business" label={entity === "Company" ? "Business / showroom name" : "Business / showroom name (optional)"} required={entity === "Company"} />
       <Input name="industry" label="Industry" />
     </>

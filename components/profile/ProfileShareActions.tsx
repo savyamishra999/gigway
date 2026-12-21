@@ -9,5 +9,19 @@ export default function ProfileShareActions({ username, card = false }: { userna
     try { await navigator.clipboard.writeText(url); setMessage("Link copied.") }
     catch { setMessage("Copy is unavailable. Select and copy the link below.") }
   }
-  return <div className="mt-4 space-y-3"><div className="flex flex-wrap gap-3 text-sm font-semibold text-brand-indigo"><button type="button" onClick={() => void copy()} className="min-h-11 rounded-lg border border-brand-borderLight px-3 py-2">{card ? "Copy card link" : "Share profile"}</button><Link prefetch={false} href={`https://wa.me/?text=${encodeURIComponent(card ? url : `Here is my professional profile, with my skills, experience and work: ${url}`)}`} target="_blank" rel="noopener noreferrer" className="min-h-11 rounded-lg border border-brand-borderLight px-3 py-2">Share link on WhatsApp</Link>{card && <button type="button" onClick={() => window.print()} className="min-h-11 rounded-lg border border-brand-borderLight px-3 py-2">Print public preview</button>}<Link prefetch={false} href="/profile/gigcard" className="min-h-11 rounded-lg border border-brand-borderLight px-3 py-2">Design GigCard</Link></div><p className="break-all text-xs text-brand-slate">{url}</p>{message && <p role="status" className="text-sm text-brand-slate">{message}</p>}</div>
+  const button = "min-h-11 rounded-lg border border-brand-borderLight px-3 py-2"
+  return <div className="mt-4 space-y-2 text-sm font-semibold text-brand-indigo">
+    <div className="flex flex-wrap items-start gap-2">
+      <details className="relative">
+        <summary className={button + " flex cursor-pointer items-center"}>{card ? "Share card" : "Share profile"}</summary>
+        <div className="absolute z-20 mt-1 grid min-w-44 gap-1 rounded-lg border bg-white p-2 shadow-lg">
+          <button type="button" onClick={() => void copy()} className="px-2 py-2 text-left">Copy link</button>
+          <Link prefetch={false} href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" className="px-2 py-2">Share on WhatsApp</Link>
+        </div>
+      </details>
+      {card && <button type="button" onClick={() => window.print()} className={button}>Print public preview</button>}
+      <Link prefetch={false} href="/profile/gigcard" className={button}>Design GigCard</Link>
+    </div>
+    {message && <p role="status" className="break-all text-xs text-brand-slate">{message} {message.startsWith("Copy is unavailable") && url}</p>}
+  </div>
 }
