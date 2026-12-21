@@ -19,20 +19,7 @@ export default function PitchStudio({mode}:{mode:string}){
  }
  const change=(key:keyof Pitch,value:string)=>setDraft(d=>d?{...d,result:{...d.result,[key]:value}}:null)
  return <div className="space-y-6">
-  <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-4">
-   <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
-    {pro ? (
-     <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-900">GigWay Pro active</span>
-    ) : (
-     <span className="rounded-full bg-indigo-700 px-3 py-1.5 text-white">GigWay Pro ₹149 / 30 days</span>
-    )}
-   </p>
-   <p className="mt-3 text-sm leading-relaxed text-slate-700">Unlimited pitches during paid access. Prepaid; does not auto-renew. To prevent abuse, generation is paced at up to 10 requests per hour.</p>
-   {!pro && <div className="mt-3 space-y-2">
-    <p className="text-sm font-semibold text-indigo-900">Activate Pro to generate a pitch.</p>
-    <UtilityCheckout product="pitch_pro" mode={mode} onPaid={history} />
-   </div>}
-  </section>
+  {!pro && <UtilityCheckout product="pitch_pro" mode={mode} onPaid={history} />}
   {pro && <>
   <label className="block text-sm font-semibold">Job description<textarea rows={6} value={job} onChange={e=>setJob(e.target.value)} maxLength={16000} className="mt-2 w-full rounded-xl border p-3 font-normal" placeholder="Paste at least 100 characters"/></label>
   <label className="block text-sm font-semibold">Your relevant experience<textarea rows={6} value={experience} onChange={e=>setExperience(e.target.value)} maxLength={12000} className="mt-2 w-full rounded-xl border p-3 font-normal" placeholder="Skills, projects and experience you can support (at least 100 characters)"/></label>

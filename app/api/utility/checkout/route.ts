@@ -8,6 +8,8 @@ export async function POST(req:Request){
  try{
   const db=utilityDb(),owner=await utilityOwner(db),b=await utilityBody(req),g=utilityGateway(),product=utilityProduct(b.product)
   if(!product)throw new UtilityError("Invalid product.")
+  const retired = product === "resume_report" || product === "pitch_pro"
+  if (retired && b.operation === "create") throw new UtilityError("New purchases for this tool have ended.", 410)
   const document=product==="resume_report"&&uuid(b.documentId)?b.documentId:null
   if(product==="resume_report"){
     const doc=await ownedDocument(db,owner.id,document)
@@ -17,6 +19,16 @@ export async function POST(req:Request){
   if(b.operation==="create"){
    const o=await prepareUtility(db,owner.id,product,document,g)
    return utilityJson({id:o.id,order_id:o.provider_order,amount:o.amount_paise,currency:o.currency,key_id:g.key,paid:o.status==="paid",mode:g.mode})
+  }
+  if (retired && b.operation === "restore" && !b.id) {
+    let previous = db.from("utility_orders").select("*").eq("owner_id", owner.id).eq("product", product)
+      .eq("mode", g.mode).in("status", ["creating", "created", "paid"]).not("provider_order", "is", null)
+    if (document) previous = previous.eq("document_id", document)
+    const { data, error } = await previous.order("created_at", { ascending: false }).limit(1).maybeSingle()
+    if (error || !data) throw new UtilityError("No previous checkout was found.", 404)
+    const result = data.status === "paid" ? data : await recoverUtility(db, data as UtilityOrder, g)
+    if (result.status !== "paid") throw new UtilityError("Payment has not been confirmed.", 409)
+    return utilityJson({ paid: true })
   }
   if(!uuid(b.id))throw new UtilityError("Invalid order.")
   const{data,error}=await db.from("utility_orders").select("*").eq("id",b.id).eq("owner_id",owner.id).maybeSingle()
