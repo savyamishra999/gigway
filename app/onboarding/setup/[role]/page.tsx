@@ -16,10 +16,11 @@ export default async function SetupRolePage({ params, searchParams }: { params: 
   const smartRole = role === "job_seeker" || role === "intern" || role === "freelancer"
   const unlocked = completed && !smartRole
   return <>
-    <h1 className="mb-4 text-xl font-bold">{roles[role].title} setup</h1>
-    <SetupForm role={role} operation={unlocked ? "switch" : "setup"}>
+    <h1 className="mb-2 text-xl font-bold">{roles[role].title} setup</h1>
+    <p className="mb-4 text-sm text-slate-600">{unlocked ? "Open your Employer workspace." : "Add the details for this role to open your workspace."}</p>
+    <SetupForm submitLabel={unlocked ? "Open Employer dashboard" : "Save and open dashboard"} role={role} operation={unlocked ? "switch" : "setup"}>
       <input type="hidden" name="next" value={next} />
-      {unlocked ? <p>This role is ready. Continue to switch to it.</p> : <RoleFields role={role} details={profile.role_metadata?.[role]} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}
+      {unlocked ? null : <RoleFields role={role} details={profile.role_metadata?.[role]} location={indiaLocation(profile.home_state, profile.home_district) ?? legacyIndiaLocation(profile.city)} />}
       {smartRole && !profile.skills?.length && <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" name="publish_skills" value="yes" />
         <span>Show these skills on my public profile</span>

@@ -1,20 +1,26 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
 import { Check } from "lucide-react"
+
+import { withOnboardingIntent } from "@/lib/onboarding/entry"
+import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 
 const steps = ["Profile", "Choose Role", "Role Setup"]
 
 export default function StepProgress() {
   const pathname = usePathname()
   const active = pathname.startsWith("/onboarding/setup/") ? 2 : pathname === "/onboarding/select-role" ? 1 : 0
+  const query = useSearchParams()
+  const back = active === 2 ? "/onboarding/select-role" : "/onboarding/profile"
+  const href = active === 0 ? "/work" : withOnboardingIntent(withOpportunity(back, query.get("next")), query.get("intent"))
   return <header className="border-b border-slate-200 bg-white px-4 py-3 text-slate-900">
     <div className="mx-auto max-w-2xl">
       <div className="flex items-center justify-between gap-3">
         <Image src="/logo.png" alt="GigWay" width={108} height={36} />
-        <Link href={active === 2 ? "/onboarding/select-role" : active === 1 ? "/onboarding/profile" : "/work"}
+        <Link href={href}
           className="text-sm font-bold text-indigo-700">&#8592; Back</Link>
       </div>
       <ol aria-label="Onboarding steps" className="mt-3 grid grid-cols-3 gap-2 text-xs font-semibold sm:text-sm">

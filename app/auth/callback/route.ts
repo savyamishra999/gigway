@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
 import { boundedFetch, withDeadline } from "@/lib/async"
 import { safeReturnTo } from "@/lib/auth/return-to"
+import { withOnboardingIntent } from "@/lib/onboarding/entry"
 
 const adminDb = createServiceClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -15,9 +16,14 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get("code")
   const next = safeReturnTo(searchParams.get("next"), "")
+  const intent = searchParams.get("intent")
+  const returnQuery = next ? `next=${encodeURIComponent(next)}` : ""
+  const destination = withOnboardingIntent("/auth/post-login" + (returnQuery ? "?" + returnQuery : ""), intent)
+  const loginError = (error: string) => withOnboardingIntent(
+    "/login?error=" + error + (searchParams.get("mode") === "join" ? "&mode=join" : "") + (returnQuery ? "&" + returnQuery : ""), intent)
 
   if (!code) {
-    return NextResponse.redirect(`${origin}/login?error=no_code${next ? `&next=${encodeURIComponent(next)}` : ""}`)
+    return NextResponse.redirect(origin + loginError("no_code"))
   }
 
   try {
@@ -45,7 +51,7 @@ export async function GET(request: Request) {
 
   if (error || !user) {
     console.error("[auth/callback] exchangeCodeForSession error:", error?.message)
-    return NextResponse.redirect(`${origin}/login?error=auth_failed${next ? `&next=${encodeURIComponent(next)}` : ""}`)
+    return NextResponse.redirect(origin + loginError("auth_failed"))
   }
 
   // Admin shortcut
@@ -62,7 +68,7 @@ export async function GET(request: Request) {
     .eq("id", user.id)
     .maybeSingle()
 
-  if (profileError) return NextResponse.redirect(`${origin}/login?error=profile_check_failed${next ? `&next=${encodeURIComponent(next)}` : ""}`)
+  if (profileError) return NextResponse.redirect(origin + loginError("profile_check_failed"))
 
   if (!profile) {
     // New user — use service role so RLS cannot block this insert
@@ -78,19 +84,19 @@ export async function GET(request: Request) {
     }, { onConflict: "id", ignoreDuplicates: true })
     if (ensureError) {
       console.error("[auth/callback] profile ensure failed:", ensureError.code)
-      return NextResponse.redirect(`${origin}/login?error=profile_setup_failed${next ? `&next=${encodeURIComponent(next)}` : ""}`)
+      return NextResponse.redirect(origin + loginError("profile_setup_failed"))
     }
 
     // Referral crediting is paused: the old arbitrary-UID balance RPC is now
     // server-only. Do not replace this with privileged non-atomic increments.
     if (cookieStore.get("gigway_ref")?.value) cookieStore.set({ name: "gigway_ref", value: "", maxAge: 0 })
 
-    return NextResponse.redirect(`${origin}/auth/post-login${next ? `?next=${encodeURIComponent(next)}` : ""}`)
+    return NextResponse.redirect(origin + destination)
   }
 
   // Existing users also pass through the canonical identity/destination gate.
-  return NextResponse.redirect(`${origin}/auth/post-login${next ? `?next=${encodeURIComponent(next)}` : ""}`)
+  return NextResponse.redirect(origin + destination)
   } catch {
-    return NextResponse.redirect(`${origin}/login?error=auth_unavailable${next ? `&next=${encodeURIComponent(next)}` : ""}`)
+    return NextResponse.redirect(origin + loginError("auth_unavailable"))
   }
 }

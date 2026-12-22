@@ -46,21 +46,27 @@ assert.equal(walk(navbar('/login', { scope: 'auth', signedIn: false }), n => n.p
 console.log('PASS signed-in navigation, avatar tools, guest navigation and route isolation.');
 
 (async () => {
-  for (const [next, destination, expected] of [
+  const entry = moduleAt("lib/onboarding/entry.ts", { "./roles": moduleAt("lib/onboarding/roles.ts", {}) });
+  const returnTo = moduleAt("lib/auth/return-to.ts", {}, { URL, URLSearchParams });
+  const opportunity = moduleAt("lib/onboarding/opportunity-return.ts", { "@/lib/auth/return-to": returnTo });
+  for (const [next, destination, expected, intent] of [
     [undefined, '/dashboard/gig-partner', '/dashboard/gig-partner'],
     ['/home?mode=local', '/dashboard/job-seeker', '/dashboard/job-seeker'],
     ['/dashboard', '/dashboard/employer', '/dashboard/employer'],
     ['/tools/pitch', '/dashboard/freelancer', '/tools/pitch'],
-    ['/jobs/example', '/onboarding/profile', '/onboarding/profile?next=/jobs/example'],
+    ['/jobs/12345678-1234-1234-1234-123456789abc', '/onboarding/profile', '/onboarding/profile?next=%2Fjobs%2F12345678-1234-1234-1234-123456789abc&intent=employer', 'employer'],
+    [undefined, '/onboarding/profile', '/onboarding/profile', '//outside.example'],
+    [undefined, '/dashboard/intern', '/dashboard/intern', 'employer'],
   ]) {
     const postLogin = moduleAt('app/auth/post-login/page.tsx', {
       'next/navigation': { redirect(href) { throw Error('redirect:' + href) } },
       '@/lib/onboarding/server': { readSetup: async () => ({}), setupDestination: () => destination },
       '@/lib/auth/server': { getViewer: async () => ({ id: 'qa', email: 'nav-fixture@example.invalid' }) },
       '@/lib/auth/return-to': moduleAt('lib/auth/return-to.ts', {}, { URL, URLSearchParams }),
-      '@/lib/onboarding/opportunity-return': { withOpportunity: (path, target) => path + '?next=' + target },
+      '@/lib/onboarding/entry': entry,
+      '@/lib/onboarding/opportunity-return': opportunity,
     }, { process: { env: {} } }).default;
-    await assert.rejects(postLogin({ searchParams: Promise.resolve({ next }) }), e => e.message === 'redirect:' + expected);
+    await assert.rejects(postLogin({ searchParams: Promise.resolve({ next, intent }) }), e => e.message === 'redirect:' + expected);
   }
   console.log('PASS active-role post-login destination, onboarding and explicit return links.');
 

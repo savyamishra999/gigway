@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { withDeadline } from "@/lib/async"
 import { safeReturnTo } from "@/lib/auth/return-to"
 import Link from "next/link"
+import { onboardingIntent, withOnboardingIntent } from "@/lib/onboarding/entry"
 import { Mail, Loader2, ArrowRight, ChevronLeft, ShieldCheck, CheckCircle2, AlertCircle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useAuthUi } from "@/components/layout/AuthUiProvider"
@@ -44,7 +45,13 @@ function LoginForm() {
     catch (error) { setMsg({ type: "error", text: friendlyAuthError(error instanceof Error ? error.message : "network") }) }
     finally { setLoading(false) }
   }
-  const callback = () => `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`
+  const intent = onboardingIntent(searchParams.get("intent"))
+  const returnQuery = next ? `?next=${encodeURIComponent(next)}` : ""
+  const postLogin = withOnboardingIntent("/auth/post-login" + returnQuery, intent)
+  const signIn = withOnboardingIntent("/login" + returnQuery, intent)
+  const signup = withOnboardingIntent("/signup" + returnQuery, intent)
+  const callback = () => window.location.origin + withOnboardingIntent("/auth/callback" + returnQuery + (join ? (next ? "&" : "?") + "mode=join" : ""), intent)
+  const joinTitle = intent ? { employer: "Join GigWay to hire", freelancer: "Join GigWay to offer services", job_seeker: "Join GigWay to find a job", intern: "Join GigWay to find an internship" }[intent] : "Create your GigWay account"
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim()) return
@@ -59,7 +66,7 @@ function LoginForm() {
     await runAuth(async () => {
       const { error } = await withDeadline(supabase.auth.verifyOtp({ email, token: otp, type: "email" }))
       if (error) throw error
-      window.location.assign(`/auth/post-login${next ? `?next=${encodeURIComponent(next)}` : ""}`)
+      window.location.assign(postLogin)
     })
   }
   const handleGoogle = (switchAccount = false) => runAuth(async () => {
@@ -82,13 +89,13 @@ function LoginForm() {
           {step === "entry" ? (
             <>
               <div className="mb-7">
-                <h2 className="text-h2 font-extrabold text-brand-midnight mb-1.5">{join ? "Create your GigWay identity" : "Welcome back"}</h2>
-                <p className="text-brand-slate text-body-sm">{join ? "Join the professional network built around work, talent and opportunity." : "Continue building your professional identity and discover your next opportunity."}</p>
+                <h2 className="text-h2 font-extrabold text-brand-midnight mb-1.5">{join ? joinTitle : "Welcome back"}</h2>
+                <p className="text-brand-slate text-body-sm">{join ? "Verify your email, set up your profile and choose a role to open your dashboard." : "Sign in to get back to your GigWay dashboard."}</p>
               </div>
 
               {currentUser && <div className="mb-4 rounded-xl border border-brand-indigo/20 bg-brand-indigo/[.04] p-4">
                 <p className="text-sm font-semibold text-brand-midnight">Signed in as {currentUser.email || "your current account"}</p>
-                <a href={`/auth/post-login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="mt-3 inline-flex font-semibold text-brand-indigo">Continue as current user</a>
+                <a href={postLogin} className="mt-3 inline-flex font-semibold text-brand-indigo">Continue as current user</a>
               </div>}
 
               {/* Google */}
@@ -206,12 +213,12 @@ function LoginForm() {
             </div>
           )}
 
-          {searchParams.get("error") && <Link href={`/auth/post-login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="mt-4 block text-center font-semibold text-brand-indigo">Continue if already signed in</Link>}
+          {searchParams.get("error") && <Link href={postLogin} className="mt-4 block text-center font-semibold text-brand-indigo">Continue if already signed in</Link>}
 
           {/* Bottom note */}
           <p className="text-center text-brand-slate/70 text-caption mt-8 leading-relaxed">
             By continuing, you agree to GigWay&apos;s Terms of Service.<br />
-            {join ? <>Already on GigWay? <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-brand-indigo hover:underline">Sign in</Link></> : <>New to GigWay? <Link href={`/login?mode=join${next ? `&next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-brand-indigo hover:underline">Join GigWay</Link></>} · Choose your username and what you&apos;re open to after signing in.
+            {join ? <>Already on GigWay? <Link href={signIn} className="font-semibold text-brand-indigo hover:underline">Sign in</Link></> : <>New to GigWay? <Link href={signup} className="font-semibold text-brand-indigo hover:underline">Join GigWay</Link></>} · Choose your username and what you&apos;re open to after signing in.
           </p>
 
           {/* Lightweight footer */}

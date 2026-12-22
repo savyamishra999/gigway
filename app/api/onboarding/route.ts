@@ -1,3 +1,4 @@
+import { withOnboardingIntent } from "@/lib/onboarding/entry"
 import { getViewer } from "@/lib/auth/server"
 import { checkUsernameClaim } from "@/lib/identity/username-server"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
@@ -56,9 +57,10 @@ export async function POST(request: Request) {
     }
     let username = profile.username
     if (!username) {
-      const generatedUsername = "member" + randomBytes(10).toString("hex")
+      const requestedUsername = value("username")
+      const generatedUsername = requestedUsername || "member" + randomBytes(10).toString("hex")
       const claim = await checkUsernameClaim(generatedUsername, { table: "profiles", id: user.id })
-      if (claim.error) return json({ error: "Could not set up your profile username. Please try again." }, claim.status)
+      if (claim.error) return json({ error: requestedUsername ? claim.error : "Could not set up your profile username. Please try again." }, claim.status)
       username = claim.username
     }
     let update = db.from("profiles").update({
@@ -70,8 +72,12 @@ export async function POST(request: Request) {
     if (!profile.username) update = update.is("username", null)
     const { data, error } = await update.select("id").maybeSingle()
     if (error?.code === "23505" && error.message.includes("mobile")) return json({ error: "This mobile number is already linked to another account." }, 409)
+    if (error?.code === "23505") return json({ error: "That username may already be taken. Try another one." }, 409)
     if (error || !data) return json({ error: "Profile could not be saved. Reload and try again." }, 409)
-    return json({ next: withOpportunity("/onboarding/select-role", next) })
+    if (profile.onboarding_completed && isDirectRole(profile.active_role) && profile.unlocked_roles.includes(profile.active_role)) {
+      return json({ next: next || dashboard(profile.active_role) })
+    }
+    return json({ next: withOnboardingIntent(withOpportunity("/onboarding/select-role", next), value("intent")) })
   }
 
   const role = value("role")
@@ -148,6 +154,9 @@ export async function POST(request: Request) {
   if (!(unlocked ? await savePending() : await complete(metadata))) {
     // A network failure can hide a committed write. Retain private files in that case.
     return json({ error: "Role save could not be confirmed. Reload before retrying." }, 503)
+  }
+  if (unlocked && profile.active_role !== role && !await complete(null)) {
+    return json({ error: "Role details were saved. Switch to this role to open its dashboard." }, 503)
   }
   if (smartRole && value("publish_skills") === "yes" && !profile.skills?.length) {
     const { error } = await db.from("profiles").update({ skills }).eq("id", user.id).eq("is_banned", false)

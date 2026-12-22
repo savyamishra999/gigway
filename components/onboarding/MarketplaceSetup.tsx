@@ -9,8 +9,8 @@ import { ImageUploader } from "@/components/ui/image-uploader"
 const field = "block min-h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-indigo-500"
 const button = "min-h-11 w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60 sm:w-auto"
 
-export function SetupForm({ children, operation, role, initialAvatar, googleAvatar }: {
-  children: React.ReactNode; operation: string; role?: Role; initialAvatar?: string | null; googleAvatar?: string
+export function SetupForm({ children, operation, role, initialAvatar, googleAvatar, submitLabel = "Continue" }: {
+  children: React.ReactNode; operation: string; role?: Role; initialAvatar?: string | null; googleAvatar?: string; submitLabel?: string
 }) {
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -48,7 +48,7 @@ export function SetupForm({ children, operation, role, initialAvatar, googleAvat
       {children}
     </fieldset>
     {error && <p role="alert" className="text-red-700">{error}</p>}
-    <button className={button} disabled={busy || uploading}>{busy ? "Saving…" : "Continue"}</button>
+    <button className={button} disabled={busy || uploading}>{busy ? "Saving..." : submitLabel}</button>
   </form>
 }
 
@@ -109,7 +109,7 @@ export function RoleFields({ role, location, details }: { role: Role; location?:
   }
 }
 
-export function RoleCards({ next, allowed }: { next?: string; allowed?: DirectRole[] }) {
+export function RoleCards({ next, allowed, preferred }: { next?: string; allowed?: DirectRole[]; preferred?: DirectRole }) {
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState("")
   async function startRole(role: Role) {
@@ -140,9 +140,9 @@ export function RoleCards({ next, allowed }: { next?: string; allowed?: DirectRo
   return <>
     <div className="grid grid-cols-2 gap-2.5">
       {entries.filter(([role]) => !allowed || allowed.includes(role)).map(([role, title, detail, Icon, color]) => <button type="button" className={card} key={role} disabled={starting} onClick={() => void startRole(role)}>
-        <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></button>)}
+        <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span>{role === preferred && <span className="mb-2 inline-block rounded-full bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-800">Suggested</span>}<b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></button>)}
     </div>
-    {starting && <p role="status" className="mt-3 text-sm text-slate-600">Opening dashboard?</p>}
+    {starting && <p role="status" className="mt-3 text-sm text-slate-600">Opening role setup...</p>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </>
 }

@@ -12,10 +12,10 @@ export default function Hero({ query = "" }: { query?: string }) {
     <div className="mx-auto grid max-w-7xl gap-3 lg:grid-cols-[1.25fr_1fr]">
       <div className="rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-5 text-white shadow-sm sm:p-9">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Work, Hire &amp; Earn</h1>
-        <p className="mt-3 max-w-md text-sm leading-relaxed text-indigo-100 sm:text-lg">Book freelance services, find local and remote jobs, and explore paid or certificate internships.</p>
+        <p className="mt-3 max-w-md text-sm leading-relaxed text-indigo-100 sm:text-lg">Hire talent as an individual, company or organization. Find freelance work, jobs and internships.</p>
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Link href="/signup" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-indigo-900 hover:bg-indigo-50">Join GigWay free <ArrowRight aria-hidden="true" className="size-4" /></Link>
-          <Link href="#live-opportunities" className="inline-flex min-h-11 items-center rounded-xl border border-white/30 px-4 text-sm font-bold text-white hover:bg-white/10">Browse opportunities</Link>
+          <Link href="/signup?intent=employer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-indigo-900 hover:bg-indigo-50">Hire Talent <ArrowRight aria-hidden="true" className="size-4" /></Link>
+          <Link href="#choose-marketplace-path" className="inline-flex min-h-11 items-center rounded-xl border border-white/30 px-4 text-sm font-bold text-white hover:bg-white/10">Work on GigWay</Link>
         </div>
       </div>
       <nav aria-label="Browse opportunities" className="grid gap-2">
