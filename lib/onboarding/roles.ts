@@ -12,6 +12,12 @@ export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && Object.prototype.hasOwnProperty.call(roles, value)
 export const isDirectRole = (value: unknown): value is Exclude<Role, "gig_partner" | "consultant"> =>
   value === "employer" || value === "freelancer" || value === "job_seeker" || value === "intern"
+export type DirectRole = Exclude<Role, "gig_partner" | "consultant">
+export const employerTypes = ["Individual", "Company", "Organization / Team"]
+export const employerIndustries = ["Retail", "IT & Software", "Education", "Healthcare", "Manufacturing", "Hospitality", "Logistics", "Finance", "Professional Services", "Other"]
+export const employerTeamSizes = ["1–15", "16–50", "51–200", "200+"]
+export const rolesForTrack = (track: unknown) => Object.keys(roles).filter(isDirectRole)
+  .filter(role => track === "employer" ? role === "employer" : track === "talent" ? role !== "employer" : true)
 export const smartQualifications = ["10th/12th Pass", "Diploma / ITI", "Graduate", "Post Graduate"]
 export const smartExperience = ["Fresher", "1\u20132 Years", "3\u20135 Years", "5+ Years"]
 export const dashboard = (role: Role) => "/dashboard/" + roles[role].slug

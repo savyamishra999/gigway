@@ -11,7 +11,8 @@ export function utilityGateway(){
 }
 export function assertUtilityPayment(o:UtilityOrder,remote:any,payment?:any){
  const product=UTILITY_PRODUCTS[o.product]
- if(!product||o.amount_paise!==product.amount||o.currency!=="INR"||!remote||remote.id!==o.provider_order||remote.amount!==o.amount_paise||remote.currency!=="INR"||remote.receipt!==`ut_${o.id.replace(/-/g,"")}`||remote.notes?.utility_order!==o.id||remote.notes?.owner_id!==o.owner_id)throw new UtilityError("Payment order could not be validated.",409)
+ const validPrice = o.product === "professional_verified" ? [19900, 29900, 49900].includes(o.amount_paise) : o.amount_paise === product?.amount
+ if(!product||!validPrice||o.currency!=="INR"||!remote||remote.id!==o.provider_order||remote.amount!==o.amount_paise||remote.currency!=="INR"||remote.receipt!==`ut_${o.id.replace(/-/g,"")}`||remote.notes?.utility_order!==o.id||remote.notes?.owner_id!==o.owner_id)throw new UtilityError("Payment order could not be validated.",409)
  if(payment&&(payment.order_id!==o.provider_order||payment.amount!==o.amount_paise||payment.currency!=="INR"||!["captured","refunded"].includes(payment.status)||typeof payment.amount_refunded!=="number"||payment.amount_refunded<0||payment.amount_refunded>payment.amount))throw new UtilityError("Payment confirmation is pending. Do not pay again.",409)
 }
 export async function settleUtility(db:UtilityDb,o:UtilityOrder,paymentId:string,g:ReturnType<typeof utilityGateway>){

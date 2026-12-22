@@ -1,6 +1,6 @@
 import Link from "next/link"
 const cards=[
- {name:"Verified Professional",price:"₹299",period:"365 days after activation",text:"Apply for professional work review. Pay only after approval.",href:"/tools/verification",cta:"Request review"}
+ {name:"Blue Tick",price:"₹199 Talent / ₹499 Company",period:"365 days after activation",text:"Submit verification proof. Pay only after approval.",href:"/tools/verification",cta:"Request review"}
 ]
 export default function HomePricing() {
   return <section className="border-y border-slate-200 bg-slate-50 py-8 sm:py-12">

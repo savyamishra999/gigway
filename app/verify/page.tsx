@@ -3,6 +3,9 @@ import { createClient } from "@/lib/supabase/server"
 import { redirect }     from "next/navigation"
 import VerifyClient, { type VerifyRole } from "./VerifyClient"
 import { resolveRoles, type RoleProfile } from "@/lib/roles"
+import Verification from "@/components/utility/Verification"
+import { utilityMode } from "@/lib/utility/server"
+import { readSetup, setupDestination } from "@/lib/onboarding/server"
 
 // Reproduces the exact original priority order for already-configured profiles —
 // company > job_seeker > individual > freelancer — including the one quirk that's
@@ -31,8 +34,17 @@ export default async function VerifyPage() {
     .eq("id", user.id)
     .single()
 
-  // Previously an unconfigured profile silently guessed "freelancer" for the
-  // document-type prompt on a paid, real-KYC flow. Route to setup instead.
+  if (!profile?.verification_paid_at) {
+    const setup = await readSetup(user.id)
+    const destination = setupDestination(setup)
+    if (destination.startsWith("/onboarding")) redirect(destination)
+    return <main className="min-h-screen bg-slate-50 px-4 py-8 pb-24 text-slate-900">
+      <div className="mx-auto max-w-xl space-y-4">
+        <h1 className="text-xl font-bold">Get a GigWay Blue Tick</h1>
+        <Verification mode={utilityMode()} />
+      </div>
+    </main>
+  }
   if (!resolveRoles(profile).isConfigured) redirect(await completionForCurrent())
 
   return (

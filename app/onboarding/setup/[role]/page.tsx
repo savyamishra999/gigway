@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { RoleFields, SetupForm } from "@/components/onboarding/MarketplaceSetup"
-import { isDirectRole, isRole, roles } from "@/lib/onboarding/roles"
+import { isDirectRole, isRole, roles, rolesForTrack } from "@/lib/onboarding/roles"
 import { setupViewer } from "@/lib/onboarding/server"
 import { indiaLocation, legacyIndiaLocation } from "@/lib/marketplace/india-location"
 import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
@@ -11,7 +11,7 @@ export default async function SetupRolePage({ params, searchParams }: { params: 
   const { profile } = await setupViewer()
   const next = opportunityReturn((await searchParams).next)
   if (!profile?.mobile_number || !profile.home_state || !profile.home_district) redirect(withOpportunity("/onboarding/profile", next))
-  if (!isDirectRole(role)) redirect("/onboarding/select-role")
+  if (!isDirectRole(role) || !rolesForTrack(profile.account_track).includes(role)) redirect("/onboarding/select-role")
   const completed = profile.unlocked_roles.includes(role) && profile.role_metadata?.[role]?.setup_pending !== true
   const smartRole = role === "job_seeker" || role === "intern" || role === "freelancer"
   const unlocked = completed && !smartRole

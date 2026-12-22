@@ -1,12 +1,77 @@
 "use client"
-import {useEffect,useState} from "react"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
 import UtilityCheckout from "./UtilityCheckout"
-export default function Verification({mode}:{mode:string}){
- const[evidence,setEvidence]=useState(""),[state,setState]=useState<any>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false)
- async function load(){const r=await fetch("/api/utility/verification"),d=await r.json();if(!r.ok)throw Error(d.error);setState(d)}
- useEffect(()=>{void load().catch(e=>setError(e.message))},[])
- async function submit(){setBusy(true);setError("");try{const r=await fetch("/api/utility/verification",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({evidence})}),d=await r.json();if(!r.ok)throw Error(d.error);await load()}catch(e){setError(e instanceof Error?e.message:"Please retry.")}finally{setBusy(false)}}
- return <div className="space-y-5"><section className="rounded-2xl border border-brand-indigo/20 bg-white p-5"><h2 className="text-xl font-bold text-brand-midnight">Show your professional profile has been reviewed.</h2><p className="mt-2 text-brand-slate">Help clients and collaborators see that GigWay has reviewed your professional details and public work evidence.</p><ul className="mt-4 list-disc space-y-2 pl-5 text-sm text-brand-slate"><li>Submit public portfolio or project links and explain your contribution.</li><li>GigWay reviews your profile and work evidence before you pay.</li><li>After approval and payment, a Verified Professional badge appears on your public profile for 365 days.</li></ul><p className="mt-4 font-semibold text-brand-indigo">&#8377;299/year &middot; Review approval required &middot; No automatic renewal</p></section><p className="text-sm text-brand-slate">The badge indicates professional verification. It does not guarantee jobs, clients or earnings, and is not a government identity check.</p>
- {state?.request?.status==="approved"?(state.access?<p className="rounded-xl bg-green-50 p-4 font-semibold text-green-800">Your badge is active until {new Date(state.access.expires_at).toLocaleDateString("en-IN")}.</p>:<section className="rounded-xl border bg-white p-4"><h2 className="mb-3 font-bold">Your review is approved.</h2><UtilityCheckout product="professional_verified" mode={mode} onPaid={load}/></section>):state?.request?.status==="pending"?<p className="rounded-xl border bg-white p-4">Your professional profile is under review. No payment is required yet.</p>:<>{state?.request?.reason&&<p className="rounded-xl bg-amber-50 p-3 text-sm">Review feedback: {state.request.reason}</p>}<label className="block text-sm font-semibold">Work links and what you contributed<textarea rows={7} maxLength={4000} value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="https://your-portfolio.example — describe the work you did and how it relates to your profile." className="mt-2 w-full rounded-xl border p-3 font-normal"/></label><p className="text-xs text-brand-slate">Do not submit Aadhaar, identity documents or private client information. These links and notes are visible to GigWay reviewers.</p><button disabled={!state||busy||evidence.trim().length<80} onClick={submit} className="rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white disabled:opacity-50">{busy?"Submitting…":"Apply for verification"}</button></>}
- {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}</div>
+
+type VerificationState = {
+  request: { status: string; reason?: string } | null
+  access: { expires_at: string } | null
+  kind: "company" | "talent" | "legacy"
+  amount: number
+  companies: { organization_id: string; organizations?: { name: string } | { name: string }[] }[]
+}
+
+export default function Verification({ mode }: { mode: string }) {
+  const [state, setState] = useState<VerificationState | null>(null)
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+
+  async function load() {
+    const response = await fetch("/api/utility/verification")
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error)
+    setState(data)
+  }
+
+  useEffect(() => { void load().catch(error => setError(error.message)) }, [])
+  const company = state?.kind === "company"
+  const types = company ? ["GST", "Udyam", "Visiting card", "Shop photo"] : ["Redacted professional ID", "Redacted identity proof"]
+  return <section className="space-y-4">
+    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+    {!state ? !error && <p role="status">Loading verification…</p>
+      : state.access ? <p className="rounded-xl bg-emerald-50 p-4 text-emerald-900">Your badge is active until {new Date(state.access.expires_at).toLocaleDateString("en-IN")}.</p>
+      : state.request?.status === "approved" ? <div className="space-y-3 rounded-xl bg-white p-4">
+        <h2 className="font-bold">Approved for a Blue Tick</h2>
+        <p className="text-sm">Pay to activate your badge for 365 days.</p>
+        <UtilityCheckout product="professional_verified" amount={state.amount} mode={mode} onPaid={load} />
+      </div>
+      : state.request?.status === "pending" ? <p>Your proof is under review. Payment opens after approval.</p>
+      : company && !state.companies.length ? <Link className="font-semibold text-indigo-700 underline" href="/organizations/new">Create your Company Page first</Link>
+      : <form className="space-y-4 rounded-xl border bg-white p-4" onSubmit={async event => {
+        event.preventDefault()
+        if (busy) return
+        const body = new FormData(event.currentTarget)
+        setBusy(true)
+        setError("")
+        try {
+          const response = await fetch("/api/utility/verification", { method: "POST", body })
+          const data = await response.json()
+          if (!response.ok) throw new Error(data.error)
+          await load()
+        } catch (error) {
+          setError(error instanceof Error ? error.message : "Could not submit proof.")
+        } finally { setBusy(false) }
+      }}>
+        <p className="text-sm">₹{state.amount / 100} for 365 days, payable after approval.</p>
+        {state.request?.reason && <p className="text-sm text-amber-900">{state.request.reason}</p>}
+        {company && <label className="block">Company Page
+          <select name="organization" required className="mt-1 block w-full rounded-lg border bg-white p-2">
+            {state.companies.map(({ organization_id, organizations }) => <option key={organization_id} value={organization_id}>
+              {(Array.isArray(organizations) ? organizations[0]?.name : organizations?.name) ?? "Company Page"}
+            </option>)}
+          </select>
+        </label>}
+        <label className="block">Proof type
+          <select name="type" required className="mt-1 block w-full rounded-lg border bg-white p-2">
+            {types.map(type => <option key={type}>{type}</option>)}
+          </select>
+        </label>
+        <label className="block">Document (PDF, JPEG or PNG, up to 3 MB)
+          <input type="file" name="proof" required accept="application/pdf,image/jpeg,image/png" className="mt-1 block w-full" />
+        </label>
+        <p className="text-sm text-slate-600">Your document is private and used only for verification.{!company && " Cover ID numbers and unrelated details before uploading."}</p>
+        <button className="min-h-11 rounded-lg bg-indigo-700 px-4 font-semibold text-white" disabled={busy}>{busy ? "Submitting…" : "Submit proof"}</button>
+      </form>}
+  </section>
 }

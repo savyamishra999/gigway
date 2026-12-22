@@ -181,3 +181,7 @@ textarea.bg-white::placeholder, input.bg-white::placeholder { color: #64748b; op
     100% { transform: translateX(-50%); }
   }
 }
+
+body:has([data-company-page]) [data-personal-role-switch] {
+  display: none;
+}

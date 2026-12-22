@@ -122,6 +122,7 @@ export default async function RoleDashboard({ params, searchParams }: {
     { label: "Role setup", complete: profile.onboarding_completed === true && !roleSetupPending },
     { label: "Profile photo", complete: Boolean(profile.avatar_url) },
     { label: "Headline and bio", complete: Boolean(profile.tagline?.trim() && profile.bio?.trim()) },
+    ...(role === "employer" ? [] : [{ label: "Public skills", complete: Boolean(profile.skills?.length) }]),
   ]
   const profilePercent = Math.round(100 * profileSteps.filter(step => step.complete).length / profileSteps.length)
   const nextProfileStep = profileSteps.find(step => !step.complete)
@@ -130,13 +131,18 @@ export default async function RoleDashboard({ params, searchParams }: {
     <div className="mx-auto max-w-5xl space-y-4">
       <h1 className="text-xl font-bold">{roles[role].title} Dashboard</h1>
       <section aria-label="Profile completion" className={surface}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold text-slate-900">Profile {profilePercent}% complete</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="img" aria-label={`Profile ${profilePercent}% complete`} className="grid size-14 shrink-0 place-items-center rounded-full"
+            style={{ background: `conic-gradient(#4f46e5 ${profilePercent}%, #e2e8f0 0)` }}>
+            <span className="grid size-11 place-items-center overflow-hidden rounded-full bg-white text-xs font-bold text-indigo-700">
+              {profile.avatar_url ? <img src={profile.avatar_url} alt="" className="size-full object-cover" /> : profilePercent + "%"}
+            </span>
+          </div>
+          <h2 className="grow font-bold text-slate-900">Profile {profilePercent}% complete</h2>
           <Link href={roleSetupPending ? withOpportunity("/onboarding/setup/" + role, query.next) : "/profile/edit"} className="text-sm font-bold text-indigo-700">
             {roleSetupPending ? "Finish role setup" : nextProfileStep ? "Complete profile" : "Edit profile"}
           </Link>
         </div>
-        <progress aria-label="Profile completion percentage" value={profilePercent} max={100} className="mt-2 block h-2 w-full accent-indigo-600" />
         {nextProfileStep && <p className="mt-2 text-sm text-slate-600">Next to complete · {nextProfileStep.label}</p>}
       </section>
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} showTrigger={false} />}
@@ -165,13 +171,13 @@ export default async function RoleDashboard({ params, searchParams }: {
       {role === "freelancer" && panel === "leads" && <FreelancerLeads owner={user.id} filter={filter}
         skills={profile.role_metadata?.freelancer?.smart_card?.skills ?? []} />}
       {role === "employer" && panel === "talent" && <DirectTalent owner={user.id} filter={filter} />}
-      {role === "employer" && profile.role_metadata?.employer?.entity === "Company" && <section className={surface}>
+      {role === "employer" && ["Company", "Organization / Team"].includes(profile.role_metadata?.employer?.entity) && <section className={surface}>
         <h2 className="font-bold">Company Page</h2>
         <p className="my-2 text-sm text-slate-600">Create or manage the company page you use to publish jobs and internships.</p>
         <div className="flex flex-wrap gap-3 text-sm font-semibold text-indigo-700">
           <Link href="/workplaces" className="underline">Manage Company Pages</Link>
           <Link href="/organizations/new" className="underline">Create Company Page</Link>
-          <Link href="/dashboard/company-verification" className="underline">Verify company</Link>
+          <Link href="/verify" className="underline">Verify company</Link>
         </div>
       </section>}
       {["freelancer", "intern", "job_seeker"].includes(role) && <PurchaseButton product="talent_boost" enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}

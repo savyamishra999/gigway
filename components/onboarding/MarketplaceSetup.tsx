@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import { BriefcaseBusiness, Search, Store, GraduationCap } from "lucide-react"
-import { categories, roles, smartQualifications, smartExperience, workModes, type Role } from "@/lib/onboarding/roles"
+import { categories, employerIndustries, employerTeamSizes, employerTypes, roles, smartQualifications, smartExperience, workModes, type DirectRole, type Role } from "@/lib/onboarding/roles"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import type { IndiaLocation } from "@/lib/marketplace/india-location"
 import { ImageUploader } from "@/components/ui/image-uploader"
@@ -80,15 +80,21 @@ function Choice({ name, label, options, initial, onChange }: { name: string; lab
 
 export function RoleFields({ role, location, details }: { role: Role; location?: IndiaLocation | null; details?: RoleDetails }) {
   const [entity, setEntity] = useState("")
+  const [sector, setSector] = useState("")
   const knownCategory = details?.category && categories.includes(details.category) ? details.category : details?.category ? "Other" : ""
   const [freelanceCategory, setFreelanceCategory] = useState(knownCategory)
   switch (role) {
     case "employer": return <>
-      <Choice name="entity" label="Entity type" options={["Company", "Individual"]} onChange={setEntity} />
-      {entity === "Company" && <p className="text-sm text-slate-600">After saving, you can create a Company Page and publish jobs under your company name.</p>}
+      <Choice name="entity" label="Employer type" options={employerTypes} onChange={setEntity} />
+      {entity && entity !== "Individual" && <p className="text-sm text-slate-600">After saving, you can create a Company Page and publish under your organization name.</p>}
       {entity === "Individual" && <p className="text-sm text-slate-600">Use your personal profile to post work and hire directly.</p>}
-      <Input name="business" label={entity === "Company" ? "Business / showroom name" : "Business / showroom name (optional)"} required={entity === "Company"} />
-      <Input name="industry" label="Industry" />
+      {entity && entity !== "Individual" && <>
+        <Input name="business" label="Business or organization name" />
+        <Choice name="team_size" label="Team size" options={employerTeamSizes} />
+      </>}
+      <Choice name="industry" label="Industry / sector" options={employerIndustries} onChange={setSector} />
+      {sector === "Other" && <Input name="custom_industry" label="Enter industry or sector" />}
+      <IndiaLocationSelect initial={location} stateName="employer_state" districtName="employer_district" />
     </>
     case "freelancer": return <>
       <Choice name="category" label="Primary category" options={categories} initial={knownCategory} onChange={setFreelanceCategory} />
@@ -103,7 +109,7 @@ export function RoleFields({ role, location, details }: { role: Role; location?:
   }
 }
 
-export function RoleCards({ next }: { next?: string }) {
+export function RoleCards({ next, allowed }: { next?: string; allowed?: DirectRole[] }) {
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState("")
   async function startRole(role: Role) {
@@ -133,7 +139,7 @@ export function RoleCards({ next }: { next?: string }) {
   ] as const
   return <>
     <div className="grid grid-cols-2 gap-2.5">
-      {entries.map(([role, title, detail, Icon, color]) => <button type="button" className={card} key={role} disabled={starting} onClick={() => void startRole(role)}>
+      {entries.filter(([role]) => !allowed || allowed.includes(role)).map(([role, title, detail, Icon, color]) => <button type="button" className={card} key={role} disabled={starting} onClick={() => void startRole(role)}>
         <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span><b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></button>)}
     </div>
     {starting && <p role="status" className="mt-3 text-sm text-slate-600">Opening dashboard?</p>}

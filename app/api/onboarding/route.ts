@@ -1,7 +1,7 @@
 import { getViewer } from "@/lib/auth/server"
 import { checkUsernameClaim } from "@/lib/identity/username-server"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
-import { categories, dashboard, isDirectRole, isRole, smartQualifications, smartExperience, workModes } from "@/lib/onboarding/roles"
+import { categories, dashboard, employerIndustries, employerTeamSizes, employerTypes, isDirectRole, isRole, rolesForTrack, smartQualifications, smartExperience, workModes } from "@/lib/onboarding/roles"
 import { randomBytes } from "node:crypto"
 import { indiaLocation } from "@/lib/marketplace/india-location"
 import { opportunityReturn, withOpportunity } from "@/lib/onboarding/opportunity-return"
@@ -12,7 +12,7 @@ export async function GET() {
   const user = await getViewer()
   if (!user) return json({}, 401)
   const profile = await readSetup(user.id)
-  return json({ active: profile?.active_role, roles: profile?.unlocked_roles ?? [], city: profile?.city ?? "", home_state: profile?.home_state, home_district: profile?.home_district })
+  return json({ active: profile?.active_role, roles: profile?.unlocked_roles ?? [], track: profile?.account_track, allowed: rolesForTrack(profile?.account_track), city: profile?.city ?? "", home_state: profile?.home_state, home_district: profile?.home_district })
 }
 
 export async function POST(request: Request) {
@@ -78,6 +78,7 @@ export async function POST(request: Request) {
   if (!isRole(role) || !["start", "setup", "switch"].includes(operation)) return json({ error: "Choose a valid role." }, 400)
   if (!profile.mobile_number || !profile.home_state || !profile.home_district) return json({ error: "Complete your contact profile first." }, 409)
   if (!isDirectRole(role)) return json({ error: "This role is archived." }, 403)
+  if (!rolesForTrack(profile.account_track).includes(role)) return json({ error: "This role belongs to a different account track." }, 403)
   if (profile.city == null) {
     const { error } = await db.from("profiles").update({ city: profile.home_district })
       .eq("id", user.id).eq("is_banned", false).is("city", null)
@@ -93,6 +94,7 @@ export async function POST(request: Request) {
   const opportunity = next && ((role === "job_seeker" || role === "intern") && next.startsWith("/jobs/") ||
     role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : ""
   if (operation === "start") {
+    if (role === "employer" && !unlocked) return json({ next: withOpportunity("/onboarding/setup/employer", opportunity) })
     if (!await complete(unlocked ? null : { setup_pending: true })) return json({ error: "Could not open this dashboard. Please try again." }, 409)
     return json({ next: unlocked && !pending && opportunity ? opportunity : withOpportunity(roleDashboard, opportunity) })
   }
@@ -116,9 +118,13 @@ export async function POST(request: Request) {
     (role === "intern" && !validText(college)))) return invalid()
   const smartCard = { qualification, experience, skills, amount, ...(role === "intern" ? { college } : {}) }
   if (role === "employer") {
-    const entity = value("entity"), business = value("business"), industry = value("industry")
-    if (!["Company", "Individual"].includes(entity) || business.length > 100 || (entity === "Company" && !business) || !validText(industry)) return invalid()
-    metadata = { entity, business, industry }
+    const entity = value("entity"), business = value("business"), sector = value("industry")
+    const industry = sector === "Other" ? value("custom_industry") : sector
+    const teamSize = value("team_size")
+    const location = indiaLocation(value("employer_state"), value("employer_district"))
+    if (!employerTypes.includes(entity) || !employerIndustries.includes(sector) || !validText(industry) || !location ||
+      (entity !== "Individual" && (!validText(business) || !employerTeamSizes.includes(teamSize)))) return invalid()
+    metadata = { entity, business, industry, team_size: teamSize, ...location }
   } else if (role === "freelancer") {
     const selectedCategory = value("category"), mode = value("mode")
     const category = selectedCategory === "Other" ? value("custom_category") : selectedCategory

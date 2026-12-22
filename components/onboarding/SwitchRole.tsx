@@ -7,7 +7,7 @@ const directRoles = Object.keys(roles).filter(isDirectRole)
 
 export default function SwitchRole({ userId }: { userId: string }) {
   const [opened, setOpened] = useState(false)
-  const [state, setState] = useState<{ active?: Role; roles?: Role[] }>({})
+  const [state, setState] = useState<{ active?: Role; roles?: Role[]; allowed?: Role[]; track?: string }>({})
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -20,10 +20,11 @@ export default function SwitchRole({ userId }: { userId: string }) {
       .then(setState).catch(() => { if (!controller.signal.aborted) setError("Your roles could not be loaded. Reload and try again.") })
     return () => controller.abort()
   }, [userId])
-  return <div className="relative shrink-0">
+  if (state.track === "employer") return null
+  return <div data-personal-role-switch className="relative shrink-0">
     <button type="button" aria-expanded={opened} onClick={() => setOpened(!opened)} className="min-h-11 whitespace-nowrap rounded-lg px-2 text-xs font-bold text-brand-indigo">Switch Role <span aria-hidden="true">▾</span></button>
     {opened && <div className="fixed inset-x-3 top-14 z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:w-52 rounded-xl border border-brand-borderLight bg-white p-2 shadow-elevated">
-      {directRoles.map(role => <button key={role} type="button" disabled={busy || !state.roles || state.active === role} aria-current={state.active === role ? "true" : undefined}
+      {directRoles.filter(role => !state.allowed || state.allowed.includes(role)).map(role => <button key={role} type="button" disabled={busy || !state.roles || state.active === role} aria-current={state.active === role ? "true" : undefined}
         className="block min-h-11 w-full rounded-lg px-3 text-left text-sm text-brand-midnight hover:bg-brand-ivory"
         onClick={async () => {
           setBusy(true)

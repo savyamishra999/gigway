@@ -14,7 +14,7 @@ export const onboardingDb = cache(() => createClient(
 
 export const readSetup = cache(async (id: string) => {
   const { data, error } = await onboardingDb().from("profiles")
-    .select("full_name,username,avatar_url,tagline,bio,skills,mobile_number,city,home_state,home_district,contact_email,role_metadata,active_role,unlocked_roles,onboarding_completed,is_banned")
+    .select("full_name,username,avatar_url,tagline,bio,skills,mobile_number,city,home_state,home_district,contact_email,role_metadata,active_role,unlocked_roles,onboarding_completed,is_banned,account_track")
     .eq("id", id).maybeSingle()
   if (error) throw new Error("Profile setup could not be loaded. Please try again.")
   return data
