@@ -99,13 +99,10 @@ export async function POST(request: Request) {
   const roleDashboard = dashboard(role)
   const opportunity = next && ((role === "job_seeker" || role === "intern") && next.startsWith("/jobs/") ||
     role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : ""
-  if (operation === "start") {
-    if (role === "employer" && !unlocked) return json({ next: withOpportunity("/onboarding/setup/employer", opportunity) })
-    if (!await complete(unlocked ? null : { setup_pending: true })) return json({ error: "Could not open this dashboard. Please try again." }, 409)
-    return json({ next: unlocked && !pending && opportunity ? opportunity : withOpportunity(roleDashboard, opportunity) })
-  }
-  if (operation === "switch") {
-    if (!profile.unlocked_roles.includes(role) || !await complete(null)) return json({ error: "This role is unavailable." }, 409)
+  if (operation === "start" || operation === "switch") {
+    if (!unlocked && operation === "switch") return json({ error: "This role is unavailable." }, 409)
+    if (!unlocked || pending) return json({ next: withOpportunity("/onboarding/setup/" + role, opportunity) })
+    if (!await complete(null)) return json({ error: "This role is unavailable." }, 409)
     return json({ next: opportunity || roleDashboard })
   }
   const smartRole = role === "freelancer" || role === "job_seeker" || role === "intern"
