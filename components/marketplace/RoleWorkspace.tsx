@@ -4,6 +4,7 @@ import { IconTile, StatusBadge, rupees, surface } from "./WorkspaceUI"
 import { CopyShareLink } from "./ReferralShare"
 import { applicationProfile, onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
+import { managedJobFilter } from "@/lib/jobs/server"
 import type { Role } from "@/lib/onboarding/roles"
 import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
 import { internshipTerms, type ListingType } from "@/lib/marketplace/internships"
@@ -32,12 +33,14 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
         <Link className="mt-2 inline-block text-brand-indigo underline" href={"/gigs/" + gig.id + "/edit"}>Edit service</Link>
         {gig.status === "active" && <PurchaseButton product="boost" target={gig.id} enabled={["test","live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
       </article>)}
-      <Link className="block font-bold text-brand-indigo underline" href="/tools/verification">Verified Professional · ₹299 for 365 days after approval</Link>
+      <Link className="block font-bold text-brand-indigo underline" href="/verify">Get a Blue Tick</Link>
     </section>
   }
   if (role === "employer" || role === "consultant") {
+    const ownership = role === "employer" ? await managedJobFilter(owner.id) : "client_id.eq." + owner.id + ",poster_id.eq." + owner.id
+    if (!ownership) return <p role="alert">Listing permissions could not be loaded.</p>
     const { data: jobs, error } = await db.from("jobs").select("id,title,status,hiring_commission,listing_type,stipend_type,stipend_amount,duration_months")
-      .or("client_id.eq." + owner.id + ",poster_id.eq." + owner.id).order("created_at", { ascending: false }).limit(30)
+      .or(ownership).order("created_at", { ascending: false }).limit(30)
     const ids = (jobs ?? []).map(job => job.id)
     const applications = ids.length ? await db.from("job_applications").select("id,job_id,status,joined_at,audio_intro_url,referred_by_partner_id,consultant_id,profiles:applicant_id(full_name),marketplace_application_files(resume_path),marketplace_smart_applications(card),marketplace_hiring_orders(status,mode,amount_paise)")
       .in("job_id", ids).order("created_at", { ascending: false }).limit(100) : { data: [], error: null }

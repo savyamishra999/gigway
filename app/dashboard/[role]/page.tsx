@@ -3,7 +3,7 @@ import DirectTalent from "@/components/marketplace/DirectTalent"
 import SmartVoiceEditor from "@/components/marketplace/SmartVoiceEditor"
 import PurchaseButton from "@/components/marketplace/PurchaseButton"
 import Link from "next/link"
-import { ClipboardList, Link2, Plus, Search, Sparkles, Users } from "lucide-react"
+import { Link2, Plus, Users } from "lucide-react"
 import { QuickAction, rupees, surface } from "@/components/marketplace/WorkspaceUI"
 import { notFound, redirect } from "next/navigation"
 import PostWork from "@/components/onboarding/PostWork"
@@ -17,10 +17,13 @@ import RecruiterWorkspace from "@/components/marketplace/RecruiterWorkspace"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { listingFilter } from "@/lib/marketplace/filter-server"
 import { listingQueryParams, type LocationParams } from "@/lib/marketplace/filter"
-import FreelancerSharePreference from "@/components/marketplace/FreelancerSharePreference"
 import FreelancerCatalog from "@/components/marketplace/FreelancerCatalog"
 import CandidateCatalog, { type CandidateFilters } from "@/components/marketplace/CandidateCatalog"
 import PitchInvites from "@/components/marketplace/PitchInvites"
+import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
+import WorkspaceNavigation from "@/components/layout/WorkspaceNavigation"
+import { Suspense } from "react"
+import { managedJobFilter } from "@/lib/jobs/server"
 
 async function releasedEarnings(db: ReturnType<typeof onboardingDb>, owner: string) {
   let total = 0
@@ -46,9 +49,24 @@ async function activeDeals(db: ReturnType<typeof onboardingDb>, role: keyof type
     return result.error ? null : result.count
   }
   if (role === "employer") {
-    const result = await db.from("job_applications").select("id,jobs!inner(id)", { count: "exact", head: true })
-      .or("client_id.eq." + owner + ",poster_id.eq." + owner, { referencedTable: "jobs" }).in("status", active)
-    return result.error ? null : result.count
+    const ownership = await managedJobFilter(owner)
+    if (!ownership) return null
+    const pageSize = 100
+    let after: string | undefined
+    let count = 0
+    while (true) {
+      let jobs = db.from("jobs").select("id").or(ownership).order("id").limit(pageSize)
+      if (after) jobs = jobs.gt("id", after)
+      const listings = await jobs
+      if (listings.error) return null
+      if (!listings.data.length) return count
+      const applications = await db.from("job_applications").select("id", { count: "exact", head: true })
+        .in("job_id", listings.data.map(listing => listing.id)).in("status", active)
+      if (applications.error || applications.count === null) return null
+      count += applications.count
+      if (listings.data.length < pageSize) return count
+      after = listings.data.at(-1)?.id
+    }
   }
   const orders = db.from("orders").select("id", { count: "exact", head: true })
     .eq(role === "freelancer" ? "freelancer_id" : "partner_id", owner)
@@ -86,6 +104,9 @@ export default async function RoleDashboard({ params, searchParams }: {
     return dashboard(role) + "?" + params + "#work"
   }
   const candidateRole = role === "job_seeker" || role === "intern"
+  const showLocation = role === "employer" && panel === "talent" ||
+    role === "freelancer" && panel === "leads" ||
+    candidateRole && (panel === "work" || panel === "internships")
   const db = onboardingDb()
   const [balance, earnings, deals] = await Promise.all([
     db.rpc("marketplace_wallet_balance", { p_owner: user.id }),
@@ -98,14 +119,12 @@ export default async function RoleDashboard({ params, searchParams }: {
   const quick = {
     employer: [
       ["Post work", "Jobs, internships and projects", dashboard(role) + "?post=1", Plus],
-      ["Find talent", "Discover professionals", "/freelancers", Search],
     ],
     freelancer: [
       ["Offer a service", "Publish a freelance listing", "/gigs/new", Plus],
-      ["Find projects", "Explore client projects", "/projects", Search],
     ],
-    job_seeker: [["Smart Card", "Add your qualifications and skills", "/onboarding/setup/job_seeker", ClipboardList]],
-    intern: [["Student Smart Card", "Add your college and skills", "/onboarding/setup/intern", ClipboardList]],
+    job_seeker: [],
+    intern: [],
     gig_partner: [
       ["My Links", "Track the offers you shared", tabUrl("links"), Link2],
     ],
@@ -122,7 +141,7 @@ export default async function RoleDashboard({ params, searchParams }: {
     { label: "Role setup", complete: profile.onboarding_completed === true && !roleSetupPending },
     { label: "Profile photo", complete: Boolean(profile.avatar_url) },
     { label: "Headline and bio", complete: Boolean(profile.tagline?.trim() && profile.bio?.trim()) },
-    ...(role === "employer" ? [] : [{ label: "Public skills", complete: Boolean(profile.skills?.length) }]),
+    ...(role === "employer" ? [] : [{ label: "Smart Card skills", complete: Boolean(profile.role_metadata?.[role]?.smart_card?.skills?.length) }]),
   ]
   const profilePercent = Math.round(100 * profileSteps.filter(step => step.complete).length / profileSteps.length)
   const nextProfileStep = profileSteps.find(step => !step.complete)
@@ -130,7 +149,7 @@ export default async function RoleDashboard({ params, searchParams }: {
   return <section className="min-h-screen bg-slate-50 px-3 pb-24 pt-4 text-slate-900 sm:px-6 lg:pb-12">
     <div className="mx-auto max-w-5xl space-y-4">
       <h1 className="text-xl font-bold">{roles[role].title} Dashboard</h1>
-      <section aria-label="Profile completion" className={surface}>
+      {nextProfileStep && <section aria-label="Profile completion" className={surface}>
         <div className="flex flex-wrap items-center gap-3">
           <div role="img" aria-label={`Profile ${profilePercent}% complete`} className="grid size-14 shrink-0 place-items-center rounded-full"
             style={{ background: `conic-gradient(#4f46e5 ${profilePercent}%, #e2e8f0 0)` }}>
@@ -139,12 +158,12 @@ export default async function RoleDashboard({ params, searchParams }: {
             </span>
           </div>
           <h2 className="grow font-bold text-slate-900">Profile {profilePercent}% complete</h2>
-          <Link href={roleSetupPending ? withOpportunity("/onboarding/setup/" + role, query.next) : "/profile/edit"} className="text-sm font-bold text-indigo-700">
-            {roleSetupPending ? "Finish role setup" : nextProfileStep ? "Complete profile" : "Edit profile"}
+          <Link href={roleSetupPending || nextProfileStep.label === "Smart Card skills" ? withOpportunity("/onboarding/setup/" + role, query.next) : "/profile/edit"} className="text-sm font-bold text-indigo-700">
+            {roleSetupPending ? "Finish role setup" : "Complete profile"}
           </Link>
         </div>
         {nextProfileStep && <p className="mt-2 text-sm text-slate-600">Next to complete · {nextProfileStep.label}</p>}
-      </section>
+      </section>}
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} showTrigger={false} />}
       <section aria-label="Workspace summary" className="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
         <dl className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
@@ -158,10 +177,13 @@ export default async function RoleDashboard({ params, searchParams }: {
           </div>)}
         </dl>
       </section>
-      <section aria-label="Quick actions" className="grid grid-cols-2 gap-2.5">
+      {quick.length > 0 && <section aria-label="Quick actions" className="grid gap-2.5 sm:grid-cols-2">
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
-      </section>
-      <div id="work" className="scroll-mt-52 sm:scroll-mt-40" />
+      </section>}
+      <div id="work" className="min-w-0 space-y-3 scroll-mt-20">
+        <Suspense fallback={null}><WorkspaceNavigation role={role} /></Suspense>
+        {showLocation && <Suspense fallback={null}><MarketplaceModeSwitch /></Suspense>}
+      </div>
 
       {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
         <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :
@@ -183,9 +205,13 @@ export default async function RoleDashboard({ params, searchParams }: {
       {["freelancer", "intern", "job_seeker"].includes(role) && <PurchaseButton product="talent_boost" enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
       {panel === "interviews" && <PitchInvites id={user.id} employer={role === "employer"} />}
       {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}
-      {role === "freelancer" && panel === "work" && <FreelancerSharePreference owner={user.id} />}
-      {panel === "profile" && candidateRole && <Link className="font-bold text-indigo-700 underline" href={"/onboarding/setup/" + role}>Edit Smart Card</Link>}
-      {(panel === "profile" && candidateRole || role === "freelancer" && panel === "work") && <SmartVoiceSection owner={user.id} />}
+      {panel === "profile" && (candidateRole || role === "freelancer") && <section className={surface}>
+        <div className="flex flex-wrap gap-4 font-semibold text-indigo-700">
+          <Link className="underline" href={"/onboarding/setup/" + role}>Edit Smart Card</Link>
+          {role === "freelancer" && <Link className="underline" href="/profile/edit">Edit public portfolio</Link>}
+        </div>
+      </section>}
+      {panel === "profile" && (candidateRole || role === "freelancer") && <SmartVoiceSection owner={user.id} />}
       {panel === "recruiting" && <RecruiterWorkspace id={user.id} consultant />}
       {panel === "wallet" && <section className={`${surface} space-y-3`}>
         <h2 className="font-bold">Wallet activity</h2>

@@ -27,8 +27,13 @@ for (const [route, scope] of [['/work', 'site'], ['/network', 'site'], ['/dashbo
   assert.equal(walk(tree, n => n.type === 'role-switcher').length, 1);
   assert.equal(walk(tree, n => n.props?.href === '/dashboard/wallet').length, 1);
   const menu = walk(tree, n => n.props?.id === 'account-menu')[0];
+  assert.match(nav.props.className, /hidden.*md:flex/);
+  assert.equal(walk(menu, n => n.type === 'role-switcher').length, 1);
+  assert.equal(walk(tree, n => n.type === 'mode-filter').length, 0);
+  const mobile = walk(tree, n => n.props?.['aria-label'] === 'Mobile navigation')[0];
+  assert.deepEqual(walk(mobile, n => n.props?.href).map(n => n.props.href), ['/dashboard/job-seeker', '/work', '/orders', '/profile']);
   assert.deepEqual(walk(menu, n => n.props?.href).map(n => n.props.href), [
-    '/profile', '/workplaces', '/profile/gigcard', '/tools/verification', '/saved', '/settings',
+    '/dashboard/wallet', '/profile', '/workplaces', '/profile/gigcard', '/tools/verification', '/saved', '/settings',
   ]);
   assert.equal(walk(menu, n => n.type === 'button' && n.props.children === 'Log out').length, 1);
 }

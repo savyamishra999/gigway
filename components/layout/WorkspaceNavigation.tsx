@@ -9,7 +9,7 @@ export default function WorkspaceNavigation({ role }: { role: Role }) {
   const pathname = usePathname()
   const search = useSearchParams()
   const href = dashboard(role)
-  const sections = workspaceTabs[role].filter(([key]) => key !== "wallet" && key !== "links")
+  const sections = workspaceTabs[role].filter(([key]) => !["wallet", "links", "orders"].includes(key))
   const requested = search.get("tab")
   const requestedSection = requested === "candidates" && role === "gig_partner" ? "job-cvs" :
     requested || (role === "job_seeker" && search.get("type") === "internship" ? "internships" : sections[0][0])
@@ -22,7 +22,5 @@ export default function WorkspaceNavigation({ role }: { role: Role }) {
     }
     return { href: href + "?" + params + "#work", text, active: pathname === href && selected === key }
   })
-  return <div className="mx-auto max-w-7xl px-3 pb-1 sm:px-4">
-    <SegmentedLinks label="Dashboard sections" items={items} />
-  </div>
+  return <SegmentedLinks label="Dashboard sections" items={items} />
 }

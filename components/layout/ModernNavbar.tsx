@@ -6,7 +6,6 @@ import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { MediaImage } from "@/components/ui/media-image"
 import { BriefcaseBusiness, Home, Package, UserRound } from "lucide-react"
-import MarketplaceModeSwitch from "@/components/marketplace/MarketplaceMode"
 import SwitchRole from "@/components/onboarding/SwitchRole"
 import { useAuthUi } from "@/components/layout/AuthUiProvider"
 import { isIsolatedAuthScreen } from "@/lib/auth/isolated-screen"
@@ -21,9 +20,9 @@ const careerTools = [
 const menuLink = "block min-h-10 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
 const formatBalance = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" })
 
-export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation }: {
+export default function ModernNavbar({ scope, workspaceHref }: {
   scope?: "site" | "landing" | "auth" | "workspace" | "tools"
-  workspaceHref?: string; workspaceNavigation?: React.ReactNode
+  workspaceHref?: string
 }) {
   const pathname = usePathname()
   const { user, profile } = useAuthUi()
@@ -33,6 +32,7 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
   const userId = user?.id
   const balance = wallet?.owner === userId ? wallet : null
   const workspace = /^\/(dashboard|tools)(\/|$)/.test(pathname)
+  const companyWorkspace = /^\/(organizations|workplaces)(\/|$)/.test(pathname)
   const isolated = isIsolatedAuthScreen(pathname)
   const hidden = /^\/(admin|onboarding)(\/|$)/.test(pathname) ||
     (scope === "site" && (workspace || pathname === "/" || isolated))
@@ -87,7 +87,7 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
       <Link href={user ? dashboardHref : "/"} aria-label="GigWay" className="my-2 shrink-0" prefetch={false}>
         <Image src="/logo.png" alt="GigWay" width={108} height={36} className="h-auto w-[70px] sm:w-28" />
       </Link>
-      <nav aria-label={user ? "Main navigation" : "Public navigation"} className="order-last flex min-w-0 basis-full items-center gap-1 sm:order-none sm:basis-auto">
+      <nav aria-label={user ? "Main navigation" : "Public navigation"} className={user ? "hidden min-w-0 items-center gap-1 md:flex" : "flex min-w-0 items-center gap-1"}>
         {links.map(({ href, label }) => {
           const active = label === "Dashboard" ? /^\/dashboard(\/|$)/.test(pathname) : pathname === href || pathname.startsWith(href + "/")
           return <Link prefetch={false} key={label} href={href} onClick={close} aria-current={active ? "page" : undefined}
@@ -96,18 +96,15 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
       </nav>
       <div className="relative ml-auto flex min-h-14 min-w-0 items-center gap-1 sm:gap-2">
         {user ? <>
-          <SwitchRole key={user.id} userId={user.id} />
-          <Link href="/dashboard/wallet" onClick={close} className="min-w-0 rounded-full bg-emerald-50 px-2 py-1 text-center text-xs font-bold text-emerald-800">
-            <span className="block text-[10px]">Available</span>
-            <span className="block truncate">{balance ? formatBalance.format(balance.available / 100) : "—"}</span>
-          </Link>
           <button type="button" onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} aria-controls="account-menu"
             className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-indigo-700 text-sm font-bold text-white">
             {profile?.avatar_url ? <MediaImage src={profile.avatar_url} alt="" width={40} height={40} sizes="40px" className="size-full object-cover" />
               : profile?.full_name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || "G"}
           </button>
           {open && <div id="account-menu" className="absolute right-0 top-full z-50 max-h-[75dvh] w-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
-            <Link href="/profile" onClick={close} className={menuLink}>My Smart Card</Link>
+            {!companyWorkspace && <SwitchRole key={user.id} userId={user.id} />}
+            <Link href="/dashboard/wallet" onClick={close} className={menuLink}>Wallet {balance && <span className="text-emerald-800">· {formatBalance.format(balance.available / 100)}</span>}</Link>
+            <Link href="/profile" onClick={close} className={menuLink}>My Profile</Link>
             <Link href="/workplaces" onClick={close} className={menuLink}>My Company Page</Link>
             <details>
               <summary className={menuLink + " cursor-pointer"}>GigCard &amp; Career Tools</summary>
@@ -125,9 +122,6 @@ export default function ModernNavbar({ scope, workspaceHref, workspaceNavigation
         </>}
       </div>
     </div>
-    {user && /^\/dashboard\/(employer|freelancer|job-seeker|intern)(\/|$)/.test(pathname) &&
-      <div className="mx-auto max-w-7xl px-3 pb-1 sm:px-4"><MarketplaceModeSwitch /></div>}
-    {workspaceNavigation}
   </header>
   {user && <nav aria-label="Mobile navigation" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] text-slate-800 md:hidden">
     {[
