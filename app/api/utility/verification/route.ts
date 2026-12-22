@@ -5,24 +5,28 @@ import { uuid } from "@/lib/utility/server"
 export async function GET(){
  try{
   const db=utilityDb(),owner=await utilityOwner(db)
-  const{data,error}=await db.from("utility_verifications").select("status,reason,badge_kind,reviewed_at").eq("owner_id",owner.id).maybeSingle()
+  const{data,error}=await db.from("utility_verifications").select("status,reason,badge_kind,reviewed_at,verification_request_key,organization_id").eq("owner_id",owner.id).maybeSingle()
   if(error)throw new UtilityError("Verification requests are unavailable.",503)
   const profile = await readSetup(owner.id)
   const company = profile?.active_role === "employer" && ["Company", "Organization / Team"].includes(profile.role_metadata?.employer?.entity)
-  const kind = data && data.status !== "rejected" ? data.badge_kind : company ? "company" : "talent"
+  const kind = data && (data.status !== "rejected" || data.verification_request_key) ? data.badge_kind : company ? "company" : "talent"
   const orders = () => {
     const query = db.from("utility_orders").select("amount_paise,expires_at").eq("owner_id",owner.id).eq("mode",accessMode()).eq("product","professional_verified")
+    if (data?.verification_request_key) return query.eq("verification_request_key", data.verification_request_key)
     return data?.badge_kind === "legacy" ? query.is("verification_reviewed_at", null) : query.eq("verification_reviewed_at", data?.reviewed_at ?? "")
   }
-  const [order, access] = data?.status === "approved" ? await Promise.all([
+  const [order, paid, access] = data && (data.status === "approved" || data.verification_request_key) ? await Promise.all([
     orders().in("status",["creating","created"]).order("created_at",{ascending:false}).limit(1).maybeSingle(),
-    orders().eq("status","paid").gt("expires_at",new Date().toISOString()).limit(1).maybeSingle(),
-  ]) : [null,null]
-  if(order?.error || access?.error)throw new UtilityError("Checkout price is unavailable.",503)
+    data.verification_request_key ? orders().eq("status","paid").is("expires_at",null).limit(1).maybeSingle() : null,
+    data.status === "approved" ? orders().eq("status","paid").gt("expires_at",new Date().toISOString()).limit(1).maybeSingle() : null,
+  ]) : [null,null,null]
+  if(order?.error || paid?.error || access?.error)throw new UtilityError("Checkout price is unavailable.",503)
   const companies = kind === "company" ? await db.from("organization_members").select("organization_id,organizations(name)")
     .eq("profile_id",owner.id).eq("status","active").in("member_role",["owner","admin"]) : null
   if (companies?.error) throw new UtilityError("Company pages could not be loaded.",503)
-  return utilityJson({request:data,kind,companies:companies?.data ?? [],amount:order?.data?.amount_paise ?? (kind === "company" ? 49900 : kind === "legacy" ? 29900 : 19900),access:access?.data ?? null})
+  return utilityJson({request:data ? { status:data.status,reason:data.reason,organization_id:data.organization_id } : null,kind,
+    companies:companies?.data ?? [],prepaid:!!data?.verification_request_key,paid:!!paid?.data,
+    amount:paid?.data?.amount_paise ?? order?.data?.amount_paise ?? (kind === "company" ? 49900 : kind === "legacy" ? 29900 : 19900),access:access?.data ?? null})
  }catch(e){return utilityError(e)}
 }
 export async function POST(req:Request){
@@ -32,8 +36,14 @@ export async function POST(req:Request){
   const db=utilityDb(),owner=await utilityOwner(db),form=await req.formData()
   const profile = await readSetup(owner.id)
   if (!profile?.active_role || !profile.unlocked_roles.includes(profile.active_role)) throw new UtilityError("Complete your role setup first.",403)
-  const kind = profile.active_role === "employer" && ["Company","Organization / Team"].includes(profile.role_metadata?.employer?.entity) ? "company" : "talent"
-  const organization = form.get("organization")
+  const current=await db.from("utility_verifications").select("status,proof_path,badge_kind,verification_request_key,organization_id").eq("owner_id",owner.id).maybeSingle()
+  if(current.error)throw new UtilityError("Verification requests are unavailable.",503)
+  if(current.data&&current.data.status!=="rejected")throw new UtilityError("Your request has already been submitted.",409)
+  if (current.data?.proof_path) throw new UtilityError("Your previous document is being removed. Try again later.",409)
+  const retryKey = current.data?.verification_request_key
+  const kind = retryKey ? current.data!.badge_kind
+    : profile.active_role === "employer" && ["Company","Organization / Team"].includes(profile.role_metadata?.employer?.entity) ? "company" : "talent"
+  const organization = retryKey ? current.data!.organization_id : form.get("organization")
   if (kind === "company") {
     if (!uuid(organization)) throw new UtilityError("Choose one of your company pages.")
     const membership = await db.from("organization_members").select("organization_id").eq("profile_id",owner.id)
@@ -47,15 +57,12 @@ export async function POST(req:Request){
   const marker = Buffer.from(await proof.slice(0,8).arrayBuffer()).toString("hex")
   const mime = marker.startsWith("255044462d") ? "application/pdf" : marker.startsWith("ffd8ff") ? "image/jpeg" : marker === "89504e470d0a1a0a" ? "image/png" : null
   if (!mime || proof.type !== mime) throw new UtilityError("The document format could not be verified.")
-  const current=await db.from("utility_verifications").select("status,proof_path").eq("owner_id",owner.id).maybeSingle()
-  if(current.error)throw new UtilityError("Verification requests are unavailable.",503)
-  if(current.data&&current.data.status!=="rejected")throw new UtilityError("Your request has already been submitted.",409)
-  if (current.data?.proof_path) throw new UtilityError("Your previous document is being removed. Try again later.",409)
   const path = owner.id + "/" + crypto.randomUUID()
   const storage = db.storage.from(badgeProofBucket)
   const upload = await storage.upload(path, proof, { contentType: mime })
   if (upload.error) throw new UtilityError("Could not upload your proof.",503)
-  const fields = { evidence: type, badge_kind: kind, organization_id: kind === "company" ? organization : null, proof_path: path, document_deleted_at:null, status:"pending", reason:null, reviewed_by:null, reviewed_at:null, updated_at:new Date().toISOString() }
+  const fields = { evidence: type, badge_kind: kind, organization_id: kind === "company" ? organization : null, proof_path: path,
+    verification_request_key:retryKey ?? crypto.randomUUID(), document_deleted_at:null, status:"pending", reason:null, reviewed_by:null, reviewed_at:null, updated_at:new Date().toISOString() }
   const {error,data}=current.data
    ? await db.from("utility_verifications").update(fields).eq("owner_id",owner.id).eq("status","rejected").is("proof_path",null).select("owner_id").maybeSingle()
    : await db.from("utility_verifications").insert({owner_id:owner.id,...fields}).select("owner_id").maybeSingle()

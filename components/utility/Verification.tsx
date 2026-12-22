@@ -5,10 +5,12 @@ import Link from "next/link"
 import UtilityCheckout from "./UtilityCheckout"
 
 type VerificationState = {
-  request: { status: string; reason?: string } | null
+  request: { status: string; reason?: string; organization_id?: string | null } | null
   access: { expires_at: string } | null
   kind: "company" | "talent" | "legacy"
   amount: number
+  prepaid: boolean
+  paid: boolean
   companies: { organization_id: string; organizations?: { name: string } | { name: string }[] }[]
 }
 
@@ -36,7 +38,13 @@ export default function Verification({ mode }: { mode: string }) {
         <p className="text-sm">Pay to activate your badge for 365 days.</p>
         <UtilityCheckout product="professional_verified" amount={state.amount} mode={mode} onPaid={load} />
       </div>
-      : state.request?.status === "pending" ? <p>Your proof is under review. Payment opens after approval.</p>
+      : state.request?.status === "pending" ? state.prepaid && !state.paid
+        ? <div className="space-y-3 rounded-xl border bg-white p-4">
+          <h2 className="font-bold">Proof submitted</h2>
+          <p className="text-sm">Pay ₹{state.amount / 100} to send your proof for admin review. Your 365-day badge starts after approval.</p>
+          <UtilityCheckout product="professional_verified" amount={state.amount} mode={mode} onPaid={load} />
+        </div>
+        : <p>Your proof is under review.</p>
       : company && !state.companies.length ? <Link className="font-semibold text-indigo-700 underline" href="/organizations/new">Create your Company Page first</Link>
       : <form className="space-y-4 rounded-xl border bg-white p-4" onSubmit={async event => {
         event.preventDefault()
@@ -53,9 +61,9 @@ export default function Verification({ mode }: { mode: string }) {
           setError(error instanceof Error ? error.message : "Could not submit proof.")
         } finally { setBusy(false) }
       }}>
-        <p className="text-sm">₹{state.amount / 100} for 365 days, payable after approval.</p>
+        <p className="text-sm">{state.paid ? "Upload a replacement proof. Your confirmed payment will be reused." : `₹${state.amount / 100} for 365 days. Pay after submitting proof.`}</p>
         {state.request?.reason && <p className="text-sm text-amber-900">{state.request.reason}</p>}
-        {company && <label className="block">Company Page
+        {company && !state.request?.organization_id && <label className="block">Company Page
           <select name="organization" required className="mt-1 block w-full rounded-lg border bg-white p-2">
             {state.companies.map(({ organization_id, organizations }) => <option key={organization_id} value={organization_id}>
               {(Array.isArray(organizations) ? organizations[0]?.name : organizations?.name) ?? "Company Page"}
@@ -71,7 +79,7 @@ export default function Verification({ mode }: { mode: string }) {
           <input type="file" name="proof" required accept="application/pdf,image/jpeg,image/png" className="mt-1 block w-full" />
         </label>
         <p className="text-sm text-slate-600">Your document is private and used only for verification.{!company && " Cover ID numbers and unrelated details before uploading."}</p>
-        <button className="min-h-11 rounded-lg bg-indigo-700 px-4 font-semibold text-white" disabled={busy}>{busy ? "Submitting…" : "Submit proof"}</button>
+        <button className="min-h-11 rounded-lg bg-indigo-700 px-4 font-semibold text-white" disabled={busy}>{busy ? "Submitting…" : state.request?.status === "rejected" ? "Resubmit proof" : "Submit proof"}</button>
       </form>}
   </section>
 }
