@@ -21,6 +21,17 @@ export async function middleware(req: NextRequest) {
     return response
   }
 
+  // OAuth may return to the configured Site URL instead of the callback URL.
+  // The callback still requires the original PKCE verifier before it can sign in.
+  if (pathname === "/" && req.nextUrl.searchParams.get("code")) {
+    const callback = new URL("/auth/callback", req.url)
+    for (const key of ["code", "next", "intent", "mode"]) {
+      const value = req.nextUrl.searchParams.get(key)
+      if (value) callback.searchParams.set(key, value)
+    }
+    return redirectWithCookies(callback)
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 

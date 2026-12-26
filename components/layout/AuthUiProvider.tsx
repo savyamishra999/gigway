@@ -13,6 +13,11 @@ export default function AuthUiProvider({ children }: { children: React.ReactNode
   const [state, setState] = useState<AuthUiState>({ user: null, profile: null })
   const observer = useRef<ReturnType<typeof observeAuthUi> | null>(null)
   useEffect(() => {
+    if (state.user && window.location.pathname === "/") {
+      window.location.replace("/auth/post-login")
+    }
+  }, [state.user])
+  useEffect(() => {
     const dispose = observeAuthUi(createClient(), setState, signedIn => {
       // Discard the old account's RSC/router cache as well as its navbar identity.
       // Login owns its explicit OTP/OAuth next destination and cancel behavior.
