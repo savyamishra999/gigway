@@ -18,10 +18,9 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "Invalid request origin." }, 403)
-  const user = await getViewer()
-  if (!user) return json({ error: "Please sign in again." }, 401)
   if (Number(request.headers.get("content-length")) > 4_000_000) return json({ error: "Uploads must total less than 4 MB." }, 413)
-  const form = await request.formData().catch(() => null)
+  const [user, form] = await Promise.all([getViewer(), request.formData().catch(() => null)])
+  if (!user) return json({ error: "Please sign in again." }, 401)
   if (!form) return json({ error: "Invalid form." }, 400)
   const value = (key: string) => {
     const field = form.get(key)

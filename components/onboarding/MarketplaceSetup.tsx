@@ -1,5 +1,6 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 import { BriefcaseBusiness, Search, Store, GraduationCap } from "lucide-react"
 import { categories, employerIndustries, employerTeamSizes, employerTypes, roles, smartQualifications, smartExperience, workModes, type DirectRole, type Role } from "@/lib/onboarding/roles"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
@@ -12,8 +13,11 @@ const button = "min-h-11 w-full rounded-xl bg-indigo-600 px-5 py-2.5 text-sm fon
 export function SetupForm({ children, operation, role, initialAvatar, googleAvatar, submitLabel = "Continue" }: {
   children: React.ReactNode; operation: string; role?: Role; initialAvatar?: string | null; googleAvatar?: string; submitLabel?: string
 }) {
+  const router = useRouter()
+  const submitting = useRef(false)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
+  const [savedDestination, setSavedDestination] = useState("")
   const [avatar, setAvatar] = useState<string>()
   const [uploading, setUploading] = useState(false)
   const [importingPhoto, setImportingPhoto] = useState(false)
@@ -34,17 +38,20 @@ export function SetupForm({ children, operation, role, initialAvatar, googleAvat
   }
   return <form className="space-y-4" onSubmit={async event => {
     event.preventDefault()
-    if (busy || uploading || importingPhoto) return
+    if (submitting.current || uploading || importingPhoto) return
     const form = new FormData(event.currentTarget)
+    submitting.current = true
     setBusy(true)
     setError("")
     try {
       const response = await fetch("/api/onboarding", { method: "POST", body: form, signal: AbortSignal.timeout(45000) })
       const result = await response.json()
       if (!response.ok || !result.next) throw new Error(result.error || "Could not save. Try again.")
-      window.location.assign(result.next)
+      setSavedDestination(result.next)
+      router.replace(result.next)
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not save. Try again.")
+      submitting.current = false
       setBusy(false)
     }
   }}>
@@ -64,7 +71,10 @@ export function SetupForm({ children, operation, role, initialAvatar, googleAvat
       {children}
     </fieldset>
     {error && <p role="alert" className="text-red-700">{error}</p>}
-    <button className={button} disabled={busy || uploading || importingPhoto}>{busy ? "Saving..." : submitLabel}</button>
+    <button className={button} disabled={busy || uploading || importingPhoto}>{savedDestination ? "Saved" : busy ? "Saving..." : submitLabel}</button>
+    {savedDestination && <p role="status" className="text-sm text-slate-600">
+      Opening the next step... <a href={savedDestination} className="font-semibold text-indigo-700 underline">Continue</a>
+    </p>}
   </form>
 }
 
@@ -126,10 +136,14 @@ export function RoleFields({ role, location, details }: { role: Role; location?:
 }
 
 export function RoleCards({ next, allowed, preferred }: { next?: string; allowed?: DirectRole[]; preferred?: DirectRole }) {
+  const router = useRouter()
+  const submitting = useRef(false)
   const [starting, setStarting] = useState(false)
+  const [destination, setDestination] = useState("")
   const [error, setError] = useState("")
   async function startRole(role: Role) {
-    if (starting) return
+    if (submitting.current) return
+    submitting.current = true
     setStarting(true)
     setError("")
     try {
@@ -140,9 +154,11 @@ export function RoleCards({ next, allowed, preferred }: { next?: string; allowed
       const response = await fetch("/api/onboarding", { method: "POST", body: form, signal: AbortSignal.timeout(15000) })
       const data = await response.json()
       if (!response.ok || !data.next) throw new Error(data.error || "Could not open this dashboard.")
-      window.location.assign(data.next)
+      setDestination(data.next)
+      router.push(data.next)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not open this dashboard.")
+      submitting.current = false
       setStarting(false)
     }
   }
@@ -158,7 +174,9 @@ export function RoleCards({ next, allowed, preferred }: { next?: string; allowed
       {entries.filter(([role]) => !allowed || allowed.includes(role)).map(([role, title, detail, Icon, color]) => <button type="button" className={card} key={role} disabled={starting} onClick={() => void startRole(role)}>
         <span className={`mb-2 grid size-9 place-items-center rounded-xl ${color}`}><Icon className="size-4" aria-hidden="true" /></span>{role === preferred && <span className="mb-2 inline-block rounded-full bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-800">Suggested</span>}<b className="block text-sm leading-tight">{title}</b><p className="mt-1 text-xs text-slate-600">{detail}</p></button>)}
     </div>
-    {starting && <p role="status" className="mt-3 text-sm text-slate-600">Opening role setup...</p>}
+    {starting && <p role="status" className="mt-3 text-sm text-slate-600">
+      {destination ? <>Opening role setup... <a href={destination} className="font-semibold text-indigo-700 underline">Continue</a></> : "Saving your role choice..."}
+    </p>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </>
 }
