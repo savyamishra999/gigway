@@ -18,7 +18,7 @@ export default function FinalCTA() {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link href="/login?mode=join"
                 className="group flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-white text-brand-indigo font-bold text-body-lg hover:bg-white/90 transition-colors">
-                Join GigWay
+                Sign up
                 <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link href="/explore"

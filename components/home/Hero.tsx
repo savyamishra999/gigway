@@ -14,7 +14,7 @@ export default function Hero({ query = "" }: { query?: string }) {
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">Work, Hire &amp; Earn</h1>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-indigo-100 sm:text-lg">Hire talent as an individual, company or organization. Find freelance work, jobs and internships.</p>
         <div className="mt-5 flex flex-wrap gap-2.5">
-          <Link href="/signup?intent=employer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-indigo-900 hover:bg-indigo-50">Hire Talent <ArrowRight aria-hidden="true" className="size-4" /></Link>
+          <Link href="/login?mode=join&intent=employer" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-indigo-900 hover:bg-indigo-50">Hire Talent <ArrowRight aria-hidden="true" className="size-4" /></Link>
           <Link href="#choose-marketplace-path" className="inline-flex min-h-11 items-center rounded-xl border border-white/30 px-4 text-sm font-bold text-white hover:bg-white/10">Work on GigWay</Link>
         </div>
       </div>

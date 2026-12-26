@@ -118,7 +118,7 @@ export default function ModernNavbar({ scope, workspaceHref }: {
           </div>}
         </> : <>
           <Link href="/login" className="inline-flex min-h-10 items-center px-2 text-sm font-semibold text-slate-700">Log in</Link>
-          <Link href="/login?mode=join" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-700 px-3 text-sm font-bold text-white">Join Free</Link>
+          <Link href="/login?mode=join" className="inline-flex min-h-10 items-center rounded-xl bg-indigo-700 px-3 text-sm font-bold text-white">Sign up</Link>
         </>}
       </div>
     </div>

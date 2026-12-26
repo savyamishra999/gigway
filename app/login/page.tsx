@@ -49,7 +49,7 @@ function LoginForm() {
   const returnQuery = next ? `?next=${encodeURIComponent(next)}` : ""
   const postLogin = withOnboardingIntent("/auth/post-login" + returnQuery, intent)
   const signIn = withOnboardingIntent("/login" + returnQuery, intent)
-  const signup = withOnboardingIntent("/signup" + returnQuery, intent)
+  const signup = withOnboardingIntent("/login?mode=join" + (next ? "&next=" + encodeURIComponent(next) : ""), intent)
   const callback = () => window.location.origin + withOnboardingIntent("/auth/callback" + returnQuery + (join ? (next ? "&" : "?") + "mode=join" : ""), intent)
   const joinTitle = intent ? { employer: "Join GigWay to hire", freelancer: "Join GigWay to offer services", job_seeker: "Join GigWay to find a job", intern: "Join GigWay to find an internship" }[intent] : "Create your GigWay account"
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -218,7 +218,7 @@ function LoginForm() {
           {/* Bottom note */}
           <p className="text-center text-brand-slate/70 text-caption mt-8 leading-relaxed">
             By continuing, you agree to GigWay&apos;s Terms of Service.<br />
-            {join ? <>Already on GigWay? <Link href={signIn} className="font-semibold text-brand-indigo hover:underline">Sign in</Link></> : <>New to GigWay? <Link href={signup} className="font-semibold text-brand-indigo hover:underline">Join GigWay</Link></>} · Choose your username and what you&apos;re open to after signing in.
+            {join ? <>Already on GigWay? <Link href={signIn} className="font-semibold text-brand-indigo hover:underline">Sign in</Link></> : <>New to GigWay? <Link href={signup} className="font-semibold text-brand-indigo hover:underline">Sign up</Link></>} · Choose your username and what you&apos;re open to after signing in.
           </p>
 
           {/* Lightweight footer */}

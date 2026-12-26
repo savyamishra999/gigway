@@ -2,10 +2,10 @@ import Link from "next/link"
 import { ArrowRight, Briefcase, GraduationCap, Search, Sparkles } from "lucide-react"
 
 const PATHS = [
-  { icon: Briefcase, title: "Hire Talent / Post Work", desc: "Hire as an individual, company or organization.", href: "/signup?intent=employer", cta: "Join to hire" },
-  { icon: Sparkles, title: "Offer Freelance Services", desc: "Create online gigs and help customers discover your skills.", href: "/signup?intent=freelancer", cta: "Join as a freelancer" },
-  { icon: Search, title: "Find a Job", desc: "Find and apply for local and remote jobs.", href: "/signup?intent=job_seeker", cta: "Join as a job seeker" },
-  { icon: GraduationCap, title: "Find an Internship", desc: "Apply for paid and certificate internships.", href: "/signup?intent=intern", cta: "Join as an intern" },
+  { icon: Briefcase, title: "Hire Talent / Post Work", desc: "Hire as an individual, company or organization.", href: "/login?mode=join&intent=employer", cta: "Sign up to hire" },
+  { icon: Sparkles, title: "Offer Freelance Services", desc: "Create online gigs and help customers discover your skills.", href: "/login?mode=join&intent=freelancer", cta: "Sign up as a freelancer" },
+  { icon: Search, title: "Find a Job", desc: "Find and apply for local and remote jobs.", href: "/login?mode=join&intent=job_seeker", cta: "Sign up as a job seeker" },
+  { icon: GraduationCap, title: "Find an Internship", desc: "Apply for paid and certificate internships.", href: "/login?mode=join&intent=intern", cta: "Sign up as an intern" },
 ]
 
 export default function WhatYouCanDo() {
