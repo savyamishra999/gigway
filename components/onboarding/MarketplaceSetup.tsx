@@ -16,18 +16,29 @@ export function SetupForm({ children, operation, role, initialAvatar, googleAvat
   const [busy, setBusy] = useState(false)
   const [avatar, setAvatar] = useState<string>()
   const [uploading, setUploading] = useState(false)
+  const [importingPhoto, setImportingPhoto] = useState(false)
+  const [photoError, setPhotoError] = useState("")
+  async function useGooglePhoto() {
+    setImportingPhoto(true)
+    setPhotoError("")
+    try {
+      const response = await fetch("/api/identity/google-avatar", { method: "POST", signal: AbortSignal.timeout(8000) })
+      const result = await response.json()
+      if (!response.ok || !result.avatarUrl) throw new Error(result.error || "Google photo could not be imported.")
+      setAvatar(result.avatarUrl)
+    } catch {
+      setPhotoError("Google photo could not be imported. Upload a photo or continue.")
+    } finally {
+      setImportingPhoto(false)
+    }
+  }
   return <form className="space-y-4" onSubmit={async event => {
     event.preventDefault()
-    if (busy || uploading) return
+    if (busy || uploading || importingPhoto) return
     const form = new FormData(event.currentTarget)
     setBusy(true)
     setError("")
     try {
-      if (operation === "profile" && googleAvatar && avatar === undefined) {
-        const imported = await fetch("/api/identity/google-avatar", { method: "POST", signal: AbortSignal.timeout(8000) })
-          .then(async response => response.ok ? response.json() : null).catch(() => null)
-        if (imported?.avatarUrl) form.set("avatar_url", imported.avatarUrl)
-      }
       const response = await fetch("/api/onboarding", { method: "POST", body: form, signal: AbortSignal.timeout(45000) })
       const result = await response.json()
       if (!response.ok || !result.next) throw new Error(result.error || "Could not save. Try again.")
@@ -41,14 +52,19 @@ export function SetupForm({ children, operation, role, initialAvatar, googleAvat
     {role && <input type="hidden" name="role" value={role} />}
     <fieldset disabled={busy} className="min-w-0 space-y-4">
       {operation === "profile" && <>
-        <ImageUploader label="Add profile photo (optional)" value={avatar ?? initialAvatar ?? googleAvatar}
+        <ImageUploader label="Add profile photo (optional)" value={avatar ?? initialAvatar ?? undefined} disabled={importingPhoto}
           onChange={setAvatar} onBusyChange={setUploading} guidance="You can add a photo later from your dashboard." />
+        {googleAvatar && !initialAvatar && !avatar && <button type="button" disabled={uploading || importingPhoto}
+          onClick={() => void useGooglePhoto()} className="min-h-10 rounded-lg border border-indigo-200 px-3 text-sm font-semibold text-indigo-700 disabled:opacity-60">
+          {importingPhoto ? "Importing Google photo..." : "Use Google photo"}
+        </button>}
+        {photoError && <p role="alert" className="text-sm text-red-700">{photoError}</p>}
         {avatar !== undefined && <input type="hidden" name="avatar_url" value={avatar} />}
       </>}
       {children}
     </fieldset>
     {error && <p role="alert" className="text-red-700">{error}</p>}
-    <button className={button} disabled={busy || uploading}>{busy ? "Saving..." : submitLabel}</button>
+    <button className={button} disabled={busy || uploading || importingPhoto}>{busy ? "Saving..." : submitLabel}</button>
   </form>
 }
 

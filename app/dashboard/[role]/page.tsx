@@ -108,18 +108,10 @@ export default async function RoleDashboard({ params, searchParams }: {
     return dashboard(role) + "?" + params + "#work"
   }
   const candidateRole = role === "job_seeker" || role === "intern"
+  const activityLabel = candidateRole || role === "employer" ? "Active applications" : "Active deals"
   const showLocation = role === "employer" && panel === "talent" ||
     role === "freelancer" && panel === "leads" ||
     candidateRole && (panel === "work" || panel === "internships")
-  const db = onboardingDb()
-  const [balance, earnings, deals] = await Promise.all([
-    db.rpc("marketplace_wallet_balance", { p_owner: user.id }),
-    releasedEarnings(db, user.id),
-    activeDeals(db, role, user.id),
-  ])
-  const wallet = panel === "wallet" ? await db.from("wallet_ledger").select("source_key,state,amount_paise")
-    .eq("owner_id", user.id).order("created_at", { ascending: false }).limit(20) : null
-  const money = (paise: number | null) => paise === null ? "Unavailable" : rupees(paise / 100)
   const quick = {
     employer: [
       ["Post work", "Jobs, internships and projects", dashboard(role) + "?post=1", Plus],
@@ -138,7 +130,6 @@ export default async function RoleDashboard({ params, searchParams }: {
       ["Partner program", "Explore referral opportunities", "/partners", Link2],
     ],
   }[role] as [string, string, string, typeof Plus][]
-  const hold = balance.error || balance.data?.hold == null ? null : Number(balance.data.hold)
   const roleSetupPending = profile.role_metadata?.[role]?.setup_pending === true
   const profileSteps = [
     { label: "Basic details", complete: Boolean(profile.full_name && profile.username && profile.mobile_number && profile.city) },
@@ -169,18 +160,9 @@ export default async function RoleDashboard({ params, searchParams }: {
         {nextProfileStep && <p className="mt-2 text-sm text-slate-600">Next to complete · {nextProfileStep.label}</p>}
       </section>}
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} showTrigger={false} />}
-      <section aria-label="Workspace summary" className="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
-        <dl className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
-          {[
-            ["Total earnings", money(earnings)],
-            ["On hold", money(hold)],
-            [candidateRole || role === "employer" ? "Active applications" : "Active deals", deals === null ? "Unavailable" : String(deals)],
-          ].map(([label, value]) => <div className="min-w-0" key={label}>
-            <dt className="text-xs font-medium leading-tight text-indigo-100">{label}</dt>
-            <dd className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-2xl">{value}</dd>
-          </div>)}
-        </dl>
-      </section>
+      <Suspense fallback={<SummaryCard activityLabel={activityLabel} loading />}>
+        <WorkspaceSummary owner={user.id} role={role} activityLabel={activityLabel} />
+      </Suspense>
       {quick.length > 0 && <section aria-label="Quick actions" className="grid gap-2.5 sm:grid-cols-2">
         {quick.map(([title, detail, href, icon], index) => <QuickAction key={title} title={title} detail={detail} href={href} icon={icon} tone={index} />)}
       </section>}
@@ -189,14 +171,16 @@ export default async function RoleDashboard({ params, searchParams }: {
         {showLocation && <Suspense fallback={null}><MarketplaceModeSwitch /></Suspense>}
       </div>
 
-      {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
-        <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :
-        role === "gig_partner" && panel === "freelancers" ? <FreelancerCatalog owner={user.id} after={query.after} partnerName={profile.full_name || "GigPartner"} /> :
-        panel !== "talent" && panel !== "leads" && panel !== "wallet" && panel !== "orders" && panel !== "interviews" && panel !== "profile" && panel !== "recruiting" &&
-        <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} includeLocal={query.mode === undefined} skills={profile.role_metadata?.[role]?.smart_card?.skills ?? []} listingType={role === "intern" || panel === "internships" ? "internship" : "job"} panel={panel} />}
-      {role === "freelancer" && panel === "leads" && <FreelancerLeads owner={user.id} filter={filter}
-        skills={profile.role_metadata?.freelancer?.smart_card?.skills ?? []} />}
-      {role === "employer" && panel === "talent" && <DirectTalent owner={user.id} filter={filter} />}
+      <Suspense fallback={<p role="status" className={surface}>Loading workspace listings...</p>}>
+        {role === "gig_partner" && (panel === "job-cvs" || panel === "intern-cvs") ?
+          <CandidateCatalog owner={user.id} filters={query} kind={panel === "intern-cvs" ? "intern" : "job"} /> :
+          role === "gig_partner" && panel === "freelancers" ? <FreelancerCatalog owner={user.id} after={query.after} partnerName={profile.full_name || "GigPartner"} /> :
+          panel !== "talent" && panel !== "leads" && panel !== "wallet" && panel !== "orders" && panel !== "interviews" && panel !== "profile" && panel !== "recruiting" &&
+          <RoleWorkspace role={role} owner={{ id: user.id, name: profile.full_name || "GigPartner" }} filter={filter} includeLocal={query.mode === undefined} skills={profile.role_metadata?.[role]?.smart_card?.skills ?? []} listingType={role === "intern" || panel === "internships" ? "internship" : "job"} panel={panel} />}
+        {role === "freelancer" && panel === "leads" && <FreelancerLeads owner={user.id} filter={filter}
+          skills={profile.role_metadata?.freelancer?.smart_card?.skills ?? []} />}
+        {role === "employer" && panel === "talent" && <DirectTalent owner={user.id} filter={filter} />}
+      </Suspense>
       {role === "employer" && ["Company", "Organization / Team"].includes(profile.role_metadata?.employer?.entity) && <section className={surface}>
         <h2 className="font-bold">Company Page</h2>
         <p className="my-2 text-sm text-slate-600">Create or manage the company page you use to publish jobs and internships.</p>
@@ -207,24 +191,21 @@ export default async function RoleDashboard({ params, searchParams }: {
         </div>
       </section>}
       {["freelancer", "intern", "job_seeker"].includes(role) && <PurchaseButton product="talent_boost" enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
-      {panel === "interviews" && <PitchInvites id={user.id} employer={role === "employer"} />}
-      {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}
-      {panel === "profile" && (candidateRole || role === "freelancer") && <section className={surface}>
-        <div className="flex flex-wrap gap-4 font-semibold text-indigo-700">
-          <Link className="underline" href={"/onboarding/setup/" + role}>Edit Smart Card</Link>
-          {role === "freelancer" && <Link className="underline" href="/profile/edit">Edit public portfolio</Link>}
-        </div>
-      </section>}
-      {panel === "profile" && (candidateRole || role === "freelancer") && <SmartVoiceSection owner={user.id} />}
-      {panel === "recruiting" && <RecruiterWorkspace id={user.id} consultant />}
-      {panel === "wallet" && <section className={`${surface} space-y-3`}>
-        <h2 className="font-bold">Wallet activity</h2>
-        {wallet?.error ? <p role="alert">Wallet records are unavailable.</p> : !wallet?.data?.length ? <p>No wallet entries yet.</p> :
-          <ul className="divide-y divide-slate-100">{wallet.data.map(entry => <li className="flex justify-between gap-2 py-2 text-sm" key={entry.source_key + entry.state}>
-            <span className="capitalize text-slate-600">{entry.state}</span><strong>{money(Number(entry.amount_paise))}</strong>
-          </li>)}</ul>}
-        <Link href="/dashboard/wallet" className="inline-block font-bold text-indigo-700 underline">Open wallet and withdrawals</Link>
-      </section>}
+      <Suspense fallback={<p role="status" className={surface}>Loading workspace details...</p>}>
+        {panel === "interviews" && <PitchInvites id={user.id} employer={role === "employer"} />}
+        {panel === "orders" && <ServiceOrders owner={user.id} seller={role === "freelancer"} />}
+        {panel === "profile" && (candidateRole || role === "freelancer") && <section className={surface}>
+          <div className="flex flex-wrap gap-4 font-semibold text-indigo-700">
+            <Link className="underline" href={"/onboarding/setup/" + role}>Edit Smart Card</Link>
+            {role === "freelancer" && <Link className="underline" href="/profile/edit">Edit public portfolio</Link>}
+          </div>
+        </section>}
+        {panel === "profile" && (candidateRole || role === "freelancer") && <SmartVoiceSection owner={user.id} />}
+        {panel === "recruiting" && <RecruiterWorkspace id={user.id} consultant />}
+      </Suspense>
+      {panel === "wallet" && <Suspense fallback={<p role="status" className={surface}>Loading wallet activity...</p>}>
+        <WalletActivity owner={user.id} />
+      </Suspense>}
     </div>
   </section>
 }
@@ -233,4 +214,47 @@ async function SmartVoiceSection({ owner }: { owner: string }) {
   const { data, error } = await onboardingDb().from("marketplace_smart_card_voice")
     .select("duration_seconds,share_with_employers").eq("owner_id", owner).maybeSingle()
   return error ? <p role="alert">Voice intro settings could not be loaded.</p> : <SmartVoiceEditor owner={owner} saved={data} />
+}
+
+const money = (paise: number | null) => paise === null ? "Unavailable" : rupees(paise / 100)
+
+function SummaryCard({ activityLabel, earnings, hold, deals, loading = false }: {
+  activityLabel: string; earnings?: number | null; hold?: number | null; deals?: number | null; loading?: boolean
+}) {
+  return <section aria-label="Workspace summary" aria-busy={loading} className="rounded-2xl bg-gradient-to-br from-indigo-700 via-indigo-900 to-slate-950 p-4 text-white shadow-sm sm:p-5">
+    <dl className="grid min-w-0 grid-cols-3 gap-2 sm:gap-4">
+      {[
+        ["Total earnings", money(earnings ?? null)],
+        ["On hold", money(hold ?? null)],
+        [activityLabel, deals == null ? "Unavailable" : String(deals)],
+      ].map(([label, value]) => <div className="min-w-0" key={label}>
+        <dt className="text-xs font-medium leading-tight text-indigo-100">{label}</dt>
+        <dd className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-2xl">{loading ? <span aria-label="Loading" className="inline-block h-4 w-9 rounded bg-white/25 align-middle" /> : value}</dd>
+      </div>)}
+    </dl>
+  </section>
+}
+
+async function WorkspaceSummary({ owner, role, activityLabel }: { owner: string; role: keyof typeof roles; activityLabel: string }) {
+  const db = onboardingDb()
+  const [balance, earnings, deals] = await Promise.all([
+    db.rpc("marketplace_wallet_balance", { p_owner: owner }),
+    releasedEarnings(db, owner),
+    activeDeals(db, role, owner),
+  ])
+  const hold = balance.error || balance.data?.hold == null ? null : Number(balance.data.hold)
+  return <SummaryCard activityLabel={activityLabel} earnings={earnings} hold={hold} deals={deals} />
+}
+
+async function WalletActivity({ owner }: { owner: string }) {
+  const wallet = await onboardingDb().from("wallet_ledger").select("source_key,state,amount_paise")
+    .eq("owner_id", owner).order("created_at", { ascending: false }).limit(20)
+  return <section className={`${surface} space-y-3`}>
+    <h2 className="font-bold">Wallet activity</h2>
+    {wallet.error ? <p role="alert">Wallet records are unavailable.</p> : !wallet.data?.length ? <p>No wallet entries yet.</p> :
+      <ul className="divide-y divide-slate-100">{wallet.data.map(entry => <li className="flex justify-between gap-2 py-2 text-sm" key={entry.source_key + entry.state}>
+        <span className="capitalize text-slate-600">{entry.state}</span><strong>{money(Number(entry.amount_paise))}</strong>
+      </li>)}</ul>}
+    <Link href="/dashboard/wallet" className="inline-block font-bold text-indigo-700 underline">Open wallet and withdrawals</Link>
+  </section>
 }
