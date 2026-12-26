@@ -12,7 +12,7 @@ import PostWork from "@/components/onboarding/PostWork"
 import { dashboard, isRole, roles } from "@/lib/onboarding/roles"
 import { workspaceTabs } from "@/lib/onboarding/workspace-tabs"
 import { withOpportunity } from "@/lib/onboarding/opportunity-return"
-import { setupDestination, setupViewer } from "@/lib/onboarding/server"
+import { hasMarketplaceBasics, pendingSetupRole, setupDestination, setupViewer } from "@/lib/onboarding/server"
 import RoleWorkspace from "@/components/marketplace/RoleWorkspace"
 import ServiceOrders from "@/components/marketplace/ServiceOrders"
 import RecruiterWorkspace from "@/components/marketplace/RecruiterWorkspace"
@@ -93,7 +93,7 @@ export default async function RoleDashboard({ params, searchParams }: {
   if (!isRole(role)) notFound()
   const { profile, user } = await setupViewer()
   const destination = setupDestination(profile)
-  if (destination.startsWith("/onboarding")) redirect(destination)
+  if (!destination.startsWith("/dashboard/")) redirect(destination)
   if (!profile?.unlocked_roles.includes(role)) redirect("/onboarding/setup/" + role)
   if (profile.active_role !== role) redirect(dashboard(profile.active_role))
   const query = await searchParams
@@ -131,8 +131,9 @@ export default async function RoleDashboard({ params, searchParams }: {
     ],
   }[role] as [string, string, string, typeof Plus][]
   const roleSetupPending = profile.role_metadata?.[role]?.setup_pending === true
+  const draftRole = pendingSetupRole(profile)
   const profileSteps = [
-    { label: "Basic details", complete: Boolean(profile.full_name && profile.username && profile.mobile_number && profile.city) },
+    { label: "Basic details", complete: Boolean(profile.full_name && hasMarketplaceBasics(profile)) },
     { label: "Role setup", complete: profile.onboarding_completed === true && !roleSetupPending },
     { label: "Profile photo", complete: Boolean(profile.avatar_url) },
     { label: "Headline and bio", complete: Boolean(profile.tagline?.trim() && profile.bio?.trim()) },
@@ -153,12 +154,15 @@ export default async function RoleDashboard({ params, searchParams }: {
             </span>
           </div>
           <h2 className="grow font-bold text-slate-900">Profile {profilePercent}% complete</h2>
-          <Link href={roleSetupPending || nextProfileStep.label === "Smart Card skills" ? withOpportunity("/onboarding/setup/" + role, query.next) : "/profile/edit"} className="text-sm font-bold text-indigo-700">
+          <Link href={nextProfileStep.label === "Basic details" ? "/onboarding/profile" : roleSetupPending || nextProfileStep.label === "Smart Card skills" ? withOpportunity("/onboarding/setup/" + role, query.next) : "/profile/edit"} className="text-sm font-bold text-indigo-700">
             {roleSetupPending ? "Finish role setup" : "Complete profile"}
           </Link>
         </div>
         {nextProfileStep && <p className="mt-2 text-sm text-slate-600">Next to complete · {nextProfileStep.label}</p>}
       </section>}
+      {draftRole && draftRole !== role && <Link href={"/onboarding/setup/" + draftRole} className="inline-flex text-sm font-bold text-indigo-700 underline">
+        Continue {roles[draftRole].title} setup
+      </Link>}
       {(role === "employer" || role === "consultant") && <PostWork open={query.post === "1"} showTrigger={false} />}
       <Suspense fallback={<SummaryCard activityLabel={activityLabel} loading />}>
         <WorkspaceSummary owner={user.id} role={role} activityLabel={activityLabel} />

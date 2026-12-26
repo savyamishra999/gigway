@@ -1,4 +1,5 @@
 import { isAdminEmail } from "@/lib/admin/access"
+import { hasMarketplaceBasics, readSetup } from "@/lib/onboarding/server"
 import { completionForCurrent, loginForCurrent } from "@/lib/auth/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
@@ -118,7 +119,10 @@ export default async function DashboardPage() {
   const firstName   = profile.full_name?.split(" ")[0] || "there"
   const connectsBal = profile.connects_balance ?? 0
 
-  const dashboardAd = await fetchAd("dashboard", rawRoles, fwType, htType)
+  const [dashboardAd, setup] = await Promise.all([
+    fetchAd("dashboard", rawRoles, fwType, htType),
+    readSetup(user.id).catch(() => null),
+  ])
 
   // ── Parallel data fetch ──────────────────────────────────────────────────────
   const [
@@ -582,6 +586,9 @@ export default async function DashboardPage() {
         </div>
 
         {/* Notices */}
+        {setup && !hasMarketplaceBasics(setup) && <Link href="/onboarding/profile" className="mb-4 inline-flex rounded-lg border border-indigo-500/40 px-4 py-2 text-sm font-semibold text-indigo-200">
+          Complete your basic profile
+        </Link>}
         {activeNotices && activeNotices.length > 0 && <NoticeBanner notices={activeNotices} />}
 
         {/* Main content */}

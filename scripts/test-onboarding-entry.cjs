@@ -1,6 +1,11 @@
 ﻿const assert = require("node:assert/strict")
 const { moduleAt } = require("./test-makkhan-pass2.cjs")
 const roles = moduleAt("lib/onboarding/roles.ts", {})
+const { setupDestination } = moduleAt("lib/onboarding/server.ts", {
+  "server-only": {}, react: { cache: fn => fn }, "@supabase/supabase-js": {},
+  "next/navigation": {}, "@/lib/auth/server": {}, "@/lib/async": {}, "@/lib/auth/return-to": {},
+  "@/lib/roles": moduleAt("lib/roles.ts", {}), "./roles": roles,
+})
 let profile = {
   username: "testuser", mobile_number: "9999999999", home_state: "Delhi",
   home_district: "New Delhi", city: "New Delhi", unlocked_roles: [], account_track: "unassigned",
@@ -11,7 +16,19 @@ const { POST } = moduleAt("app/api/onboarding/route.ts", {
   "@/lib/identity/username-server": {},
   "@/lib/onboarding/server": {
     readSetup: async () => profile,
-    onboardingDb: () => ({ rpc: async (name, args) => {
+    setupDestination,
+    onboardingDb: () => ({
+      from: () => ({
+        update: fields => ({
+          eq() { return this },
+          select() { return this },
+          async maybeSingle() {
+            profile = { ...profile, ...fields }
+            return { data: { id: "fixture" } }
+          },
+        }),
+      }),
+      rpc: async (name, args) => {
       assert.equal(name, "marketplace_set_role")
       writes.push(args)
       return { data: true }
@@ -33,9 +50,15 @@ function submit(fields) {
 }
 
 async function run() {
+  assert.equal(setupDestination(null), "/onboarding/profile")
+  assert.equal(setupDestination(profile), "/onboarding/select-role")
+  assert.equal(setupDestination({ account_track: "legacy", profile_completed: true, username: "legacy", user_roles: ["hire_talent"] }), "/dashboard")
+  assert.equal(setupDestination({ onboarding_completed: true, active_role: "freelancer", unlocked_roles: ["freelancer"] }), "/dashboard/freelancer")
   for (const role of ["employer", "freelancer", "job_seeker", "intern"]) {
     const response = await submit({ operation: "start", role })
     assert.deepEqual(await response.json(), { next: "/onboarding/setup/" + role })
+    assert.equal(setupDestination(profile), "/onboarding/setup/" + role)
+    assert.deepEqual(profile.unlocked_roles, [])
   }
   assert.equal(writes.length, 0)
   assert.equal((await submit({ operation: "setup", role: "intern" })).status, 400)

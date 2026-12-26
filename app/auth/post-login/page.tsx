@@ -28,5 +28,6 @@ export default async function PostLoginPage({ searchParams }: { searchParams: Pr
     if (error) redirect(withOnboardingIntent(loginHref(next) + (next ? "&" : "?") + "error=profile_setup_failed", query.intent))
   }
   const destination = setupDestination(profile)
+  if (destination === "/contact") redirect(destination)
   redirect(destination.startsWith("/onboarding") ? withOnboardingIntent(withOpportunity(destination, next), query.intent) : next || destination)
 }

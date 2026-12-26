@@ -1,7 +1,7 @@
 import { withOnboardingIntent } from "@/lib/onboarding/entry"
 import { getViewer } from "@/lib/auth/server"
 import { checkUsernameClaim } from "@/lib/identity/username-server"
-import { onboardingDb, readSetup } from "@/lib/onboarding/server"
+import { onboardingDb, readSetup, setupDestination } from "@/lib/onboarding/server"
 import { categories, dashboard, employerIndustries, employerTeamSizes, employerTypes, isDirectRole, isRole, rolesForTrack, smartQualifications, smartExperience, workModes } from "@/lib/onboarding/roles"
 import { randomBytes } from "node:crypto"
 import { indiaLocation } from "@/lib/marketplace/india-location"
@@ -74,10 +74,10 @@ export async function POST(request: Request) {
     if (error?.code === "23505" && error.message.includes("mobile")) return json({ error: "This mobile number is already linked to another account." }, 409)
     if (error?.code === "23505") return json({ error: "That username may already be taken. Try another one." }, 409)
     if (error || !data) return json({ error: "Profile could not be saved. Reload and try again." }, 409)
-    if (profile.onboarding_completed && isDirectRole(profile.active_role) && profile.unlocked_roles.includes(profile.active_role)) {
-      return json({ next: next || dashboard(profile.active_role) })
-    }
-    return json({ next: withOnboardingIntent(withOpportunity("/onboarding/select-role", next), value("intent")) })
+    const destination = setupDestination({ ...profile, username, mobile_number: mobile, home_state: location.state, home_district: location.district })
+    return json({ next: destination.startsWith("/onboarding")
+      ? withOnboardingIntent(withOpportunity(destination, next), value("intent"))
+      : next || destination })
   }
 
   const role = value("role")
@@ -101,7 +101,15 @@ export async function POST(request: Request) {
     role === "employer" && (next.startsWith("/candidate-pitch/") || next.startsWith("/talent/"))) ? next : ""
   if (operation === "start" || operation === "switch") {
     if (!unlocked && operation === "switch") return json({ error: "This role is unavailable." }, 409)
-    if (!unlocked || pending) return json({ next: withOpportunity("/onboarding/setup/" + role, opportunity) })
+    if (!unlocked || pending) {
+      const snapshot = profile.role_metadata ?? {}
+      if (!unlocked && snapshot.onboarding_draft_role !== role) {
+        const { data, error } = await db.from("profiles").update({ role_metadata: { ...snapshot, onboarding_draft_role: role } })
+          .eq("id", user.id).eq("is_banned", false).eq("role_metadata", JSON.stringify(snapshot)).select("id").maybeSingle()
+        if (error || !data) return json({ error: "Could not save this role choice. Please try again." }, 409)
+      }
+      return json({ next: withOpportunity("/onboarding/setup/" + role, opportunity) })
+    }
     if (!await complete(null)) return json({ error: "This role is unavailable." }, 409)
     return json({ next: opportunity || roleDashboard })
   }
