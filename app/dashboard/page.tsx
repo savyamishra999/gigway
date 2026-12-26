@@ -1,3 +1,4 @@
+import { isAdminEmail } from "@/lib/admin/access"
 import { completionForCurrent, loginForCurrent } from "@/lib/auth/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
@@ -77,6 +78,7 @@ export default async function DashboardPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(await loginForCurrent("/dashboard"))
+  if (isAdminEmail(user.email)) redirect("/admin")
 
   const { data: profile } = await supabase
     .from("own_profiles")

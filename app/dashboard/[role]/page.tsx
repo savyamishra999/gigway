@@ -1,3 +1,5 @@
+import { isAdminEmail } from "@/lib/admin/access"
+import { getViewer } from "@/lib/auth/server"
 import FreelancerLeads from "@/components/marketplace/FreelancerLeads"
 import DirectTalent from "@/components/marketplace/DirectTalent"
 import SmartVoiceEditor from "@/components/marketplace/SmartVoiceEditor"
@@ -83,6 +85,8 @@ async function activeDeals(db: ReturnType<typeof onboardingDb>, role: keyof type
 export default async function RoleDashboard({ params, searchParams }: {
   params: Promise<{ role: string }>; searchParams: Promise<LocationParams & CandidateFilters & { post?: string; type?: string; tab?: string; next?: string }>
 }) {
+  const viewer = await getViewer()
+  if (isAdminEmail(viewer?.email)) redirect("/admin")
   const slug = (await params).role
   if (slug === "gig-partner" || slug === "consultant") redirect("/auth/post-login")
   const role = Object.keys(roles).find(key => isRole(key) && roles[key].slug === slug)

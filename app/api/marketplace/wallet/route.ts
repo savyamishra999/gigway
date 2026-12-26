@@ -1,3 +1,4 @@
+import { isAdminEmail } from "@/lib/admin/access"
 import { randomUUID } from "node:crypto"
 import sharp from "sharp"
 import { applicationViewer } from "@/lib/marketplace/applications"
@@ -11,7 +12,7 @@ export async function GET() {
   if (error) return Response.json({ error: "Balance unavailable." }, { status: 503 })
   return Response.json({
     available: Number(data?.available ?? 0),
-    dashboard: isRole(viewer.profile.active_role) ? dashboard(viewer.profile.active_role) : "/dashboard",
+    dashboard: isAdminEmail(viewer.user.email) ? "/admin" : isRole(viewer.profile.active_role) ? dashboard(viewer.profile.active_role) : "/dashboard",
   }, { headers: { "Cache-Control": "private, no-store" } })
 }
 
