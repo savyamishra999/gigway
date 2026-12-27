@@ -11,7 +11,8 @@ interface UserRow {
   phone: string | null
   mobile_number: string | null
   city: string | null
-  active_role: string | null
+  unlocked_roles: string[] | null
+  employer_entity: string | null
   created_at: string
   is_boosted: boolean | null
   is_verified: boolean | null
@@ -28,29 +29,31 @@ function fmt(d: string) {
 }
 
 function RoleChip({ user }: { user: UserRow }) {
-  const roles  = user.user_roles ?? []
-  const isFW   = roles.includes("find_work")
-  const isHT   = roles.includes("hire_talent")
+  const legacyRoles = user.user_roles ?? []
+  const isFW = legacyRoles.includes("find_work")
+  const isHT = legacyRoles.includes("hire_talent")
   const fwType = user.find_work_type
   const htType = user.hire_talent_type
 
   const chips: { label: string; color: string }[] = []
+  const unlocked = user.unlocked_roles ?? []
 
-  if (isFW) {
-    if (fwType === "freelancer" || fwType === "both")
-      chips.push({ label: "Freelancer", color: "bg-[#6366F1]/20 text-indigo-800 border border-[#6366F1]/30" })
-    if (fwType === "job_seeker" || fwType === "both")
-      chips.push({ label: "Job Seeker", color: "bg-[#378ADD]/20 text-[#93C5FD] border border-[#378ADD]/30" })
-    if (!fwType)
-      chips.push({ label: "Find Work", color: "bg-[#6366F1]/10 text-indigo-700 border border-[#6366F1]/20" })
-  }
-  if (isHT) {
-    if (htType === "company")
-      chips.push({ label: "Company", color: "bg-[#F97316]/20 text-[#FCA5A5] border border-[#F97316]/30" })
-    else if (htType === "individual")
-      chips.push({ label: "Individual", color: "bg-[#F59E0B]/20 text-[#FCD34D] border border-[#F59E0B]/30" })
-    else
-      chips.push({ label: "Hire Talent", color: "bg-[#F59E0B]/10 text-[#FCD34D] border border-[#F59E0B]/20" })
+  if (unlocked.includes("freelancer") || (isFW && (fwType === "freelancer" || fwType === "both")))
+    chips.push({ label: "Freelancer", color: "bg-indigo-100 text-indigo-800" })
+  if (unlocked.includes("job_seeker") || (isFW && (fwType === "job_seeker" || fwType === "both")))
+    chips.push({ label: "Job Seeker", color: "bg-sky-100 text-sky-800" })
+  if (isFW && !fwType && !chips.length)
+    chips.push({ label: "Find Work", color: "bg-indigo-100 text-indigo-800" })
+  const employer = unlocked.includes("employer")
+  const company = (employer && ["Company", "Organization / Team"].includes(user.employer_entity ?? "")) || (isHT && htType === "company")
+  const individual = (employer && user.employer_entity === "Individual") || (isHT && htType === "individual")
+  if (company) chips.push({ label: "Company", color: "bg-orange-100 text-orange-800" })
+  if (individual) chips.push({ label: "Individual", color: "bg-amber-100 text-amber-800" })
+  if ((employer || isHT) && !company && !individual)
+    chips.push({ label: "Hire Talent", color: "bg-amber-100 text-amber-800" })
+  for (const role of unlocked) {
+    if (isRole(role) && !["freelancer", "job_seeker", "employer"].includes(role))
+      chips.push({ label: roles[role].title, color: "bg-indigo-100 text-indigo-800" })
   }
 
   if (chips.length === 0) return <span className="text-slate-600 text-[10px]">—</span>
@@ -194,10 +197,10 @@ export default function AdminUsersClient({ initial }: { initial: UserRow[] }) {
                     </td>
                     <td className="px-3 py-3 text-slate-700 hidden sm:table-cell">
                       <span className="truncate max-w-[180px] block text-xs">{u.email}</span>
-                      {(u.mobile_number || u.phone) && <span className="text-slate-600 text-xs block">{u.mobile_number || u.phone}</span>}
+                      {(u.mobile_number?.trim() || u.phone?.trim()) && <span className="mt-1 inline-flex w-fit rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800">{u.mobile_number?.trim() || u.phone?.trim()}</span>}
                     </td>
                     <td className="px-3 py-3">
-                      {isRole(u.active_role) ? <span className="text-xs text-indigo-700">{roles[u.active_role].title}</span> : <RoleChip user={u} />}
+                      <RoleChip user={u} />
                     </td>
                     <td className="px-3 py-3">
                       <div className="flex items-center gap-1 flex-wrap">

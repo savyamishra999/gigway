@@ -18,6 +18,12 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com").split(
 const PAGE_SIZE = 20
 
 type Filter = "all" | "boosted" | "verified" | "new" | "freelancer" | "job_seeker" | "individual" | "company"
+const roleFilters: Partial<Record<Filter, string>> = {
+  freelancer: "unlocked_roles.cs.{freelancer},and(user_roles.cs.{find_work},find_work_type.in.(freelancer,both))",
+  job_seeker: "unlocked_roles.cs.{job_seeker},and(user_roles.cs.{find_work},find_work_type.in.(job_seeker,both))",
+  individual: "and(unlocked_roles.cs.{employer},role_metadata->employer->>entity.eq.Individual),and(user_roles.cs.{hire_talent},hire_talent_type.eq.individual)",
+  company: 'and(unlocked_roles.cs.{employer},role_metadata->employer->>entity.in.(Company,"Organization / Team")),and(user_roles.cs.{hire_talent},hire_talent_type.eq.company)',
+}
 interface SearchParams { filter?: string; page?: string; q?: string; city?: string; state?: string; district?: string; role?: string }
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
@@ -42,7 +48,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
   let query = db
     .from("profiles")
     .select(
-      "id,full_name,email,phone,mobile_number,city,active_role,created_at,is_boosted,is_verified,verification_status,boost_expires_at,subscription_tier,user_roles,find_work_type,hire_talent_type,plan,plan_expires_at",
+      "id,full_name,email,phone,mobile_number,city,active_role,unlocked_roles,employer_entity:role_metadata->employer->>entity,created_at,is_boosted,is_verified,verification_status,boost_expires_at,subscription_tier,user_roles,find_work_type,hire_talent_type,plan,plan_expires_at",
       { count: "exact" }
     )
 
@@ -58,10 +64,10 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
     query = query.gt("created_at", sevenDaysAgo)
   }
-  else if (filter === "freelancer")  query = query.contains("user_roles", ["find_work"]).in("find_work_type", ["freelancer", "both"])
-  else if (filter === "job_seeker")  query = query.contains("user_roles", ["find_work"]).in("find_work_type", ["job_seeker", "both"])
-  else if (filter === "individual")  query = query.contains("user_roles", ["hire_talent"]).eq("hire_talent_type", "individual")
-  else if (filter === "company")     query = query.contains("user_roles", ["hire_talent"]).eq("hire_talent_type", "company")
+  else if (Object.prototype.hasOwnProperty.call(roleFilters, filter)) {
+    const roleFilter = roleFilters[filter]
+    if (roleFilter) query = query.or(roleFilter)
+  }
 
   const { data: users, count, error } = await query
     .order("created_at", { ascending: false })
@@ -101,7 +107,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     if (city) sp.set("city", city)
     if (state) sp.set("state", state)
     if (district) sp.set("district", district)
-    if (role) sp.set("role", role)
+    if (role && !roleFilters[f]) sp.set("role", role)
     const s = sp.toString()
     return `/admin/users${s ? `?${s}` : ""}`
   }
