@@ -16,7 +16,6 @@ type Job = {
   stipend_type: string | null
   stipend_amount: number | null
   duration_months: number | null
-  job_applications: { count: number }[]
   openings: number
   is_claimed: boolean
   source_note: string | null
@@ -24,9 +23,8 @@ type Job = {
 
 const rupees = (amount: number) => "₹" + amount.toLocaleString("en-IN")
 
-export default function JobSearchCard({ job, applied }: { job: Job; applied: boolean }) {
+export default function JobSearchCard({ job, applied, applicantCount }: { job: Job; applied: boolean; applicantCount?: number }) {
   const details = "/jobs/" + job.id
-  const count = job.job_applications[0]?.count
   const salary = job.listing_type === "internship" ? internshipTerms(job) : job.salary_min && job.salary_max
     ? rupees(job.salary_min) + " – " + rupees(job.salary_max)
     : job.salary_min ? "From " + rupees(job.salary_min) : job.salary_max ? "Up to " + rupees(job.salary_max) : "Salary on request"
@@ -41,7 +39,7 @@ export default function JobSearchCard({ job, applied }: { job: Job; applied: boo
     <div className="flex flex-wrap gap-2 text-xs text-slate-600">
       <ContentTimestamp createdAt={job.created_at} />
       {job.openings > 1 && <span className="rounded-full bg-indigo-50 px-2 font-semibold text-indigo-700">{job.openings} openings</span>}
-      {count != null && <span>{count < 5 ? "Be among the first 5 to apply" : count + " applied"}</span>}
+      {applicantCount != null && <span>{applicantCount < 5 ? "Be among the first 5 to apply" : applicantCount + " applied"}</span>}
     </div>
     {!job.is_claimed && <p className="text-xs text-slate-600">{job.source_note} <Link className="relative font-semibold text-indigo-700 underline" href={"/jobs/claim?job=" + job.id}>Claim or edit this listing</Link></p>}
     {applied ? <span className="rounded-xl bg-emerald-50 p-2.5 text-center text-sm font-semibold text-emerald-800">Applied</span> :

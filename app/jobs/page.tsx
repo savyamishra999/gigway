@@ -25,7 +25,7 @@ export default async function JobsPage({ searchParams }: {
   const matches = []
   const needle = keyword.toLowerCase()
   for (let offset = keyword ? 0 : (page - 1) * size; ; offset += 100) {
-    let query = db.from("jobs").select("id,title,company_name,location,work_mode,target_district,created_at,salary_min,salary_max,listing_type,stipend_type,stipend_amount,duration_months,skills_required,openings,is_claimed,source_note,job_applications(count)")
+    let query = db.from("jobs").select("id,title,company_name,location,work_mode,target_district,created_at,salary_min,salary_max,listing_type,stipend_type,stipend_amount,duration_months,skills_required,openings,is_claimed,source_note")
       .eq("status", "active").eq("listing_type", internship ? "internship" : "job")
     if (mode !== "all") query = query.eq("work_mode", mode)
     if (location) query = query.eq("target_state", location.state).eq("target_district", location.district)
@@ -37,9 +37,13 @@ export default async function JobsPage({ searchParams }: {
   }
   const start = keyword ? (page - 1) * size : 0
   const jobs = matches.slice(start, start + size)
-  const user = await viewer
-  const applied = user && jobs.length ? await db.from("job_applications").select("job_id").eq("applicant_id", user.id).in("job_id", jobs.map(job => job.id)) : null
+  const ids = jobs.map(job => job.id)
+  const [applied, activity] = await Promise.all([
+    viewer.then(user => user && ids.length ? db.from("job_applications").select("job_id").eq("applicant_id", user.id).in("job_id", ids) : null),
+    ids.length ? db.rpc("marketplace_job_apply_counts", { p_jobs: ids }) : null,
+  ])
   const appliedIds = new Set(applied?.data?.map(row => row.job_id))
+  const counts = new Map<string, number>((activity?.data ?? []).map((row: { job_id: string; applications: number }) => [row.job_id, Number(row.applications)]))
   const href = (overrides: Record<string, string>) => "/jobs?" + new URLSearchParams({ type: internship ? "internship" : "job", mode, city: selectedLocation, q: keyword, ...overrides })
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900">
     <div className="mx-auto max-w-5xl space-y-5">
@@ -68,7 +72,7 @@ export default async function JobsPage({ searchParams }: {
       </form>
       {selectedLocation && !location && <p role="status" className="text-sm text-slate-600">Choose a district from the suggestions to filter by location.</p>}
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Employers never charge money for interviews or job offers. Report immediately if anyone asks for payment.</p>
-      {jobs.length ? <div className="grid gap-3 sm:grid-cols-2">{jobs.map(job => <JobCard key={job.id} job={job} applied={appliedIds.has(job.id)} />)}</div> :
+      {jobs.length ? <div className="grid gap-3 sm:grid-cols-2">{jobs.map(job => <JobCard key={job.id} job={job} applied={appliedIds.has(job.id)} applicantCount={activity?.error ? undefined : counts.get(job.id) ?? 0} />)}</div> :
         <p className="rounded-xl border bg-white p-5 text-slate-600">No openings match these filters.</p>}
       <nav aria-label="Pages" className="flex gap-4 text-sm font-bold text-indigo-700">
         {page > 1 && <Link href={href({ page: String(page - 1) })}>Previous</Link>}
