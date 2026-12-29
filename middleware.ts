@@ -7,6 +7,7 @@ import { offerSlug, partnerCookie, partnerRef, referralLifetime, sealPartnerRef 
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com")
   .split(",").map(e => e.trim().toLowerCase())
+const endedSessionCodes = new Set(["session_not_found", "session_expired", "refresh_token_not_found", "refresh_token_already_used"])
 
 export async function middleware(req: NextRequest) {
   const startedAt = Date.now()
@@ -70,11 +71,24 @@ export async function middleware(req: NextRequest) {
       if (process.env.NODE_ENV === "development" || process.env.GIGWAY_PERF_DIAGNOSTICS === "1") {
         console.info("gigway_perf", { stage: "middleware_auth", pathname, durationMs: Date.now() - startedAt, authenticated: !!session })
       }
-    } catch {
-      // Keep the destination and give the user a finite retry, not a false logout.
-      return new NextResponse("Your session could not be checked. Please reload to try again.", {
-        status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" },
-      })
+    } catch (error) {
+      const authError = error as { code?: string; name?: string } | null
+      const endedSession = authError?.name === "AuthSessionMissingError" || endedSessionCodes.has(authError?.code ?? "")
+      const publicFeed = pathname === "/" || pathname === "/jobs" || pathname === "/projects"
+      if (endedSession && !publicFeed) {
+        const login = new URL("/login", req.url)
+        login.searchParams.set("error", "session_expired")
+        const next = safeReturnTo(pathname + req.nextUrl.search, safeReturnTo(req.nextUrl.searchParams.get("next"), ""))
+        if (next) login.searchParams.set("next", next)
+        return redirectWithCookies(login)
+      }
+      if (!endedSession && !publicFeed) {
+        return new NextResponse(
+          '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign-in check unavailable | GigWay</title><main><h1>Sign-in check temporarily unavailable</h1><p>Please try again in a moment.</p><a href="">Retry</a></main></html>',
+          { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "5" } },
+        )
+      }
+      res.headers.set("Cache-Control", "private, no-store")
     }
   }
 

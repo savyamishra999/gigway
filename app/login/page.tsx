@@ -36,7 +36,11 @@ function LoginForm() {
   const [step, setStep]     = useState<"entry" | "otp">("entry")
   const [loading, setLoading] = useState(false)
   const { user: currentUser } = useAuthUi()
-  const [msg, setMsg]       = useState<{ type: "success" | "error"; text: string } | null>(searchParams.get("error") ? { type: "error", text: "Sign-in could not be completed. Please try again. If you already signed in, continue below." } : null)
+  const authError = searchParams.get("error")
+  const [msg, setMsg]       = useState<{ type: "success" | "error"; text: string } | null>(authError ? {
+    type: "error",
+    text: authError === "session_expired" ? "Your session ended. Sign in again to continue." : "Sign-in could not be completed. Please try again. If you already signed in, continue below.",
+  } : null)
   const supabase = createClient()
 
   const runAuth = async (operation: () => Promise<void>) => {
