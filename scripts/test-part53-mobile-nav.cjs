@@ -47,6 +47,7 @@ console.log('PASS signed-in navigation, avatar tools, guest navigation and route
 
 (async () => {
   const entry = moduleAt("lib/onboarding/entry.ts", { "./roles": moduleAt("lib/onboarding/roles.ts", {}) });
+  const activation = moduleAt("lib/onboarding/activation.ts", { "@/lib/onboarding/entry": entry }, { URL });
   const returnTo = moduleAt("lib/auth/return-to.ts", {}, { URL, URLSearchParams });
   for (const [next, destination, expected, intent] of [
     [undefined, '/dashboard/gig-partner', '/dashboard/gig-partner'],
@@ -55,15 +56,19 @@ console.log('PASS signed-in navigation, avatar tools, guest navigation and route
     ['/tools/pitch', '/dashboard/freelancer', '/tools/pitch'],
     ['/jobs/12345678-1234-1234-1234-123456789abc?apply=1', '/onboarding/profile', '/jobs/12345678-1234-1234-1234-123456789abc?apply=1', 'employer'],
     [undefined, '/onboarding/profile', '/dashboard', '//outside.example'],
-    [undefined, '/onboarding/setup/employer', '/dashboard', 'employer'],
+    [undefined, '/onboarding/setup/employer', '/dashboard?intent=employer', 'employer'],
+    [undefined, '/onboarding/profile', '/dashboard?intent=freelancer', 'freelancer'],
     [undefined, '/dashboard/intern', '/dashboard/intern', 'employer'],
   ]) {
     const postLogin = moduleAt('app/auth/post-login/page.tsx', {
       'next/navigation': { redirect(href) { throw Error('redirect:' + href) } },
+      'next/server': { after() {} },
       '@/lib/onboarding/server': { readSetup: async () => ({}), setupDestination: () => destination },
       '@/lib/auth/server': { getViewer: async () => ({ id: 'qa', email: 'nav-fixture@example.invalid' }) },
       '@/lib/auth/return-to': returnTo,
       '@/lib/onboarding/entry': entry,
+      '@/lib/onboarding/activation': activation,
+      '@/lib/onboarding/activation-server': { recordActivation: async () => true },
     }, { process: { env: {} } }).default;
     await assert.rejects(postLogin({ searchParams: Promise.resolve({ next, intent }) }), e => e.message === 'redirect:' + expected);
   }

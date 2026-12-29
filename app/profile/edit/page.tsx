@@ -6,10 +6,11 @@ import WorkModesEditor from "@/components/identity/WorkModesEditor"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import SmartVoiceEditor from "@/components/marketplace/SmartVoiceEditor"
 import ProfileContactEditor from "@/components/profile/ProfileContactEditor"
+import QuickTalentProfile from "@/components/profile/QuickTalentProfile"
 import { indiaLocation } from "@/lib/marketplace/india-location"
 import CandidateProfileEditor from "@/components/marketplace/CandidateProfileEditor"
 
-export default async function EditProfilePage({ searchParams }: { searchParams: Promise<{ section?: string }> }) {
+export default async function EditProfilePage({ searchParams }: { searchParams: Promise<{ section?: string; start?: string }> }) {
   const supabase = await createClient()
   const user = await getViewer()
 
@@ -18,6 +19,11 @@ export default async function EditProfilePage({ searchParams }: { searchParams: 
   }
   const query = await searchParams
   const setup = await readSetup(user.id)
+  if (query.start === "freelancer" && setup && !setup.is_banned) {
+    return <main className="mx-auto max-w-xl px-4 py-8"><QuickTalentProfile publicHref={setup.profile_completed && setup.username ? "/profile" : undefined} initial={{
+      name: setup.full_name?.trim() ?? "", headline: setup.tagline ?? "", skills: setup.skills ?? [],
+    }} /></main>
+  }
   const candidate = !setup?.is_banned && setup?.unlocked_roles.includes("job_seeker")
   if (candidate && query.section === "candidate") {
     return <div className="mx-auto max-w-3xl px-4 py-8"><CandidateProfileEditor id={user.id} /></div>

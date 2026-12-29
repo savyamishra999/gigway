@@ -1,5 +1,6 @@
 import { isAdminEmail } from "@/lib/admin/access"
 import { hasMarketplaceBasics, readSetup } from "@/lib/onboarding/server"
+import { journeyFromIntent, nextActions } from "@/lib/onboarding/activation"
 import { loginForCurrent } from "@/lib/auth/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
@@ -75,7 +76,7 @@ function Empty({ message, cta, href }: { message: string; cta: string; href: str
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ intent?: string }> }) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(await loginForCurrent("/dashboard"))
@@ -93,18 +94,24 @@ export default async function DashboardPage() {
   // Unconfigured roles must never silently render as "Hire Talent" (the old ternary
   // default) — send the user to finish the role/work-intent step instead.
   if (!profile?.profile_completed || !profile.username || !roles.isConfigured) {
+    const action = nextActions[journeyFromIntent((await searchParams).intent)]
     return <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
       <div className="mx-auto max-w-3xl">
         <h1 className="text-2xl font-bold">Welcome to GigWay</h1>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <section className="mt-4 space-y-3 rounded-2xl bg-indigo-700 p-5 text-white">
+          <h2 className="text-lg font-bold">{action.title}</h2>
+          <p className="text-sm text-indigo-100">{action.detail}</p>
+          <Link href={action.href} className="inline-flex min-h-11 items-center rounded-xl bg-white px-4 font-semibold text-indigo-800">{action.label}</Link>
+        </section>
+        <nav aria-label="More ways to use GigWay" className="mt-5 flex flex-wrap gap-3">
           {[
             ["/jobs", "Browse jobs"],
             ["/projects", "Browse projects"],
             ["/jobs/new", "Post a job"],
             ["/dashboard/hiring", "Manage applicants"],
             ["/profile/edit", "Edit your profile"],
-          ].map(([href, label]) => <Link key={href} href={href} className="rounded-xl border border-slate-200 bg-white p-4 font-semibold text-indigo-700">{label}</Link>)}
-        </div>
+          ].filter(([href]) => href !== action.href).map(([href, label]) => <Link key={href} href={href} className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-indigo-700">{label}</Link>)}
+        </nav>
       </div>
     </main>
   }

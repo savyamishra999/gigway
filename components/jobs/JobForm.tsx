@@ -1,4 +1,5 @@
 "use client"
+import { ActivationView, trackActivation, useTrackFormStart } from "@/components/onboarding/ActivationTracking"
 
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 
@@ -64,16 +65,20 @@ export default function JobForm({ userId, hasMobile, hasDistrict, organizations 
     setSkillInput("")
   }
 
+  const startForm = useTrackFormStart("post_job")
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    startForm()
     const locationFields = Object.fromEntries(new FormData(e.currentTarget))
     setLoading(true)
     setError("")
 
-    const response = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...locationFields, title, description, company_name: companyName || null, location: location || null, job_type: internship ? "internship" : jobType, salary_min: salaryMin ? parseInt(salaryMin) : null, salary_max: salaryMax ? parseInt(salaryMax) : null, skills_required: skills, category, experience_required: experienceRequired || null, deadline: deadline || null, organizationId: organizationId || undefined }) })
-    const result = await response.json().catch(() => ({}))
+    const response = await fetch("/api/jobs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...locationFields, title, description, company_name: companyName || null, location: location || null, job_type: internship ? "internship" : jobType, salary_min: salaryMin ? parseInt(salaryMin) : null, salary_max: salaryMax ? parseInt(salaryMax) : null, skills_required: skills, category, experience_required: experienceRequired || null, deadline: deadline || null, organizationId: organizationId || undefined }) }).catch(() => null)
+    const result = (await response?.json().catch(() => ({}))) ?? {}
     setLoading(false)
-    if (!response.ok) {
+    trackActivation("post_job", response?.ok ? "save_succeeded" : "save_failed")
+    if (!response?.ok) {
       setError(result.error || "Error posting job")
       return
     }
@@ -97,7 +102,8 @@ export default function JobForm({ userId, hasMobile, hasDistrict, organizations 
         <CardTitle className="text-white text-2xl">Post a Job or Internship</CardTitle>
       </CardHeader>
       <CardContent className="p-6">
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onChange={startForm} onSubmit={handleSubmit} className="space-y-5">
+          <ActivationView journey="post_job" />
           <label className="block text-sm font-semibold text-white">Opportunity type
             <select name="listing_type" value={listingType} onChange={event => setListingType(event.target.value === "internship" ? "internship" : "job")} className="mt-1 block w-full rounded-lg bg-white px-3 py-2 text-brand-midnight">
               <option value="job">Job</option><option value="internship">Internship</option>

@@ -13,6 +13,7 @@ const metrics = [
 const shortcuts = [
   ["/admin/deals", "Review deals & disputes"],
   ["/admin/users", "Manage users"],
+  ["/admin/activation", "View first actions and drop-off"],
   ["/admin/utility-verifications", "Review badge applications"],
   ["/admin/jobs", "Manage jobs"],
   ["/admin/jobs/public", "Publish public jobs and review claims"],

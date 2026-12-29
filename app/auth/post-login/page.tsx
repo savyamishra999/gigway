@@ -3,6 +3,9 @@ import { onboardingDb, readSetup, setupDestination } from "@/lib/onboarding/serv
 import { getViewer } from "@/lib/auth/server"
 import { safeReturnTo, loginHref } from "@/lib/auth/return-to"
 import { withOnboardingIntent } from "@/lib/onboarding/entry"
+import { after } from "next/server"
+import { journeyFromIntent } from "@/lib/onboarding/activation"
+import { recordActivation } from "@/lib/onboarding/activation-server"
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com")
   .split(",").map(e => e.trim().toLowerCase())
@@ -28,5 +31,7 @@ export default async function PostLoginPage({ searchParams }: { searchParams: Pr
   }
   const destination = setupDestination(profile)
   if (destination === "/contact") redirect(destination)
-  redirect(next || (destination.startsWith("/dashboard") ? destination : "/dashboard"))
+  const journey = journeyFromIntent(query.intent, next)
+  after(async () => { await recordActivation(user.id, journey, "signed_in").catch(() => false) })
+  redirect(next || (destination.startsWith("/dashboard") ? destination : withOnboardingIntent("/dashboard", query.intent)))
 }

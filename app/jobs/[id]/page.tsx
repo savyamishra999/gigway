@@ -207,7 +207,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
               {user && !hasApplied && !isOwner && job.status === "active" && (
                   <div className="space-y-4">
-                    <ApplicationActions job={id} autoOpen={apply === "1"} referral={referral} hasMobile={/^[0-9]{10}$/.test(applicantSetup?.mobile_number ?? "")}
+                    <ApplicationActions job={id} internship={job.listing_type === "internship"} autoOpen={apply === "1"} referral={referral} hasMobile={/^[0-9]{10}$/.test(applicantSetup?.mobile_number ?? "")}
                       hasDistrict={Boolean(applicantSetup?.home_state && applicantSetup?.home_district)} extraApplyEnabled={process.env.MARKETPLACE_PAYMENTS_MODE === "live"} />
                   </div>
               )}

@@ -15,11 +15,11 @@ export async function generateMetadata(
   const supabase = await createClient()
   const { data: f } = await supabase
     .from("profiles")
-    .select("full_name, tagline, skills, hourly_rate")
+    .select("full_name, tagline, skills, hourly_rate, is_private, profile_completed")
     .eq("id", id)
     .single()
 
-  if (!f) return { title: "Freelancer Not Found | GigWay" }
+  if (!f?.full_name?.trim() || f.is_private || !f.profile_completed) return { title: "Freelancer profile | GigWay", robots: { index: false, follow: false } }
 
   const skills = Array.isArray(f.skills) ? f.skills.slice(0, 3).join(", ") : ""
   return {
@@ -45,7 +45,7 @@ export default async function FreelancerDetailPage(props: { params: Promise<{ id
 
   const { data: freelancer } = await supabase
     .from("profiles")
-    .select("id,full_name,avatar_url,tagline,bio,skills,hourly_rate,availability,avg_rating,is_verified,location,created_at,portfolio_links")
+    .select("id,full_name,avatar_url,tagline,bio,skills,hourly_rate,availability,avg_rating,is_verified,location,created_at,portfolio_links,is_private,profile_completed")
     .eq("id", id)
     .single()
 
@@ -69,12 +69,15 @@ export default async function FreelancerDetailPage(props: { params: Promise<{ id
   const avInfo = availabilityLabel[freelancer.availability || ""] || null
 
   const hasContent = !!(
-    freelancer.bio ||
+    freelancer.bio?.trim() || freelancer.tagline?.trim() ||
     (freelancer.skills && freelancer.skills.length > 0) ||
     (gigs && gigs.length > 0) ||
     (freelancer.portfolio_links && freelancer.portfolio_links.length > 0) ||
     (reviews && reviews.length > 0)
   )
+  const isOwner = user?.id === id
+  const draft = !freelancer.full_name?.trim() || !hasContent || freelancer.is_private === true || freelancer.profile_completed !== true
+  if (!isOwner && draft) notFound()
 
   // Rating breakdown
   const breakdown = [5, 4, 3, 2, 1].map(star => ({
@@ -163,20 +166,16 @@ export default async function FreelancerDetailPage(props: { params: Promise<{ id
           <div className="lg:col-span-2 space-y-5">
 
             {/* Incomplete profile notice */}
-            {!hasContent && (
+            {draft && (
               <div className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl p-8 text-center">
                 <div className="w-16 h-16 rounded-2xl bg-[#1E1E2E] flex items-center justify-center mx-auto mb-4">
                   <span className="text-3xl">📋</span>
                 </div>
-                <h3 className="text-white font-bold text-lg mb-2">Profile not complete yet</h3>
+                <h3 className="text-white font-bold text-lg mb-2">Your portfolio draft</h3>
                 <p className="text-[#6B7280] text-sm max-w-xs mx-auto leading-relaxed">
-                  This freelancer has just joined and hasn&apos;t filled in their skills, bio, or gigs yet.
+                  Add a headline and skills to show clients what you do.
                 </p>
-                {user && user.id !== id && (
-                  <p className="text-[#4B5563] text-xs mt-4">
-                    You can still send them a message to connect.
-                  </p>
-                )}
+                <Link href="/profile/edit?start=freelancer" className="mt-4 inline-flex rounded-xl bg-indigo-600 px-4 py-2 font-bold text-white">Continue setup</Link>
               </div>
             )}
 

@@ -102,6 +102,7 @@ export default async function FreelancersPage() {
     .limit(44)
 
   const initialFreelancers = [...(boosted ?? []), ...(planActive ?? []), ...(rest ?? [])]
+    .filter(profile => profile.full_name?.trim() && (profile.tagline?.trim() || profile.bio?.trim() || profile.skills?.some((skill: string) => skill.trim())))
 
   return (
     <div className="min-h-screen bg-brand-ivory pb-24">

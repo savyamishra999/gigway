@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 import PurchaseButton from "@/components/marketplace/PurchaseButton"
+import { trackActivation, useTrackFormStart } from "@/components/onboarding/ActivationTracking"
 
 type ApplyProps = ({ job: string; referral?: string; smart?: boolean } | { project: string }) & {
-  hasMobile?: boolean; hasDistrict?: boolean; extraApplyEnabled?: boolean; autoOpen?: boolean
+  hasMobile?: boolean; hasDistrict?: boolean; extraApplyEnabled?: boolean; autoOpen?: boolean; internship?: boolean
 }
 
 export default function ApplicationActions(props: ApplyProps | { id: string; status: string }) {
@@ -18,9 +19,16 @@ export default function ApplicationActions(props: ApplyProps | { id: string; sta
   const formRef = useRef<HTMLFormElement>(null)
   const applyDialog = useRef<HTMLDialogElement>(null)
   const packDialog = useRef<HTMLDialogElement>(null)
+  const journey = "project" in props ? "apply_project" : "internship" in props && props.internship ? "apply_internship" : "apply_job"
+  const startForm = useTrackFormStart(journey)
   useEffect(() => { if (showPack) packDialog.current?.showModal() }, [showPack])
   const autoOpen = "autoOpen" in props && props.autoOpen
-  useEffect(() => { if (autoOpen && !applyDialog.current?.open) applyDialog.current?.showModal() }, [autoOpen])
+  useEffect(() => {
+    if (autoOpen && !applyDialog.current?.open) {
+      applyDialog.current?.showModal()
+      trackActivation(journey, "action_opened")
+    }
+  }, [autoOpen, journey])
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -63,6 +71,7 @@ export default function ApplicationActions(props: ApplyProps | { id: string; sta
     }
   }
   async function submit(status?: string) {
+    if (apply) startForm()
     setBusy(true)
     setError("")
     try {
@@ -76,19 +85,21 @@ export default function ApplicationActions(props: ApplyProps | { id: string; sta
         body: "id" in props ? JSON.stringify({ id: props.id, status }) : form,
         signal: AbortSignal.timeout(15000),
       })
-      if (response.status === 402 && apply) { setShowPack(true); return }
+      if (response.status === 402 && apply) { trackActivation(journey, "save_failed"); setShowPack(true); return }
       if (!response.ok) throw new Error((await response.json()).error)
+      if (apply) trackActivation(journey, "save_succeeded")
       applyDialog.current?.close()
       router.refresh()
     } catch (failure) {
+      if (apply) trackActivation(journey, "save_failed")
       setError(failure instanceof Error ? failure.message : "Could not save.")
     } finally { setBusy(false) }
   }
   return <div className="mt-2">
     {apply ? <>
-      <button type="button" onClick={() => applyDialog.current?.showModal()} className="w-full rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">Apply</button>
+      <button type="button" onClick={() => { applyDialog.current?.showModal(); trackActivation(journey, "action_opened") }} className="w-full rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">Apply</button>
       <dialog ref={applyDialog} aria-label="Send application" className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-5 text-slate-900 backdrop:bg-slate-950/50">
-      <form ref={formRef} className="space-y-3" onSubmit={event => { event.preventDefault(); if (!busy && !recording) void submit() }}>
+      <form ref={formRef} className="space-y-3" onChange={startForm} onSubmit={event => { event.preventDefault(); if (!busy && !recording) void submit() }}>
       <div className="flex items-center justify-between gap-2"><h2 className="font-bold">Send application</h2>
         <button type="button" onClick={() => applyDialog.current?.close()} className="min-h-10 px-2 text-sm font-semibold text-indigo-700">Close</button></div>
       {!props.hasMobile && <label className="block text-sm font-semibold">Mobile number

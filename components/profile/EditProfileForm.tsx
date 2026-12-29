@@ -1,4 +1,5 @@
 "use client"
+import { ActivationView, trackActivation, useTrackFormStart } from "@/components/onboarding/ActivationTracking"
 
 import { MediaImage } from "@/components/ui/media-image";
 
@@ -211,7 +212,9 @@ export default function EditProfileForm({ profile, userId, activeModes = [], org
     return digits.length === 10 || digits.length === 12
   }
 
+  const startActivation = useTrackFormStart("edit_profile")
   const handleSave = async () => {
+    startActivation()
     setLoading(true); setError(null); setSuccess(null)
 
     if (formData.phone.trim() && !validatePhone(formData.phone)) { setError("Enter a valid 10-digit Indian phone number"); setLoading(false); return }
@@ -253,9 +256,10 @@ export default function EditProfileForm({ profile, userId, activeModes = [], org
       updatePayload.gst_number      = formData.gst_number || null
     }
 
-    const response = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updatePayload) })
-    const result = await response.json().catch(() => ({}))
-    if (!response.ok) { setError(result.error === "upgrade_required" ? "Your portfolio is growing. You've used your free showcase slots — upgrade to Pro for up to 20 projects." : result.error || "Failed to save profile."); setLoading(false); return }
+    const response = await fetch("/api/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(updatePayload) }).catch(() => null)
+    const result = (await response?.json().catch(() => ({}))) ?? {}
+    trackActivation("edit_profile", response?.ok ? "save_succeeded" : "save_failed")
+    if (!response?.ok) { setError(result.error === "upgrade_required" ? "Your portfolio is growing. You've used your free showcase slots — upgrade to Pro for up to 20 projects." : result.error || "Failed to save profile."); setLoading(false); return }
 
     refreshProfile(userId)
     setSuccess("Profile saved successfully!")
@@ -264,7 +268,8 @@ export default function EditProfileForm({ profile, userId, activeModes = [], org
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" onChange={startActivation}>
+      <ActivationView journey="edit_profile" />
       {error && <div className="p-4 rounded-lg border bg-red-500/10 border-red-500/30 text-red-400 text-sm font-medium">{error}</div>}
       {success && <div className="p-4 rounded-lg border bg-emerald-500/10 border-emerald-500/30 text-emerald-400 text-sm font-medium">{success}</div>}
 

@@ -124,7 +124,7 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
         <Link className="font-bold underline" href={"/jobs/" + job.id}>{job.title}</Link><p className="mb-2">{job.company_name}</p>
         {job.listing_type === "internship" && <p className="mb-2 text-sm">{internshipTerms(job)}</p>}
         {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> :
-          <ApplicationActions job={job.id} hasMobile={/^[0-9]{10}$/.test(setup?.mobile_number ?? "")}
+          <ApplicationActions job={job.id} internship={job.listing_type === "internship"} hasMobile={/^[0-9]{10}$/.test(setup?.mobile_number ?? "")}
             hasDistrict={Boolean(setup?.home_state && setup?.home_district)} extraApplyEnabled={process.env.MARKETPLACE_PAYMENTS_MODE === "live"} />}
       </article>)}
       </>}

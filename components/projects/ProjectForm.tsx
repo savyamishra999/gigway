@@ -1,4 +1,5 @@
 "use client"
+import { ActivationView, trackActivation, useTrackFormStart } from "@/components/onboarding/ActivationTracking"
 
 import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
 
@@ -57,15 +58,19 @@ export default function ProjectForm({ userId, hasMobile, organizations = [], ini
 
   const removeSkill = (skill: string) => setSkillsRequired(prev => prev.filter(s => s !== skill))
 
+  const startForm = useTrackFormStart("post_project")
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    startForm()
     if (!budget || parseFloat(budget) <= 0) { setError("Please enter a valid budget"); return }
     setLoading(true)
     setError("")
 
-    const response = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(new FormData(e.currentTarget)), title, description, category, project_type: projectType, budget, deadline, skills_required: skillsRequired, organizationId: organizationId || undefined }) })
-    const data = await response.json().catch(() => ({})); setLoading(false)
-    if (!response.ok) setError(data.error === "upgrade_required" ? "Your free project slot is already active. Upgrade to GigWay Business for more hiring capacity." : data.error || "Unable to post project.")
+    const response = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(new FormData(e.currentTarget)), title, description, category, project_type: projectType, budget, deadline, skills_required: skillsRequired, organizationId: organizationId || undefined }) }).catch(() => null)
+    const data = (await response?.json().catch(() => ({}))) ?? {}; setLoading(false)
+    trackActivation("post_project", response?.ok ? "save_succeeded" : "save_failed")
+    if (!response?.ok) setError(data.error === "upgrade_required" ? "Your free project slot is already active. Upgrade to GigWay Business for more hiring capacity." : data.error || "Unable to post project.")
     else setCreatedId(data.project_id)
   }
 
@@ -77,7 +82,8 @@ export default function ProjectForm({ userId, hasMobile, organizations = [], ini
         <CardTitle className="text-white text-2xl">Post a New Project</CardTitle>
       </CardHeader>
       <CardContent className="p-6">
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onChange={startForm} onSubmit={handleSubmit} className="space-y-6">
+          <ActivationView journey="post_project" />
           {!hasMobile && <label className="block text-sm font-semibold text-white">Mobile number (private)<input name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[0-9]{10}" required className="mt-1 block w-full rounded-lg border bg-white p-2 text-slate-900" /></label>}
           <fieldset className="space-y-2 rounded-lg bg-white p-3 text-slate-900"><legend>Project location</legend>
             <label className="block">Work mode <select name="work_mode" className="rounded-lg border px-2 py-1"><option value="online">Online / WFH</option><option value="local">Local</option></select></label>
