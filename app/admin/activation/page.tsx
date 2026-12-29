@@ -16,7 +16,7 @@ const stageLabels: Record<Stage, string> = {
 export default async function ActivationOverview() {
   if (!await adminViewer()) redirect("/login")
   const { data, error } = await onboardingDb().rpc("marketplace_activation_overview")
-  const counts = new Map((data ?? []).map((row: { journey: Journey; stage: Stage; accounts: number }) => [
+  const counts = new Map<string, number>((data ?? []).map((row: { journey: Journey; stage: Stage; accounts: number }) => [
     row.journey + ":" + row.stage, Number(row.accounts),
   ]))
   return <main className="mx-auto max-w-5xl space-y-4 px-4 py-8 text-slate-900">
