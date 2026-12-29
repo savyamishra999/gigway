@@ -2,7 +2,7 @@
 import type { Metadata } from "next"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { getViewer } from "@/lib/auth/server"
-import { indiaStates, legacyIndiaLocation } from "@/lib/marketplace/india-location"
+import { indiaStates, searchIndiaDistrict } from "@/lib/marketplace/india-location"
 import ContentTimestamp from "@/components/ui/ContentTimestamp"
 
 export const metadata: Metadata = { title: "Browse Projects | GigWay", alternates: { canonical: "https://www.gigway.in/projects" } }
@@ -12,7 +12,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const params = await searchParams
   const mode = params.mode === "local" || params.mode === "online" ? params.mode : "all"
   const city = typeof params.city === "string" ? params.city.slice(0, 180) : ""
-  const location = districts.find(entry => entry.district + ", " + entry.state === city) ?? legacyIndiaLocation(city)
+  const location = searchIndiaDistrict(city)
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : ""
   const page = Math.max(1, Math.min(1000, Number.parseInt(params.page ?? "", 10) || 1))
   const size = 24
@@ -50,7 +50,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
               <span className="block rounded-full px-3 py-2 text-sm peer-checked:bg-indigo-600 peer-checked:text-white peer-focus-visible:outline">{label}</span></label>)}
         </fieldset>
         <input name="city" aria-label="City or district" placeholder="Any city / district" defaultValue={city} list="project-districts" className="min-w-0 rounded-xl border bg-white px-3 py-2 text-sm" />
-        <datalist id="project-districts">{districts.map(({ district, state }) => <option key={district + state} value={district + ", " + state} />)}</datalist>
+        <datalist id="project-districts"><option value="Noida / Gautam Buddha Nagar" />{districts.map(({ district, state }) => <option key={district + state} value={district + ", " + state} />)}</datalist>
         <input type="search" name="q" aria-label="Project keyword" placeholder="Title, skill or client" defaultValue={q} className="min-w-0 grow rounded-xl border bg-white px-3 py-2 text-sm" />
         <button className="min-h-10 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white">Search</button>
       </form>

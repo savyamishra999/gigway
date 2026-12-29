@@ -16,3 +16,12 @@ export function legacyIndiaLocation(city: unknown): IndiaLocation | null {
     .filter(district => district.toLowerCase() === name).map(district => ({ state, district })))
   return matches.length === 1 ? matches[0] : null
 }
+
+export function searchIndiaDistrict(value: string): IndiaLocation | null {
+  const query = value.trim().toLowerCase()
+  if (query === "noida" || query === "noida / gautam buddha nagar") {
+    return indiaLocation("Uttar Pradesh", "Gautam Buddha Nagar")
+  }
+  const [district, state] = value.split(",").map(part => part.trim())
+  return state ? indiaLocation(state, district) : legacyIndiaLocation(district)
+}

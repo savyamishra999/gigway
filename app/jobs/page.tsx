@@ -2,7 +2,7 @@
 import type { Metadata } from "next"
 import { onboardingDb } from "@/lib/onboarding/server"
 import { getViewer } from "@/lib/auth/server"
-import { indiaStates, legacyIndiaLocation } from "@/lib/marketplace/india-location"
+import { indiaStates, searchIndiaDistrict } from "@/lib/marketplace/india-location"
 import JobCard from "@/components/jobs/JobSearchCard"
 
 export const metadata: Metadata = { title: "Jobs | GigWay", alternates: { canonical: "https://www.gigway.in/jobs" } }
@@ -15,7 +15,7 @@ export default async function JobsPage({ searchParams }: {
   const params = await searchParams
   const mode = params.mode === "local" || params.mode === "online" ? params.mode : "all"
   const selectedLocation = params.city ?? (params.district && params.state ? params.district + ", " + params.state : "")
-  const location = districts.find(entry => entry.district + ", " + entry.state === selectedLocation) ?? legacyIndiaLocation(selectedLocation)
+  const location = searchIndiaDistrict(selectedLocation)
   const keyword = typeof params.q === "string" ? params.q.trim().slice(0, 100) : ""
   const internship = params.type === "internship"
   const page = Math.max(1, Math.min(1000, Number.parseInt(params.page ?? "", 10) || 1))
@@ -62,7 +62,7 @@ export default async function JobsPage({ searchParams }: {
             </label>)}
         </fieldset>
         <input className="min-w-0 rounded-xl border bg-white px-3 py-2 text-sm" name="city" aria-label="City or district" placeholder="Any city / district" defaultValue={selectedLocation} list="job-districts" />
-        <datalist id="job-districts">{districts.map(({ state, district }) => <option key={state + district} value={district + ", " + state} />)}</datalist>
+        <datalist id="job-districts"><option value="Noida / Gautam Buddha Nagar" />{districts.map(({ state, district }) => <option key={state + district} value={district + ", " + state} />)}</datalist>
         <input className="min-w-0 grow rounded-xl border bg-white px-3 py-2 text-sm" type="search" name="q" aria-label="Job keyword" placeholder="Title, skill or company" defaultValue={keyword} />
         <button className="min-h-10 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white">Search</button>
       </form>

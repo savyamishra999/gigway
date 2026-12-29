@@ -39,7 +39,7 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
   if (role === "employer" || role === "consultant") {
     const ownership = role === "employer" ? await managedJobFilter(owner.id) : "client_id.eq." + owner.id + ",poster_id.eq." + owner.id
     if (!ownership) return <p role="alert">Listing permissions could not be loaded.</p>
-    const { data: jobs, error } = await db.from("jobs").select("id,title,status,hiring_commission,listing_type,stipend_type,stipend_amount,duration_months")
+    const { data: jobs, error } = await db.from("jobs").select("id,title,status,hiring_commission,listing_type,stipend_type,stipend_amount,duration_months,source_note")
       .or(ownership).order("created_at", { ascending: false }).limit(30)
     const ids = (jobs ?? []).map(job => job.id)
     const applications = ids.length ? await db.from("job_applications").select("id,job_id,status,joined_at,viewed_at,audio_intro_url,referred_by_partner_id,consultant_id,profiles:applicant_id(full_name),marketplace_application_files(resume_path),marketplace_smart_applications(card),marketplace_hiring_orders(status,mode,amount_paise)")
@@ -59,8 +59,9 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
         {role === "employer" && job.status === "active" && <PurchaseButton product="featured_job" target={job.id}
           enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
         <Link href={"/jobs/" + job.id + "/edit"} className="mt-1 inline-block text-brand-indigo underline">Edit job</Link>
-        <MarkApplicantsViewed kind="job" listing={job.id} ids={applications.data?.filter(application => application.job_id === job.id && !application.viewed_at).map(application => application.id) ?? []} />
-        <ul className="mt-3 space-y-3">{applications.data?.filter(application => application.job_id === job.id).map(application => {
+        {job.source_note && <Link href={"/dashboard/hiring?job=" + job.id} className="block text-brand-indigo underline">View claimed listing applicants</Link>}
+        {!job.source_note && <MarkApplicantsViewed kind="job" listing={job.id} ids={applications.data?.filter(application => application.job_id === job.id && !application.viewed_at).map(application => application.id) ?? []} />}
+        {!job.source_note && <ul className="mt-3 space-y-3">{applications.data?.filter(application => application.job_id === job.id).map(application => {
           const profile = Array.isArray(application.profiles) ? application.profiles[0] : application.profiles
           const files = application.marketplace_application_files
           const resume = (Array.isArray(files) ? files[0] : files)?.resume_path
@@ -83,7 +84,7 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
             {application.audio_intro_url && application.marketplace_application_files && <audio aria-label="Applicant voice intro" controls preload="none" src={"/api/marketplace/application-file/" + application.id + "?kind=audio"} className="mt-2 max-w-full" />}
             {resume && <a href={"/api/marketplace/application-file/" + application.id} className="mt-2 inline-block underline">Download submitted resume</a>}
           </li>
-        })}</ul>
+        })}</ul>}
       </article>)}</>}
       {role === "consultant" && panel === "referrals" && <>
         <h2 className="text-lg font-bold">Jobs and internships you can refer</h2>
