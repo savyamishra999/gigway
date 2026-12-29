@@ -35,6 +35,7 @@ export default function HiringCheckout({ application, amount }: { application:st
         checkout.open()
       }catch(error){setMessage(error instanceof Error?error.message:"Checkout unavailable.");setBusy(false)}
     }}>{busy?"Checking payment…":"Pay hiring fee · ₹"+amount.toLocaleString("en-IN")}</button>
+    <p className="text-sm leading-5 text-brand-slate">This is the referral fee for a candidate who has joined. GigWay keeps 25% and the referrer earns 75%.</p>
     {message&&<p role="status">{message}</p>}
   </div>
 }

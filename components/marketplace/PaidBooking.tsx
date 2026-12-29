@@ -48,6 +48,7 @@ export default function PaidBooking({ service, slug, enabled, returnTo }: { serv
     <label className="block">Mobile number<input name="phone" required pattern="[0-9]{10}" inputMode="numeric" maxLength={10} autoComplete="tel-national" className="block w-full rounded-lg border p-2"/></label>
     <label className="block">Email<input name="email" required type="email" maxLength={254} autoComplete="email" className="block w-full rounded-lg border p-2"/></label>
     <button disabled={busy || !!pendingOrder} className="rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white">Continue to Razorpay</button>
+    <p className="text-sm leading-5 text-brand-slate">This payment books the service shown above. The seller’s earnings are released after delivery approval.</p>
     {message && <p role="status">{message}</p>}
     {pendingOrder && <a className="underline" href={"/orders/"+pendingOrder}>Check order</a>}
   </form>

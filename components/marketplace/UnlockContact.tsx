@@ -30,6 +30,7 @@ export default function UnlockContact({ candidate }: { candidate: string }) {
           setBusy(false)
         }
       }}>{busy ? "Unlocking..." : "Unlock contact"}</button>
+    <p className="mt-1 text-sm text-brand-slate">Uses one credit to reveal this candidate’s phone number if they’ve agreed to share it.</p>
     {error && <p role="alert" className="mt-1 text-sm text-red-700">{error}</p>}
   </div>
 }
