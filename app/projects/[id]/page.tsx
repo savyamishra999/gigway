@@ -1,13 +1,13 @@
 import PurchaseButton from "@/components/marketplace/PurchaseButton"
 import { onboardingDb, readSetup } from "@/lib/onboarding/server"
-import MarketplaceAction from "@/components/marketplace/MarketplaceAction"
+import { loginHref } from "@/lib/auth/return-to"
 import ContentTimestamp from "@/components/ui/ContentTimestamp";
 import { createClient } from "@/lib/supabase/server"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Calendar, IndianRupee, Users, Clock, ShieldCheck, Pencil, CheckCircle2, Building2 } from "lucide-react"
-import ProposalForm from "@/components/projects/ProposalForm"
+import ApplicationActions from "@/components/marketplace/ApplicationActions"
 import SaveButton from "@/components/projects/SaveButton"
 import ShareButton from "@/components/projects/ShareButton"
 import MarketplaceShareButton from "@/components/social/MarketplaceShareButton"
@@ -59,7 +59,8 @@ export async function generateMetadata(
   }
 }
 
-export default async function ProjectDetailPage(props: { params: Promise<{ id: string }> }) {
+export default async function ProjectDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ apply?: string }> }) {
+  const { apply } = await props.searchParams
   const { id } = await props.params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -194,7 +195,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
 
             {/* Proposal / Action Section */}
             <div>
-              {!user && isOpen && <MarketplaceAction kind="project" listingId={id} title={project.title} />}
+              {!user && isOpen && <Link id="apply" className="inline-block rounded-xl bg-indigo-600 px-4 py-3 font-bold text-white" href={loginHref("/projects/" + id + "?apply=1#apply")}>Sign in to apply</Link>}
 
               {user && isOwner && (
                 <div className="space-y-3">
@@ -220,12 +221,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
               )}
 
               {user && !isOwner && !hasApplied && isOpen && (
-                <ProposalForm
-                  projectId={id}
-                  userId={user.id}
-                  projectTitle={project.title}
-                  projectDescription={project.description}
-                />
+                <section id="apply"><ProjectApplication id={id} owner={user.id} autoOpen={apply === "1"} /></section>
               )}
 
               {user && !isOwner && !hasApplied && !isOpen && !isCompleted && (
@@ -320,4 +316,10 @@ export default async function ProjectDetailPage(props: { params: Promise<{ id: s
       </div>
     </div>
   )
+}
+
+async function ProjectApplication({ id, owner, autoOpen }: { id: string; owner: string; autoOpen: boolean }) {
+  const setup = await readSetup(owner)
+  return <ApplicationActions project={id} autoOpen={autoOpen} hasMobile={/^[0-9]{10}$/.test(setup?.mobile_number ?? "")}
+    hasDistrict={Boolean(setup?.home_state && setup?.home_district)} extraApplyEnabled={process.env.MARKETPLACE_PAYMENTS_MODE === "live"} />
 }

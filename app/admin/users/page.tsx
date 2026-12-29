@@ -74,6 +74,11 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     .range(offset, offset + PAGE_SIZE - 1)
 
   if (error) throw new Error("Admin users could not be loaded. Please try again.")
+  const usersWithEmail = await Promise.all((users ?? []).map(async profile => {
+    if (profile.email?.trim()) return profile
+    const { data } = await db.auth.admin.getUserById(profile.id)
+    return { ...profile, email: data?.user?.email ?? null }
+  }))
   const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE)
 
   const TABS: { key: Filter; label: string; group?: string }[] = [
@@ -199,7 +204,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
           </div>
         </div>
 
-        <AdminUsersClient key={pageUrl(page)} initial={users ?? []} />
+        <AdminUsersClient key={pageUrl(page)} initial={usersWithEmail} />
 
         {totalPages > 1 && (
           <div className="flex items-center justify-between">

@@ -2,8 +2,7 @@ import Link from "next/link"
 import { BadgeCheck, BriefcaseBusiness, GraduationCap, Link2, Package } from "lucide-react"
 import { IconTile, StatusBadge, rupees, surface } from "./WorkspaceUI"
 import { CopyShareLink } from "./ReferralShare"
-import { applicationProfile, onboardingDb, readSetup } from "@/lib/onboarding/server"
-import { withOpportunity } from "@/lib/onboarding/opportunity-return"
+import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { managedJobFilter } from "@/lib/jobs/server"
 import type { Role } from "@/lib/onboarding/roles"
 import { filterListings, type ListingFilter } from "@/lib/marketplace/filter"
@@ -15,6 +14,7 @@ import PurchaseButton from "./PurchaseButton"
 import HiringCheckout from "./HiringCheckout"
 import JobReferral from "./JobReferral"
 import ApplicationTrackerRefresh from "./ApplicationTrackerRefresh"
+import { MarkApplicantsViewed } from "./ApplicantContact"
 
 const card = surface + " space-y-3 break-words"
 const flow = ["applied", "viewed", "shortlisted", "interview", "joined"]
@@ -42,7 +42,7 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
     const { data: jobs, error } = await db.from("jobs").select("id,title,status,hiring_commission,listing_type,stipend_type,stipend_amount,duration_months")
       .or(ownership).order("created_at", { ascending: false }).limit(30)
     const ids = (jobs ?? []).map(job => job.id)
-    const applications = ids.length ? await db.from("job_applications").select("id,job_id,status,joined_at,audio_intro_url,referred_by_partner_id,consultant_id,profiles:applicant_id(full_name),marketplace_application_files(resume_path),marketplace_smart_applications(card),marketplace_hiring_orders(status,mode,amount_paise)")
+    const applications = ids.length ? await db.from("job_applications").select("id,job_id,status,joined_at,viewed_at,audio_intro_url,referred_by_partner_id,consultant_id,profiles:applicant_id(full_name),marketplace_application_files(resume_path),marketplace_smart_applications(card),marketplace_hiring_orders(status,mode,amount_paise)")
       .in("job_id", ids).order("created_at", { ascending: false }).limit(100) : { data: [], error: null }
     const candidates = role === "consultant" ? await db.from("marketplace_candidate_cv")
       .select("id,candidate_name,city,job_id").eq("consultant_id", owner.id).order("created_at", { ascending: false }).limit(50) : null
@@ -59,6 +59,7 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
         {role === "employer" && job.status === "active" && <PurchaseButton product="featured_job" target={job.id}
           enabled={["test", "live"].includes(process.env.MARKETPLACE_PAYMENTS_MODE ?? "")} />}
         <Link href={"/jobs/" + job.id + "/edit"} className="mt-1 inline-block text-brand-indigo underline">Edit job</Link>
+        <MarkApplicantsViewed kind="job" listing={job.id} ids={applications.data?.filter(application => application.job_id === job.id && !application.viewed_at).map(application => application.id) ?? []} />
         <ul className="mt-3 space-y-3">{applications.data?.filter(application => application.job_id === job.id).map(application => {
           const profile = Array.isArray(application.profiles) ? application.profiles[0] : application.profiles
           const files = application.marketplace_application_files
@@ -77,7 +78,7 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
               <p className="font-semibold">{smart.qualification} · {smart.experience}</p>
               {!!smart.college && <p>{smart.college}</p>}
               {Array.isArray(smart.skills) && <p>{smart.skills.join(", ")}</p>}
-              <p>Expected monthly pay · &#8377;{Number(smart.amount).toLocaleString("en-IN")}</p>
+              {smart.amount != null && <p>Expected monthly pay ? &#8377;{Number(smart.amount).toLocaleString("en-IN")}</p>}
             </div>}
             {application.audio_intro_url && application.marketplace_application_files && <audio aria-label="Applicant voice intro" controls preload="none" src={"/api/marketplace/application-file/" + application.id + "?kind=audio"} className="mt-2 max-w-full" />}
             {resume && <a href={"/api/marketplace/application-file/" + application.id} className="mt-2 inline-block underline">Download submitted resume</a>}
@@ -113,7 +114,6 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
       localJobs,
       readSetup(owner.id),
     ])
-    const { smart, legacy } = applicationProfile(setup, listingType === "internship")
     const skillSet = new Set(skills.map(skill => skill.trim().toLowerCase()))
     const matches = (values: string[] | null) => (values ?? []).filter(skill => skillSet.has(skill.toLowerCase())).length
     const recommended = [...(local.data ?? []), ...(jobs.data ?? [])].sort((a, b) => matches(b.skills_required) - matches(a.skills_required))
@@ -122,10 +122,9 @@ export default async function RoleWorkspace({ role, owner, filter, listingType =
       {jobs.error || local.error ? <p role="alert">Opportunities couldn’t be loaded.</p> : !recommended.length ? <p>No matching {listingType === "internship" ? "internships" : "jobs"}.</p> : recommended.map(job => <article key={job.id} className={card}>
         <Link className="font-bold underline" href={"/jobs/" + job.id}>{job.title}</Link><p className="mb-2">{job.company_name}</p>
         {job.listing_type === "internship" && <p className="mb-2 text-sm">{internshipTerms(job)}</p>}
-        {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> : smart || legacy
-          ? <ApplicationActions job={job.id} smart={smart} />
-          : <Link className="inline-block rounded-lg bg-brand-indigo px-4 py-2 font-bold text-white"
-            href={withOpportunity("/onboarding/setup/" + (listingType === "internship" ? "intern" : "job_seeker"), "/jobs/" + job.id)}>Complete Smart Card to apply</Link>}
+        {applications.data?.some(item => item.job_id === job.id) ? <p>Application submitted</p> :
+          <ApplicationActions job={job.id} hasMobile={/^[0-9]{10}$/.test(setup?.mobile_number ?? "")}
+            hasDistrict={Boolean(setup?.home_state && setup?.home_district)} extraApplyEnabled={process.env.MARKETPLACE_PAYMENTS_MODE === "live"} />}
       </article>)}
       </>}
       {panel === "applications" && <><h2 className="text-lg font-bold">Application tracker</h2>

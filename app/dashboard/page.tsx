@@ -1,6 +1,6 @@
 import { isAdminEmail } from "@/lib/admin/access"
 import { hasMarketplaceBasics, readSetup } from "@/lib/onboarding/server"
-import { completionForCurrent, loginForCurrent } from "@/lib/auth/server"
+import { loginForCurrent } from "@/lib/auth/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { redirect } from "next/navigation"
@@ -89,12 +89,25 @@ export default async function DashboardPage() {
 
   const rawRoles = (profile?.user_roles as string[] | null) ?? []
   // Must have completed onboarding and have a role assigned
-  if (!profile?.profile_completed || !profile?.username) redirect(await completionForCurrent())
-
   const roles = resolveRoles(profile)
   // Unconfigured roles must never silently render as "Hire Talent" (the old ternary
   // default) — send the user to finish the role/work-intent step instead.
-  if (!roles.isConfigured) redirect(await completionForCurrent())
+  if (!profile?.profile_completed || !profile.username || !roles.isConfigured) {
+    return <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900">
+      <div className="mx-auto max-w-3xl">
+        <h1 className="text-2xl font-bold">Welcome to GigWay</h1>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {[
+            ["/jobs", "Browse jobs"],
+            ["/projects", "Browse projects"],
+            ["/jobs/new", "Post a job"],
+            ["/dashboard/hiring", "Manage applicants"],
+            ["/profile/edit", "Edit your profile"],
+          ].map(([href, label]) => <Link key={href} href={href} className="rounded-xl border border-slate-200 bg-white p-4 font-semibold text-indigo-700">{label}</Link>)}
+        </div>
+      </div>
+    </main>
+  }
 
   const adminDb = createServiceClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

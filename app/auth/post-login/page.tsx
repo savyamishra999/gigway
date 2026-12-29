@@ -2,7 +2,6 @@ import { redirect } from "next/navigation"
 import { onboardingDb, readSetup, setupDestination } from "@/lib/onboarding/server"
 import { getViewer } from "@/lib/auth/server"
 import { safeReturnTo, loginHref } from "@/lib/auth/return-to"
-import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import { withOnboardingIntent } from "@/lib/onboarding/entry"
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "tellitorg1@gmail.com")
@@ -29,5 +28,5 @@ export default async function PostLoginPage({ searchParams }: { searchParams: Pr
   }
   const destination = setupDestination(profile)
   if (destination === "/contact") redirect(destination)
-  redirect(destination.startsWith("/onboarding") ? withOnboardingIntent(withOpportunity(destination, next), query.intent) : next || destination)
+  redirect(next || (destination.startsWith("/dashboard") ? destination : "/dashboard"))
 }

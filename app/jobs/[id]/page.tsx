@@ -8,9 +8,8 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { MapPin, Clock, Calendar, Building2, IndianRupee, Pencil, Briefcase, CheckCircle2, Users } from "lucide-react"
 import { internshipTerms } from "@/lib/marketplace/internships"
-import { withOpportunity } from "@/lib/onboarding/opportunity-return"
 import ApplicationActions from "@/components/marketplace/ApplicationActions"
-import { applicationProfile, onboardingDb, readSetup } from "@/lib/onboarding/server"
+import { onboardingDb, readSetup } from "@/lib/onboarding/server"
 import { loginHref } from "@/lib/auth/return-to"
 import DeleteButton from "@/components/ui/DeleteButton"
 import type { Metadata } from "next"
@@ -50,8 +49,8 @@ export async function generateMetadata(
 import { offerSlug } from "@/lib/marketplace/partner-attribution"
 import { returningJobRef } from "@/lib/marketplace/returning-referral"
 
-export default async function JobDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ referral?: string; ref?: string }> }) {
-  const { ref, referral: legacyRef } = await props.searchParams
+export default async function JobDetailPage(props: { params: Promise<{ id: string }>; searchParams: Promise<{ referral?: string; ref?: string; apply?: string }> }) {
+  const { ref, referral: legacyRef, apply } = await props.searchParams
   const { id } = await props.params
   const referral = offerSlug(ref) ? ref : offerSlug(legacyRef) ? legacyRef : await returningJobRef(id)
   const supabase = await createClient()
@@ -91,7 +90,6 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
     if (report) notFound()
   }
   const applicantSetup = user && !hasApplied && !isOwner && job.status === "active" ? await readSetup(user.id) : null
-  const { smart: canApplyWithCard, legacy: canApplyWithResume } = applicationProfile(applicantSetup, job.listing_type === "internship")
   const poster = job.profiles as { id?: string; full_name?: string | null; company?: string | null; avatar_url?: string | null; is_verified?: boolean | null } | null
   const companyDisplay = organization?.name || job.company_name || poster?.company || poster?.full_name || "Company"
   const employerHref = organization?.username ? `/u/${organization.username}` : null
@@ -106,8 +104,9 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
   return (
     <div className="min-h-screen bg-brand-ivory py-8 sm:py-12">
       <p className="mx-auto mb-4 max-w-5xl rounded-xl border border-red-200 bg-red-50 p-3 font-semibold text-red-800">
-        GigWay never charges candidates for jobs. Report immediately if anyone asks for money.
+        Employers never charge money for interviews or job offers. Report immediately if anyone asks for payment.
       </p>
+      {job.is_claimed === false && <p className="mx-auto mb-4 max-w-5xl px-4 text-sm text-slate-600">{job.source_note} <Link className="font-semibold text-indigo-700 underline" href={"/jobs/claim?job=" + id}>Claim or edit this listing</Link></p>}
       {job.status === "active" && !isOwner && <div className="mx-auto mb-4 max-w-5xl px-4">
         {user ? <WalletForm endpoint="/api/marketplace/report-job" label="Report Spam">
           <input type="hidden" name="job" value={id} />
@@ -197,8 +196,8 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
             )}
 
             {/* Apply Section */}
-            <div>
-              {!user && job.status === "active" && <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={loginHref("/jobs/"+id+(referral?"?referral="+referral:""))}>Sign in to apply</Link>}
+            <div id="apply">
+              {!user && job.status === "active" && <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white" href={loginHref("/jobs/"+id+"?apply=1"+(referral?"&referral="+referral:"")+"#apply")}>Sign in to apply</Link>}
 
               {user && hasApplied && (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-card p-6 text-center">
@@ -208,9 +207,8 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
 
               {user && !hasApplied && !isOwner && job.status === "active" && (
                   <div className="space-y-4">
-                    {canApplyWithCard || canApplyWithResume ? <ApplicationActions job={id} referral={referral} smart={canApplyWithCard} />
-                      : <Link className="inline-block rounded-xl bg-brand-indigo px-4 py-3 font-bold text-white"
-                        href={withOpportunity("/onboarding/setup/" + (job.listing_type === "internship" ? "intern" : "job_seeker"), "/jobs/" + id + (referral ? "?referral=" + referral : ""))}>Complete Smart Card to apply</Link>}
+                    <ApplicationActions job={id} autoOpen={apply === "1"} referral={referral} hasMobile={/^[0-9]{10}$/.test(applicantSetup?.mobile_number ?? "")}
+                      hasDistrict={Boolean(applicantSetup?.home_state && applicantSetup?.home_district)} extraApplyEnabled={process.env.MARKETPLACE_PAYMENTS_MODE === "live"} />
                   </div>
               )}
 
@@ -218,6 +216,7 @@ export default async function JobDetailPage(props: { params: Promise<{ id: strin
                 <div className="bg-white border border-brand-borderLight rounded-card p-6 shadow-soft">
                   <p className="text-brand-slate mb-4">You posted this job. {applicantCount || 0} applicant{applicantCount === 1 ? "" : "s"} so far.</p>
                   <div className="flex gap-3">
+                    <Link href="/dashboard/hiring" className="rounded-xl border px-4 py-2 text-sm font-semibold text-indigo-700">View applicants</Link>
                     <Link href={`/jobs/${id}/edit`}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-brand-borderLight text-brand-indigo hover:bg-brand-indigo/5 text-sm font-semibold transition-colors">
                       <Pencil className="h-4 w-4" /> Edit Job

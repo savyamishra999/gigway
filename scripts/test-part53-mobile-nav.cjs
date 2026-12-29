@@ -48,23 +48,22 @@ console.log('PASS signed-in navigation, avatar tools, guest navigation and route
 (async () => {
   const entry = moduleAt("lib/onboarding/entry.ts", { "./roles": moduleAt("lib/onboarding/roles.ts", {}) });
   const returnTo = moduleAt("lib/auth/return-to.ts", {}, { URL, URLSearchParams });
-  const opportunity = moduleAt("lib/onboarding/opportunity-return.ts", { "@/lib/auth/return-to": returnTo });
   for (const [next, destination, expected, intent] of [
     [undefined, '/dashboard/gig-partner', '/dashboard/gig-partner'],
     ['/home?mode=local', '/dashboard/job-seeker', '/dashboard/job-seeker'],
     ['/dashboard', '/dashboard/employer', '/dashboard/employer'],
     ['/tools/pitch', '/dashboard/freelancer', '/tools/pitch'],
-    ['/jobs/12345678-1234-1234-1234-123456789abc', '/onboarding/profile', '/onboarding/profile?next=%2Fjobs%2F12345678-1234-1234-1234-123456789abc&intent=employer', 'employer'],
-    [undefined, '/onboarding/profile', '/onboarding/profile', '//outside.example'],
+    ['/jobs/12345678-1234-1234-1234-123456789abc?apply=1', '/onboarding/profile', '/jobs/12345678-1234-1234-1234-123456789abc?apply=1', 'employer'],
+    [undefined, '/onboarding/profile', '/dashboard', '//outside.example'],
+    [undefined, '/onboarding/setup/employer', '/dashboard', 'employer'],
     [undefined, '/dashboard/intern', '/dashboard/intern', 'employer'],
   ]) {
     const postLogin = moduleAt('app/auth/post-login/page.tsx', {
       'next/navigation': { redirect(href) { throw Error('redirect:' + href) } },
       '@/lib/onboarding/server': { readSetup: async () => ({}), setupDestination: () => destination },
       '@/lib/auth/server': { getViewer: async () => ({ id: 'qa', email: 'nav-fixture@example.invalid' }) },
-      '@/lib/auth/return-to': moduleAt('lib/auth/return-to.ts', {}, { URL, URLSearchParams }),
+      '@/lib/auth/return-to': returnTo,
       '@/lib/onboarding/entry': entry,
-      '@/lib/onboarding/opportunity-return': opportunity,
     }, { process: { env: {} } }).default;
     await assert.rejects(postLogin({ searchParams: Promise.resolve({ next, intent }) }), e => e.message === 'redirect:' + expected);
   }
@@ -82,7 +81,7 @@ console.log('PASS signed-in navigation, avatar tools, guest navigation and route
       '@/lib/supabase/server': { createClient: async () => db },
       'next/navigation': { redirect(href) { throw Error('redirect:' + href) } }
     }).default;
-    const expected = kind === 'guest' ? /redirect:\/login/ : kind === 'missing' ? /redirect:\/profile\/complete/ : kind === 'error' ? /could not be loaded/ : /redirect:\/u\/owner/;
+    const expected = kind === 'guest' ? /redirect:\/login/ : kind === 'missing' ? /redirect:\/profile\/edit/ : kind === 'error' ? /could not be loaded/ : /redirect:\/u\/owner/;
     await assert.rejects(page(), expected);
     assert.equal(reads, kind === 'guest' ? 0 : 1);
   }

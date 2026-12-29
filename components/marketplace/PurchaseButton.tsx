@@ -4,6 +4,7 @@ import { useState } from "react"
 import { loadCheckout } from "@/components/utility/UtilityCheckout"
 
 const labels = {
+  extra_apply_5: "Unlock 5 Extra Applies — ₹149",
   project_lead: "Unlock project lead",
   credits_10: "10 unlocks (INR 199)",
   credits_35: "35 unlocks (INR 499)",

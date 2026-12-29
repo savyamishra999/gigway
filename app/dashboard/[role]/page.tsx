@@ -115,6 +115,7 @@ export default async function RoleDashboard({ params, searchParams }: {
   const quick = {
     employer: [
       ["Post work", "Jobs, internships and projects", dashboard(role) + "?post=1", Plus],
+      ["Manage applicants", "View applicants and unlock phone numbers", "/dashboard/hiring", Users],
     ],
     freelancer: [
       ["Offer a service", "Publish a freelance listing", "/gigs/new", Plus],

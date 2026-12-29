@@ -9,5 +9,5 @@ export default async function WorkspaceHeader({ tools = false }: { tools?: boole
   const profile = user ? await readSetup(user.id) : null
   const destination = setupDestination(profile)
   return <ModernNavbar scope={tools ? "tools" : "workspace"}
-    workspaceHref={destination.startsWith("/dashboard") ? destination : undefined} />
+    workspaceHref={destination.startsWith("/dashboard") ? destination : user ? "/dashboard" : undefined} />
 }

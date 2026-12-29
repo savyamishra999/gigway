@@ -10,9 +10,10 @@ export async function GET() {
   if (!viewer) return Response.json({ error: "Sign in first." }, { status: 401 })
   const { data, error } = await viewer.db.rpc("marketplace_wallet_balance", { p_owner: viewer.user.id })
   if (error) return Response.json({ error: "Balance unavailable." }, { status: 503 })
+  const destination = setupDestination(viewer.profile)
   return Response.json({
     available: Number(data?.available ?? 0),
-    dashboard: isAdminEmail(viewer.user.email) ? "/admin" : setupDestination(viewer.profile),
+    dashboard: isAdminEmail(viewer.user.email) ? "/admin" : destination.startsWith("/dashboard") ? destination : "/dashboard",
   }, { headers: { "Cache-Control": "private, no-store" } })
 }
 

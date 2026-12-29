@@ -1,5 +1,7 @@
 "use client"
 
+import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
+
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -30,10 +32,10 @@ const CATEGORIES = [
   { value: "other", label: "Other" },
 ]
 
-export default function ProjectForm({ userId, organizations = [], initialOrganizationId = "" }: { userId: string; initialOrganizationId?: string; organizations?: { id: string; name: string; entity_type: "company" | "organization" }[] }) {
+export default function ProjectForm({ userId, hasMobile, organizations = [], initialOrganizationId = "" }: { userId: string; hasMobile?: boolean; initialOrganizationId?: string; organizations?: { id: string; name: string; entity_type: "company" | "organization" }[] }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
-  const [category, setCategory] = useState("")
+  const [category, setCategory] = useState("other")
   const [projectType, setProjectType] = useState<"fixed" | "hourly">("fixed")
   const [budget, setBudget] = useState("")
   const [deadline, setDeadline] = useState("")
@@ -55,14 +57,13 @@ export default function ProjectForm({ userId, organizations = [], initialOrganiz
 
   const removeSkill = (skill: string) => setSkillsRequired(prev => prev.filter(s => s !== skill))
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!category) { setError("Please select a category"); return }
     if (!budget || parseFloat(budget) <= 0) { setError("Please enter a valid budget"); return }
     setLoading(true)
     setError("")
 
-    const response = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, description, category, project_type: projectType, budget, deadline, skills_required: skillsRequired, organizationId: organizationId || undefined }) })
+    const response = await fetch("/api/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...Object.fromEntries(new FormData(e.currentTarget)), title, description, category, project_type: projectType, budget, deadline, skills_required: skillsRequired, organizationId: organizationId || undefined }) })
     const data = await response.json().catch(() => ({})); setLoading(false)
     if (!response.ok) setError(data.error === "upgrade_required" ? "Your free project slot is already active. Upgrade to GigWay Business for more hiring capacity." : data.error || "Unable to post project.")
     else setCreatedId(data.project_id)
@@ -77,6 +78,11 @@ export default function ProjectForm({ userId, organizations = [], initialOrganiz
       </CardHeader>
       <CardContent className="p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
+          {!hasMobile && <label className="block text-sm font-semibold text-white">Mobile number (private)<input name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[0-9]{10}" required className="mt-1 block w-full rounded-lg border bg-white p-2 text-slate-900" /></label>}
+          <fieldset className="space-y-2 rounded-lg bg-white p-3 text-slate-900"><legend>Project location</legend>
+            <label className="block">Work mode <select name="work_mode" className="rounded-lg border px-2 py-1"><option value="online">Online / WFH</option><option value="local">Local</option></select></label>
+            <IndiaLocationSelect />
+          </fieldset>
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
               {error}
@@ -96,13 +102,12 @@ export default function ProjectForm({ userId, organizations = [], initialOrganiz
           </div>
 
           <div className="space-y-2">
-            <Label className="text-gray-300">Description *</Label>
+            <Label className="text-gray-300">Description (optional)</Label>
             <Textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Describe your project requirements in detail..."
               rows={5}
-              required
               className="bg-white/5 border-white/10 text-white placeholder:text-gray-500 focus:border-[#FFD700]"
             />
           </div>

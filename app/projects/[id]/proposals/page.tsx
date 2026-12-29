@@ -8,12 +8,15 @@ import { ArrowLeft, Star, ShieldCheck } from "lucide-react"
 import ProposalActions from "@/components/projects/ProposalActions"
 import EscrowPayButton from "@/components/escrow/EscrowPayButton"
 import { ESCROW_LAUNCH_ENABLED } from "@/lib/billing/launch"
+import { onboardingDb } from "@/lib/onboarding/server"
+import { MarkApplicantsViewed } from "@/components/marketplace/ApplicantContact"
 
 interface Proposal {
   id: string
   bid_amount: number
   estimated_days: number
   cover_letter: string
+  viewed_at?: string | null
   status: string
   created_at: string
   freelancer_id: string
@@ -65,10 +68,15 @@ export default async function ProjectProposalsPage(props: { params: Promise<{ id
     .order("created_at", { ascending: false })
 
   const typedProposals = (proposals as Proposal[]) || []
+  const proposalIds = typedProposals.map(proposal => proposal.id)
+  const audio = proposalIds.length ? await onboardingDb().from("marketplace_project_application_audio")
+    .select("application_id").in("application_id", proposalIds) : null
+  const audioIds = new Set(audio?.data?.map(row => row.application_id))
   const acceptedProposal = typedProposals.find(p => p.status === "accepted")
 
   return (
     <div className="min-h-screen bg-[#0A0A0F] py-10">
+      <MarkApplicantsViewed kind="project" listing={projectId} ids={typedProposals.filter(proposal => !proposal.viewed_at).slice(0, 100).map(proposal => proposal.id)} />
       <div className="container mx-auto px-4 max-w-4xl">
         <div className="flex items-center gap-4 mb-8">
           <Link href="/dashboard">
@@ -101,6 +109,7 @@ export default async function ProjectProposalsPage(props: { params: Promise<{ id
           <div className="space-y-4">
             {typedProposals.map(proposal => (
               <div key={proposal.id} className="bg-[#12121A] border border-[#1E1E2E] rounded-2xl p-6">
+                {audioIds.has(proposal.id) && <audio controls preload="none" className="mb-3 max-w-full" src={"/api/marketplace/project-audio/" + proposal.id} />}
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-4">
                     <Link href={`/freelancers/${proposal.freelancer_id}`}>

@@ -1,5 +1,7 @@
 "use client"
 
+import IndiaLocationSelect from "@/components/marketplace/IndiaLocationSelect"
+
 import PurchaseButton from "@/components/marketplace/PurchaseButton"
 import InternshipFields from "./InternshipFields"
 import ListingLocation from "@/components/marketplace/ListingLocation"
@@ -30,17 +32,18 @@ const CATEGORIES = [
   "Writing", "Data Science", "Finance", "Sales", "HR", "Operations", "Other",
 ]
 
-export default function JobForm({ userId, organizations = [], initialOrganizationId = "", initialType = "job" }: { userId: string; organizations?: { id: string; name: string; entity_type: "company" | "organization" }[]; initialOrganizationId?: string; initialType?: "job" | "internship" }) {
+export default function JobForm({ userId, hasMobile, hasDistrict, organizations = [], initialOrganizationId = "", initialType = "job" }: { userId: string; hasMobile?: boolean; hasDistrict?: boolean; organizations?: { id: string; name: string; entity_type: "company" | "organization" }[]; initialOrganizationId?: string; initialType?: "job" | "internship" }) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [companyName, setCompanyName] = useState("")
   const [location, setLocation] = useState("")
   const [listingType, setListingType] = useState(initialType)
+  const [local, setLocal] = useState(false)
   const internship = listingType === "internship"
   const [jobType, setJobType] = useState("full-time")
   const [salaryMin, setSalaryMin] = useState("")
   const [salaryMax, setSalaryMax] = useState("")
-  const [category, setCategory] = useState("")
+  const [category, setCategory] = useState("Other")
   const [experienceRequired, setExperienceRequired] = useState("")
   const [deadline, setDeadline] = useState("")
   const [skillInput, setSkillInput] = useState("")
@@ -64,7 +67,6 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const locationFields = Object.fromEntries(new FormData(e.currentTarget))
-    if (!category) { setError("Please select a category"); return }
     setLoading(true)
     setError("")
 
@@ -102,7 +104,9 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
             </select>
           </label>
           <p className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-950">Your first two job or internship posts each month are free. Additional listings are saved as drafts and cost ₹299 to publish as a Featured Listing.</p>
-          <ListingLocation job />
+          <ListingLocation job onModeChange={setLocal} />
+          {!hasMobile && <label className="block text-sm font-semibold text-white">Mobile number (private)<input name="mobile" type="tel" inputMode="numeric" autoComplete="tel-national" pattern="[0-9]{10}" required className="mt-1 block w-full rounded-lg border bg-white p-2 text-slate-900" /></label>}
+          {!hasDistrict && !local && <fieldset className="rounded-lg bg-white p-3 text-slate-900"><IndiaLocationSelect /></fieldset>}
           {internship && <InternshipFields />}
           {error && (
             <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
@@ -134,13 +138,12 @@ export default function JobForm({ userId, organizations = [], initialOrganizatio
           </div>
 
           <div className="space-y-2">
-            <Label className="text-gray-300">Description *</Label>
+            <Label className="text-gray-300">Description (optional)</Label>
             <Textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Describe the role, responsibilities, requirements..."
               rows={6}
-              required
               className="bg-white/5 border-white/10 text-white placeholder:text-gray-500 focus:border-[#FFD700]"
             />
           </div>

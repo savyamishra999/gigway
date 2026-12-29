@@ -62,23 +62,33 @@ export async function GET(request: Request) {
   }
 
   // Existence is required for new-user setup/referrals; post-login alone checks completion.
-  const { data: profile, error: profileError } = await supabase
+  const { data: profile, error: profileError } = await adminDb
     .from("profiles")
-    .select("id")
+    .select("id,full_name,email,avatar_url")
     .eq("id", user.id)
     .maybeSingle()
 
   if (profileError) return NextResponse.redirect(origin + loginError("profile_check_failed"))
 
+  const metadata = user.user_metadata ?? {}
+  const identity = {
+    full_name: [metadata.full_name, metadata.name].find(value => typeof value === "string" && value.trim())?.trim().slice(0, 100),
+    email: user.email,
+    avatar_url: [metadata.avatar_url, metadata.picture].find(value => {
+      if (typeof value !== "string") return false
+      try {
+        const photo = new URL(value)
+        return photo.protocol === "https:" && photo.hostname.endsWith(".googleusercontent.com") && !photo.username && !photo.password
+      } catch { return false }
+    }),
+  }
   if (!profile) {
     // New user — use service role so RLS cannot block this insert
     const { error: ensureError } = await adminDb.from("profiles").upsert({
       id:               user.id,
-      email:            user.email,
-      full_name:        user.user_metadata?.full_name   ?? null,
-      // Google imagery remains an explicit onboarding choice. Store only the
-      // canonical GigWay avatar URL after the user chooses/imports a photo.
-      avatar_url:       null,
+      email:            identity.email,
+      full_name:        identity.full_name ?? null,
+      avatar_url:       identity.avatar_url ?? null,
       profile_completed: false,
       user_roles:       [],
     }, { onConflict: "id", ignoreDuplicates: true })
@@ -94,6 +104,13 @@ export async function GET(request: Request) {
     return NextResponse.redirect(origin + destination)
   }
 
+  await Promise.all((Object.keys(identity) as Array<keyof typeof identity>).map(async key => {
+    if (profile[key]?.trim() || !identity[key]) return
+    let update = adminDb.from("profiles").update({ [key]: identity[key] }).eq("id", user.id)
+    update = profile[key] == null ? update.is(key, null) : update.eq(key, profile[key])
+    const { error: fillError } = await update
+    if (fillError) console.error("[auth/callback] missing identity field could not be filled:", key, fillError.code)
+  }))
   // Existing users also pass through the canonical identity/destination gate.
   return NextResponse.redirect(origin + destination)
   } catch {

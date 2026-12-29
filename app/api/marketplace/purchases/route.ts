@@ -22,16 +22,18 @@ export async function POST(request:Request) {
         !validSignature(purchase.checkout_order+"|"+body.razorpay_payment_id,body.razorpay_signature,gateway.secret)) return Response.json({error:"Invalid payment."},{status:400})
       return Response.json({state:await settlePurchase(purchase,body.razorpay_payment_id)})
     }
-    if (!hasMarketplaceBasics(viewer.profile)) return Response.json({ error: "Complete Quick Setup before making a purchase." }, { status: 403 })
     const product=body.product
+    if (typeof product === "string" && product !== "extra_apply_5" && !product.startsWith("credits_") && !hasMarketplaceBasics(viewer.profile)) return Response.json({ error: "Complete Quick Setup before making a purchase." }, { status: 403 })
+    if (product === "extra_apply_5" && gateway.mode !== "live") return Response.json({ error: "Extra Apply checkout is unavailable." }, { status: 503 })
     if (marketplaceSmokeService()) return Response.json({error:"Utility purchases are unavailable during the booking smoke test."},{status:403})
-    if (body.operation!=="create" || typeof product!=="string" || !["boost","cv_blast","contact","unlimited","credits_10","credits_35","credits_100","featured_job","talent_boost","project_lead"].includes(product)) return Response.json({error:"Invalid product."},{status:400})
+    if (body.operation!=="create" || typeof product!=="string" || !["boost","cv_blast","contact","unlimited","credits_10","credits_35","credits_100","featured_job","talent_boost","project_lead","extra_apply_5"].includes(product)) return Response.json({error:"Invalid product."},{status:400})
     const requiresTarget = ["boost", "contact", "featured_job", "project_lead"].includes(product)
     const target = requiresTarget ? body.target : null
     if (requiresTarget && !uuid(target)) return Response.json({error:"Choose a listing or candidate."},{status:400})
     const roles: string[] = viewer.profile.unlocked_roles
     if ((product.startsWith("credits_") || product === "featured_job") && !roles.includes("employer")) {
-      return Response.json({ error: "Switch to Employer to purchase this product." }, { status: 403 })
+      const owner = await db.from("jobs").select("id").eq("client_id", user.id).eq("is_claimed", true).limit(1).maybeSingle()
+      if (!owner.data) return Response.json({ error: "Post or claim an opening before purchasing this product." }, { status: 403 })
     }
     if (product === "talent_boost" && !roles.some(role => ["freelancer", "job_seeker", "intern"].includes(role))) {
       return Response.json({ error: "Set up a talent role before buying a boost." }, { status: 403 })

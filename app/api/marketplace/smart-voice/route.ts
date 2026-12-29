@@ -31,8 +31,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return new Response(null, { status: 403 })
   const viewer = await applicationViewer()
-  if (!viewer || !hasMarketplaceBasics(viewer.profile) ||
-      !viewer.profile.unlocked_roles.some((role: string) => ["job_seeker", "intern", "freelancer"].includes(role))) {
+  if (!viewer) {
     return new Response(null, { status: 403 })
   }
   if (Number(request.headers.get("content-length")) > maxBytes + 8192) return new Response(null, { status: 413 })

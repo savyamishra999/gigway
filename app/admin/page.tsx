@@ -15,6 +15,7 @@ const shortcuts = [
   ["/admin/users", "Manage users"],
   ["/admin/utility-verifications", "Review badge applications"],
   ["/admin/jobs", "Manage jobs"],
+  ["/admin/jobs/public", "Publish public jobs and review claims"],
   ["/admin/gigs", "Manage services"],
   ["/admin/categories", "Review category suggestions"],
 ]

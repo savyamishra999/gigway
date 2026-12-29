@@ -90,7 +90,7 @@ function LoginForm() {
             <>
               <div className="mb-7">
                 <h2 className="text-h2 font-extrabold text-brand-midnight mb-1.5">{join ? joinTitle : "Welcome back"}</h2>
-                <p className="text-brand-slate text-body-sm">{join ? "Verify your email, set up your profile and choose a role to open your dashboard." : "Sign in to get back to your GigWay dashboard."}</p>
+                <p className="text-brand-slate text-body-sm">{join ? "Sign in to start browsing. Add your details when you apply or post." : "Sign in to get back to your GigWay dashboard."}</p>
               </div>
 
               {currentUser && <div className="mb-4 rounded-xl border border-brand-indigo/20 bg-brand-indigo/[.04] p-4">

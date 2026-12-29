@@ -1,4 +1,5 @@
-import { hasMarketplaceBasics, readSetup } from "@/lib/onboarding/server"
+import { applicationViewer } from "@/lib/marketplace/applications"
+import { ensureActionContact } from "@/lib/marketplace/action-contact"
 import { filterListings, listingLocation, parseListingFilter } from "@/lib/marketplace/filter"
 import { opportunityFields } from "@/lib/marketplace/internships"
 import { createClient } from "@/lib/supabase/server"
@@ -45,16 +46,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) {
+  if (request.headers.get("origin") !== new URL(request.url).origin) return NextResponse.json({ error: "Invalid origin." }, { status: 403 })
+  const viewer = await applicationViewer()
+  if (!viewer) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
-
-  const profile = await readSetup(user.id)
-  if (!hasMarketplaceBasics(profile)) return NextResponse.json({ error: "Complete Quick Setup before posting.", next: "/onboarding/profile" }, { status: 403 })
-  if (!profile?.unlocked_roles.includes("employer")) return NextResponse.json({ error: "Choose the Employer role before posting." }, { status: 403 })
+  const { user, db } = viewer
   const body = await request.json().catch(() => null)
   const geography = body && listingLocation(body)
   if (!geography) return NextResponse.json({ error: "Choose a work mode and select a state and district for local listings." }, { status: 400 })
@@ -62,9 +59,13 @@ export async function POST(request: Request) {
   if (!opportunity) return NextResponse.json({ error: "Choose valid internship stipend and duration details." }, { status: 400 })
   const { title, description, category, job_type, location, skills_required, company_name, salary_min, salary_max, experience_required, deadline } = body
 
-  if (!title || !description || !category) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+  const salary = Number(salary_min ?? salary_max)
+  if (typeof title !== "string" || !title.trim() || title.length > 120 ||
+    (opportunity.listing_type === "job" && (!Number.isFinite(salary) || salary <= 0))) {
+    return NextResponse.json({ error: "Enter a role title and salary." }, { status: 400 })
   }
+  const contact = await ensureActionContact(viewer, { mobile: body.mobile, state: body.state ?? geography.target_state, district: body.district ?? geography.target_district })
+  if (!contact.ok) return NextResponse.json({ error: contact.error }, { status: contact.status })
 
   const area = typeof body.target_area === "string" ? body.target_area.trim() : ""
   if (area.length > 100) return NextResponse.json({ error: "Keep the area under 101 characters." }, { status: 400 })
@@ -75,15 +76,15 @@ export async function POST(request: Request) {
     if (!access.allowed) return NextResponse.json({ error: "Only organization owners and admins can post jobs for this entity." }, { status: 403 })
     organizationId = body.organizationId
   }
-  const { data: job, error } = await supabase
+  const { data: job, error } = await db
     .from("jobs")
     .insert({
       poster_id: user.id,
       client_id: user.id,
       organization_id: organizationId,
       title,
-      description,
-      category,
+      description: typeof description === "string" ? description.trim() : "",
+      category: category || "Other",
       job_type: opportunity.listing_type === "internship" ? "internship" : job_type || "full-time",
       ...opportunity,
       ...geography,
